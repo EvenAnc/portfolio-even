@@ -367,6 +367,16 @@
     box-shadow: 15px 15px 40px rgb(0 0 0 / 70%);
 }
 
+/* Each column is a small carousel of renders (study carousel, without arrows: a click opens
+   them large in the viewer, a swipe changes them on a phone). Its footer sits close under it. */
+.render-item .carousel-footer {
+    margin-top: 14px;
+    padding: 0 4px;
+}
+
+.render-item .carousel-footer .carousel-counter { font-size: 1.15rem; }
+.render-item .carousel-progress { margin-left: 12px; }
+
 @media (max-width: 768px) {
     .render-grid {
         grid-template-columns: 1fr;
