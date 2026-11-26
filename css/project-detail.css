@@ -108,6 +108,28 @@
 }
 
 
+/* Film of the project, under the title: the frame of the home film (home.css, film.css).
+   The board is a flex column: with auto side margins the block would shrink to its content. */
+.project-film {
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto 60px;
+    padding: 0 30px;
+}
+
+.project-film .frame-wrap {
+    display: block;
+    width: 100%;
+}
+
+@media (max-width: 768px) {
+    .project-film {
+        margin-bottom: 36px;
+        padding: 0 16px;
+    }
+}
+
+
 /* Panels */
 
 /* Full-width band with a torn top edge. The generous top padding leaves room for the sticker
