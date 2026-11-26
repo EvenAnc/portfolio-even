@@ -38,7 +38,7 @@ let isBuffering = false;
  */
 function chooseSource(sources) {
     const connection = navigator.connection;
-    // The 1080p film needs about 5.5 Mbit/s; downlink is only known in Chromium.
+    // The 2K film needs about 7 Mbit/s; downlink is only known in Chromium.
     const isSlow = connection && (connection.saveData
         || /(^|-)2g|3g/.test(connection.effectiveType || '')
         || (connection.downlink > 0 && connection.downlink < SD_BELOW_MBPS));
