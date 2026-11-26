@@ -122,6 +122,19 @@
     width: 100%;
 }
 
+/* Name of a sheet, written on it top left (PATERR sketches: the sheets look alike). */
+.slide-label {
+    position: absolute;
+    top: clamp(8px, 1.6vw, 18px);
+    left: clamp(10px, 2vw, 22px);
+    z-index: 1;
+    max-width: 80%;
+    font-size: clamp(1rem, 1.9vw, 1.5rem);
+    line-height: 1.15;
+    color: var(--red);
+    text-align: left;
+}
+
 @media (max-width: 768px) {
     .project-film {
         margin-bottom: 36px;
