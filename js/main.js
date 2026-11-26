@@ -23,6 +23,7 @@ import { initSiteModel } from './site-model/index.js';
 import { initSketchFrames } from './sketch-frames.js';
 import { initSketchbook } from './sketchbook.js';
 import { initTouchReveal } from './touch-reveal.js';
+import { initProjectsPreview } from './projects-preview.js';
 import { initKeyboardActivation } from './keyboard-activation.js';
 import { initCopyEmail, initContactReveal, initContactForm } from './contact.js';
 
@@ -50,6 +51,9 @@ function init() {
     document.addEventListener('touchstart', () => {}, { passive: true });
     initFavicon();
 
+    // Copies the project cards before the language is applied, so that the
+    // copies are translated with everything else.
+    initProjectsPreview();
     applyLanguage(resolveInitialLanguage());
     initLanguageSwitcher();
     initMenu();

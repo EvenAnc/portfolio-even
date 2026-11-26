@@ -118,6 +118,7 @@
     <link rel="modulepreload" href="js/notebook.js">
     <link rel="modulepreload" href="js/carousel.js">
     <link rel="modulepreload" href="js/touch-reveal.js">
+    <link rel="modulepreload" href="js/projects-preview.js">
     <link rel="modulepreload" href="js/keyboard-activation.js">
     <link rel="modulepreload" href="js/contact.js">
     <link rel="modulepreload" href="js/favicon.js">
@@ -326,6 +327,19 @@
                     </svg>
                     <span class="projects-shortcut-hint-text font-sketch" data-i18n="click_hint">cliquez !</span>
                 </div>
+            </a>
+
+            <!-- Projects preview: the top of the projects page, fading into the dark.
+                 The cards are copied in by js/projects-preview.js. -->
+            <a href="#projets" class="projects-preview" data-target="projects" aria-label="Voir tous les projets" data-i18n-aria="aria_projects_preview">
+                <div class="projects-preview-window" aria-hidden="true"></div>
+                <span class="projects-preview-cta font-sketch" aria-hidden="true">
+                    <span data-i18n="preview_cta">voir tous les projets</span>
+                    <svg class="projects-preview-cta-arrow" viewBox="0 0 60 30" fill="none">
+                        <path d="M2 15 C10 14, 30 13, 45 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M40 8 L48 15 L40 22" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
             </a>
 
             <!-- Notebook -->
