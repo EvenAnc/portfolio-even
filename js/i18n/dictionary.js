@@ -360,6 +360,11 @@ export const TRANSLATIONS = {
         aria_fullscreen: "Plein écran",
         aria_zoom: "Zoomer",
         aria_close: "Fermer",
+        aria_film_player: "Lecteur du film",
+        aria_film_open: "Voir le film en entier, avec le son",
+        film_loading: "chargement du film...",
+        film_start: "lancer le film",
+        film_watch: "voir le film",
         // Image descriptions
         alt_project_mirage: "Projet Mirage",
         alt_project_paterr: "Projet Paterr Suisse",
@@ -744,6 +749,11 @@ export const TRANSLATIONS = {
         aria_fullscreen: "Full screen",
         aria_zoom: "Zoom in",
         aria_close: "Close",
+        aria_film_player: "Film player",
+        aria_film_open: "Watch the whole film, with sound",
+        film_loading: "loading the film...",
+        film_start: "play the film",
+        film_watch: "watch the film",
         // Image descriptions
         alt_project_mirage: "Mirage project",
         alt_project_paterr: "Paterr Suisse project",

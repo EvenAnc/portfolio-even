@@ -97,6 +97,7 @@
     <link rel="stylesheet" href="css/site-model.css">
     <link rel="stylesheet" href="css/studies.css">
     <link rel="stylesheet" href="css/lightbox.css">
+    <link rel="stylesheet" href="css/film.css">
     <link rel="stylesheet" href="css/reduced-motion.css">
 
     <!-- Deferred: the libraries run in document order, then the application module. -->
@@ -119,6 +120,8 @@
     <link rel="modulepreload" href="js/carousel.js">
     <link rel="modulepreload" href="js/touch-reveal.js">
     <link rel="modulepreload" href="js/projects-preview.js">
+    <link rel="modulepreload" href="js/film-player.js">
+    <link rel="modulepreload" href="js/film-preview.js">
     <link rel="modulepreload" href="js/keyboard-activation.js">
     <link rel="modulepreload" href="js/contact.js">
     <link rel="modulepreload" href="js/favicon.js">
@@ -299,9 +302,22 @@
                 <!-- The red SVG rectangle sits outside the clipped frame so that it can
                      overflow it. -->
                 <div class="frame-wrap">
-                    <div class="showcase-frame">
-                        <span class="font-sketch" data-i18n="video_placeholder">une vidéo arrive !</span>
-                    </div>
+                    <!-- Silent preview of the film; a click opens the whole film with its sound. -->
+                    <button type="button" class="showcase-frame film-preview"
+                            aria-label="Voir le film en entier, avec le son" data-i18n-aria="aria_film_open"
+                            data-film-hd="assets/video/film-1080.mp4" data-film-sd="assets/video/film-720.mp4"
+                            data-film-poster="assets/video/film-poster.webp">
+                        <video class="film-preview-video" muted playsinline loop preload="none" disablepictureinpicture
+                               poster="assets/video/film-poster.webp" data-src="assets/video/film-cadre-720.mp4"
+                               width="1280" height="720" aria-hidden="true" tabindex="-1"></video>
+                        <span class="film-preview-badge" aria-hidden="true">
+                            <svg class="film-preview-badge-icon" viewBox="0 0 40 40">
+                                <path d="M20 3 C 30 2, 38 10, 37 21 C 36 31, 28 38, 19 37 C 9 36, 2 28, 3 19 C 4 10, 11 4, 21 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                                <path d="M16 13 L28 20.5 L16 27 Z" fill="currentColor"/>
+                            </svg>
+                            <span class="font-sketch" data-i18n="film_watch">voir le film</span>
+                        </span>
+                    </button>
                     <!-- Hand-drawn red rectangle, overflowing the frame -->
                     <svg class="sketch-rect-svg" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
                         <path class="sketch-rect-path" d="M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z"/>
@@ -2408,6 +2424,23 @@
         </section>
 
     </main>
+
+    <!-- Film player: the whole film with its sound, opened from a preview. -->
+    <div id="film-player" class="film-player" role="dialog" aria-modal="true" aria-label="Lecteur du film" data-i18n-aria="aria_film_player">
+        <span class="film-player-logo font-sketch">EVEN ANICET</span>
+        <button type="button" class="film-player-close" aria-label="Fermer" data-i18n-aria="aria_close">&times;</button>
+        <div class="film-player-stage">
+            <video class="film-player-video" playsinline preload="none" width="1920" height="1080"></video>
+            <div class="film-player-loader" aria-live="polite">
+                <svg class="film-player-loader-ring" viewBox="0 0 100 100" aria-hidden="true">
+                    <path d="M 50 12 A 38 38 0 1 1 12 50" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+                </svg>
+                <span class="film-player-loader-text font-sketch" data-i18n="film_loading">chargement du film...</span>
+                <span class="film-player-loader-percent font-sketch">0 %</span>
+                <button type="button" class="film-player-start font-sketch" data-i18n="film_start">lancer le film</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Lightbox -->
     <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Visionneuse d'images" data-i18n-aria="aria_viewer">

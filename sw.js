@@ -24,6 +24,7 @@ const CODE_CACHE = `portfolio-code-${VERSION}`;
 const CURRENT_CACHES = [MEDIA_CACHE, VENDOR_CACHE, CODE_CACHE];
 
 const MEDIA_EXTENSIONS = /\.(webp|png|gif|svg|woff2?|pdf)$/i;
+const VIDEO_EXTENSIONS = /\.(mp4|webm|mov)$/i;
 const VENDOR_PATH = /\/vendor\//;
 
 // Only complete same-origin answers are stored: a partial (206) or error
@@ -117,6 +118,10 @@ self.addEventListener('fetch', event => {
     // A range request expects a partial answer; the cache only holds whole
     // files and would answer with one. The browser handles these itself.
     if (request.headers.has('range')) return;
+
+    // Videos stream in pieces and weigh tens of megabytes: kept out of every
+    // cache, the code cache included, where a whole film could otherwise land.
+    if (VIDEO_EXTENSIONS.test(url.pathname)) return;
 
     if (VENDOR_PATH.test(url.pathname)) {
         event.respondWith(cacheFirst(event));
