@@ -1,9 +1,11 @@
 /**
  * PATERR floor by floor: the building in 3D, cut floor after floor. The
- * panel holds a tall track; while it scrolls past, the frame stays pinned and
- * shows the image matching the scroll position. One image at a time, drawn
- * whole on a canvas: never two blended (Even, 01/12/2026). The montage
- * itself was validated by Even on 02/12/2026 and is used as is.
+ * panel holds a track a little taller than the screen; while it scrolls past,
+ * the frame stays pinned and shows the image matching the scroll position.
+ * The track stays short so that the page never feels stuck (Even, 02/12/2026):
+ * finer control comes from dragging the red dot along the rail. One image at a
+ * time, drawn whole on a canvas: never two blended (Even, 01/12/2026). The
+ * montage itself was validated by Even on 02/12/2026 and is used as is.
  */
 
 import { state } from './core/state.js';
@@ -11,13 +13,11 @@ import { prefersReducedMotion } from './core/env.js';
 
 // The images start loading when the track comes within this many screens.
 const PRELOAD_SCREENS = 1.5;
+// Keyboard steps on the dot, in images.
+const PAGE_STEP = 10;
 
 function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
-}
-
-function percent(frame, count) {
-    return `${(100 * frame) / (count - 1)}%`;
 }
 
 function isReady(image) {
@@ -57,7 +57,9 @@ function draw(descent, force) {
     while (source > 0 && !isReady(images[source])) source -= 1;
     if (isReady(images[source])) descent.context.drawImage(images[source], 0, 0, canvas.width, canvas.height);
     descent.shownFrame = frame;
-    descent.dot.style.top = percent(frame, descent.count);
+    // On the slider: the dot and the red part of the rail both read it.
+    descent.slider.style.setProperty('--at', String(frame / (descent.count - 1)));
+    descent.dot.setAttribute('aria-valuenow', String(frame + 1));
     markFloor(descent, frame);
 }
 
@@ -67,7 +69,7 @@ function onImageLoaded(descent, frame) {
     if (frame === 0 || frame <= descent.shownFrame) draw(descent, true);
 }
 
-// In order, from the top of the building down.
+// In order, from the street down.
 function loadImages(descent) {
     if (descent.images.length) return;
     for (let frame = 0; frame < descent.count; frame += 1) {
@@ -91,12 +93,71 @@ function onScroll(descent) {
     if (descent.images.length) draw(descent, false);
 }
 
-// A floor button scrolls to the image where that floor starts.
-function goTo(descent, frame) {
+// Scrolls the page to an image. Immediate while dragging, so that the dot
+// stays under the pointer; smooth for a click on a floor name.
+function goTo(descent, frame, smooth) {
     const { offset, run } = geometry(descent);
     const target = descent.page.scrollTop + offset + (run * frame) / (descent.count - 1);
-    if (state.scroll) state.scroll.scrollTo(target);
-    else descent.page.scrollTo({ top: target, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    const animate = smooth && !prefersReducedMotion();
+    if (state.scroll) state.scroll.scrollTo(target, { immediate: !animate });
+    else descent.page.scrollTo({ top: target, behavior: animate ? 'smooth' : 'auto' });
+    if (!animate) draw(descent, false);
+}
+
+// The image under the pointer, along the rail: vertical on a computer,
+// horizontal on a phone.
+function frameAtPointer(descent, event) {
+    const box = descent.slider.getBoundingClientRect();
+    const fraction = box.width > box.height
+        ? (event.clientX - box.left) / box.width
+        : (event.clientY - box.top) / box.height;
+    return Math.round(clamp(fraction, 0, 1) * (descent.count - 1));
+}
+
+function watchDrag(descent) {
+    const { slider } = descent;
+    let dragging = false;
+    slider.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        dragging = true;
+        try {
+            slider.setPointerCapture(event.pointerId);
+        } catch {
+            // A pointer that is no longer active cannot be captured: the drag still works
+            // while the pointer stays over the rail.
+        }
+        slider.classList.add('is-dragging');
+        loadImages(descent);
+        goTo(descent, frameAtPointer(descent, event), false);
+        event.preventDefault();
+    });
+    slider.addEventListener('pointermove', event => {
+        if (dragging) goTo(descent, frameAtPointer(descent, event), false);
+    });
+    const stop = () => {
+        dragging = false;
+        slider.classList.remove('is-dragging');
+    };
+    slider.addEventListener('pointerup', stop);
+    slider.addEventListener('pointercancel', stop);
+}
+
+const KEY_STEPS = {
+    ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: PAGE_STEP, PageUp: -PAGE_STEP,
+};
+
+function watchKeys(descent) {
+    descent.dot.addEventListener('keydown', event => {
+        const last = descent.count - 1;
+        const current = Math.max(0, descent.shownFrame);
+        let frame;
+        if (event.key === 'Home') frame = 0;
+        else if (event.key === 'End') frame = last;
+        else if (event.key in KEY_STEPS) frame = clamp(current + KEY_STEPS[event.key], 0, last);
+        else return;
+        event.preventDefault();
+        goTo(descent, frame, false);
+    });
 }
 
 function watchApproach(descent) {
@@ -122,9 +183,10 @@ function setupDescent(root) {
         page: root.closest('.page'),
         count: Number(root.dataset.count),
         pattern: root.dataset.src,
+        slider: root.querySelector('.floor-slider'),
+        dot: root.querySelector('.floor-dot'),
         stops: [...root.querySelectorAll('.floor-stop')],
         captions: [...root.querySelectorAll('.floor-caption-item')],
-        dot: root.querySelector('.floor-dot'),
         loadingBar: root.querySelector('.floor-loading'),
         images: [],
         loadedCount: 0,
@@ -132,10 +194,13 @@ function setupDescent(root) {
     };
     if (!descent.page || !descent.context) return;
     descent.stops.forEach(stop => {
-        stop.style.top = percent(Number(stop.dataset.frame), descent.count);
-        stop.addEventListener('click', () => goTo(descent, Number(stop.dataset.frame)));
+        const frame = Number(stop.dataset.frame);
+        stop.style.setProperty('--at', String(frame / (descent.count - 1)));
+        stop.addEventListener('click', () => goTo(descent, frame, true));
     });
     descent.page.addEventListener('scroll', () => onScroll(descent), { passive: true });
+    watchDrag(descent);
+    watchKeys(descent);
     watchApproach(descent);
 }
 

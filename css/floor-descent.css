@@ -1,11 +1,11 @@
-/* PATERR floor by floor: a tall track whose frame stays pinned while the images change with the
-   scroll (floor-descent.js). Layout taken from the descent preview validated by Even on
-   02/12/2026. */
+/* PATERR floor by floor: a track a little taller than the screen whose frame stays pinned while
+   the images change with the scroll (floor-descent.js). Short on purpose: one and a half screens
+   of scroll go from the street to the basement, so the page never feels stuck (Even,
+   02/12/2026); the red dot can be dragged for finer control. */
 
-/* Its height sets the length of the scroll: 144 images over nine screens. */
 .floor-descent {
     position: relative;
-    height: 900vh;
+    height: 250vh;
 }
 
 /* Pinned in the page; the top padding keeps the frame clear of the fixed header. */
@@ -14,17 +14,25 @@
     top: 0;
     height: 100vh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 80px 8px 16px;
+    gap: 18px;
+    padding: 80px 0 20px;
+}
+
+/* Image, then the rail and the floor names beside it. */
+.floor-view {
+    display: grid;
+    grid-template-columns: auto 200px;
+    gap: 22px;
 }
 
 .floor-frame {
     position: relative;
-    width: min(100%, (100vh - 96px) * 1.6);
+    width: min(92vw - 260px, (100vh - 230px) * 1.6);
     aspect-ratio: 16 / 10;
     background: #e3e2e2;
-    border-radius: 4px;
     overflow: hidden;
     box-shadow: 8px 8px 24px rgb(0 0 0 / 25%);
 }
@@ -37,62 +45,55 @@
     display: block;
 }
 
-/* Caption of the floor reached, bottom left. */
-.floor-caption {
+/* Shrinks to nothing as the images arrive. */
+.floor-loading {
     position: absolute;
-    left: 20px;
-    bottom: 18px;
-    max-width: 34%;
+    inset: auto 0 0;
+    height: 3px;
+    background: var(--red);
+    transform-origin: left;
 }
 
-.floor-caption-item {
-    display: none;
-    margin: 0;
-    color: #1c1c1c;
-    background: rgb(255 255 255 / 82%);
-    padding: 10px 16px 12px;
-    border-radius: 6px;
-}
+.floor-nav { position: relative; }
 
-.floor-caption-item.is-active { display: block; }
-
-.floor-caption-item strong {
-    display: block;
-    font-weight: 400;
-    font-size: clamp(1.5rem, 3vw, 2.5rem);
-    line-height: 1.1;
-}
-
-.floor-caption-item span {
-    font-family: var(--font-body);
-    font-size: 0.95rem;
-    line-height: 1.4;
-}
-
-/* Rail of floors on the right: a red dot slides down it, each floor name sits at the height of
-   its first image. */
-.floor-stops {
+/* Rail along the image: the dot follows the scroll and can be dragged. --at (0 to 1) is set by
+   the script. */
+.floor-slider {
     position: absolute;
-    right: 18px;
-    top: 50%;
-    transform: translateY(-50%);
-    height: 62%;
-    width: 230px;
+    left: 0;
+    top: 24px;
+    bottom: 24px;
+    width: 36px;
+    cursor: grab;
+    touch-action: none;
 }
+
+.floor-slider.is-dragging { cursor: grabbing; }
 
 .floor-rail {
     position: absolute;
-    right: 14px;
+    left: 17px;
     top: 0;
     bottom: 0;
     width: 2px;
-    background: rgb(0 0 0 / 28%);
+    background: rgb(255 255 255 / 30%);
+}
+
+/* The way already gone down, in red. */
+.floor-rail::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: calc(var(--at, 0) * 100%);
+    background: var(--red);
 }
 
 .floor-dot {
     position: absolute;
-    right: 4px;
-    top: 0;
+    left: 7px;
+    top: calc(var(--at, 0) * 100%);
     width: 22px;
     height: 22px;
     margin-top: -11px;
@@ -101,17 +102,31 @@
     background: var(--white);
 }
 
+.floor-dot:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 3px;
+}
+
+/* Each floor name at the height of its first image. */
+.floor-stops {
+    position: absolute;
+    inset: 24px 0 24px 46px;
+}
+
 .floor-stop {
     position: absolute;
-    right: 40px;
+    left: 0;
+    top: calc(var(--at, 0) * 100%);
     transform: translateY(-50%);
     background: none;
     border: 0;
-    padding: 4px 8px;
-    color: #1c1c1c;
-    font-size: 1.5rem;
-    cursor: pointer;
+    padding: 2px 4px;
+    color: rgb(255 255 255 / 55%);
+    font-size: 1.75rem;
+    line-height: 1;
+    text-align: left;
     white-space: nowrap;
+    cursor: pointer;
 }
 
 .floor-stop:hover,
@@ -122,67 +137,99 @@
     outline-offset: 2px;
 }
 
-/* Shrinks to nothing as the images arrive. */
-.floor-loading {
-    position: absolute;
-    inset: auto 0 0;
-    height: 3px;
-    background: var(--red);
-    transform-origin: left;
+/* Caption of the floor reached, under the image. */
+.floor-caption {
+    width: min(92vw - 260px, (100vh - 230px) * 1.6);
+    margin-right: 222px;
+    min-height: 2.6em;
 }
 
-/* Phone: the frame takes the full width of the screen; the caption, then the floors as a row of
-   words, go under the image. */
+.floor-caption-item {
+    display: none;
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 300;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    color: rgb(255 255 255 / 72%);
+}
+
+.floor-caption-item.is-active { display: block; }
+
+.floor-caption-item strong {
+    margin-right: 10px;
+    font-weight: 400;
+    font-size: 1.9rem;
+    color: var(--red);
+}
+
+/* Phone: the image takes the full width of the screen; under it, a horizontal rail, the floor
+   names in a row, then the caption. */
 @media (max-width: 700px) {
     .floor-descent { margin: 0 -20px; }
-    .floor-scene { padding: 72px 0 12px; }
 
-    .floor-frame {
-        display: flex;
-        flex-direction: column;
+    .floor-scene {
         gap: 12px;
+        padding: 72px 0 12px;
+    }
+
+    .floor-view {
+        grid-template-columns: 1fr;
+        gap: 10px;
         width: 100%;
-        aspect-ratio: auto;
-        background: none;
-        border-radius: 0;
-        box-shadow: none;
     }
 
-    .floor-canvas {
+    .floor-frame { width: 100%; }
+    .floor-nav { padding: 0 16px; }
+
+    .floor-slider {
         position: relative;
-        inset: auto;
-        height: auto;
-        aspect-ratio: 16 / 10;
-        background: #e3e2e2;
+        top: auto;
+        bottom: auto;
+        width: 100%;
+        height: 36px;
     }
 
-    .floor-caption {
-        position: static;
-        max-width: none;
-        margin: 0 12px;
+    .floor-rail {
+        inset: 17px 0 auto;
+        width: auto;
+        height: 2px;
+    }
+
+    .floor-rail::after {
+        width: calc(var(--at, 0) * 100%);
+        height: 100%;
+    }
+
+    .floor-dot {
+        left: calc(var(--at, 0) * 100%);
+        top: 7px;
+        margin: 0 0 0 -11px;
     }
 
     .floor-stops {
         position: static;
         display: flex;
         flex-wrap: wrap;
-        gap: 2px 4px;
-        width: auto;
-        height: auto;
-        margin: 0 8px;
-        transform: none;
+        justify-content: space-between;
+        gap: 2px 8px;
     }
-
-    .floor-rail,
-    .floor-dot { display: none; }
 
     .floor-stop {
         position: static;
         transform: none;
-        padding: 4px 6px;
-        color: var(--white);
-        font-size: 1.15rem;
+        padding: 4px 0;
+        font-size: 1.1rem;
     }
 
-    .floor-loading { inset: 0 0 auto; }
+    .floor-caption {
+        width: 100%;
+        margin: 0;
+        padding: 0 16px;
+    }
+
+    .floor-caption-item strong {
+        display: block;
+        font-size: 1.35rem;
+    }
 }
