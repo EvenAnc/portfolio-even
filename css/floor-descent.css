@@ -1,0 +1,188 @@
+/* PATERR floor by floor: a tall track whose frame stays pinned while the images change with the
+   scroll (floor-descent.js). Layout taken from the descent preview validated by Even on
+   02/12/2026. */
+
+/* Its height sets the length of the scroll: 144 images over nine screens. */
+.floor-descent {
+    position: relative;
+    height: 900vh;
+}
+
+/* Pinned in the page; the top padding keeps the frame clear of the fixed header. */
+.floor-scene {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 8px 16px;
+}
+
+.floor-frame {
+    position: relative;
+    width: min(100%, (100vh - 96px) * 1.6);
+    aspect-ratio: 16 / 10;
+    background: #e3e2e2;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 8px 8px 24px rgb(0 0 0 / 25%);
+}
+
+.floor-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Caption of the floor reached, bottom left. */
+.floor-caption {
+    position: absolute;
+    left: 20px;
+    bottom: 18px;
+    max-width: 34%;
+}
+
+.floor-caption-item {
+    display: none;
+    margin: 0;
+    color: #1c1c1c;
+    background: rgb(255 255 255 / 82%);
+    padding: 10px 16px 12px;
+    border-radius: 6px;
+}
+
+.floor-caption-item.is-active { display: block; }
+
+.floor-caption-item strong {
+    display: block;
+    font-weight: 400;
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    line-height: 1.1;
+}
+
+.floor-caption-item span {
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+/* Rail of floors on the right: a red dot slides down it, each floor name sits at the height of
+   its first image. */
+.floor-stops {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 62%;
+    width: 230px;
+}
+
+.floor-rail {
+    position: absolute;
+    right: 14px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: rgb(0 0 0 / 28%);
+}
+
+.floor-dot {
+    position: absolute;
+    right: 4px;
+    top: 0;
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    border-radius: 50%;
+    border: 3px solid var(--red);
+    background: var(--white);
+}
+
+.floor-stop {
+    position: absolute;
+    right: 40px;
+    transform: translateY(-50%);
+    background: none;
+    border: 0;
+    padding: 4px 8px;
+    color: #1c1c1c;
+    font-size: 1.5rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.floor-stop:hover,
+.floor-stop.is-active { color: var(--red); }
+
+.floor-stop:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 2px;
+}
+
+/* Shrinks to nothing as the images arrive. */
+.floor-loading {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: var(--red);
+    transform-origin: left;
+}
+
+/* Phone: the frame takes the full width of the screen; the caption, then the floors as a row of
+   words, go under the image. */
+@media (max-width: 700px) {
+    .floor-descent { margin: 0 -20px; }
+    .floor-scene { padding: 72px 0 12px; }
+
+    .floor-frame {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        aspect-ratio: auto;
+        background: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .floor-canvas {
+        position: relative;
+        inset: auto;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        background: #e3e2e2;
+    }
+
+    .floor-caption {
+        position: static;
+        max-width: none;
+        margin: 0 12px;
+    }
+
+    .floor-stops {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 4px;
+        width: auto;
+        height: auto;
+        margin: 0 8px;
+        transform: none;
+    }
+
+    .floor-rail,
+    .floor-dot { display: none; }
+
+    .floor-stop {
+        position: static;
+        transform: none;
+        padding: 4px 6px;
+        color: var(--white);
+        font-size: 1.15rem;
+    }
+
+    .floor-loading { inset: 0 0 auto; }
+}

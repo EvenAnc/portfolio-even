@@ -27,6 +27,7 @@ import { initProjectsPreview } from './projects-preview.js';
 import { initFilmPlayer } from './film-player.js';
 import { initFilmPreviews } from './film-preview.js';
 import { initKeyboardActivation } from './keyboard-activation.js';
+import { initFloorDescent } from './floor-descent.js';
 import { initCopyEmail, initContactReveal, initContactForm } from './contact.js';
 
 // Delayed so that the preload does not compete with the first display.
@@ -74,6 +75,7 @@ function init() {
     initLightboxTriggers();
     initFilmPlayer();
     initFilmPreviews();
+    initFloorDescent();
     initCopyEmail();
     initKeyboardActivation();
 

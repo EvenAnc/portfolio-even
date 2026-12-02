@@ -98,6 +98,7 @@
     <link rel="stylesheet" href="css/studies.css">
     <link rel="stylesheet" href="css/lightbox.css">
     <link rel="stylesheet" href="css/film.css">
+    <link rel="stylesheet" href="css/floor-descent.css">
     <link rel="stylesheet" href="css/reduced-motion.css">
 
     <!-- Deferred: the libraries run in document order, then the application module. -->
@@ -801,6 +802,42 @@
                         </div>
                     </div>
 
+                    <!-- Panel 5: the building cut floor by floor (anthracite). 144 images, montage
+                         validated by Even on 02/12/2026; scrolling steps through them, one at a time
+                         on a canvas, never two blended (floor-descent.js). -->
+                    <div class="panel panel--alt">
+                        <div class="sticker-title-wrap">
+                            <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_floors">LA 3D, ÉTAGE PAR ÉTAGE</h3>
+                        </div>
+                        <p class="panel-lede" data-i18n="paterr_lede_floors">Le bâtiment en 3D, coupé étage par étage. Faire défiler pour descendre de l'immeuble jusqu'au sous-sol, ou cliquer sur un niveau.</p>
+                        <p class="panel-tools">Unreal Engine</p>
+                        <div class="floor-descent" data-floor-descent data-count="144" data-src="assets/opt/paterr-etages/f{n}.webp">
+                            <div class="floor-scene">
+                                <div class="floor-frame">
+                                    <canvas class="floor-canvas" width="1600" height="1000" role="img" aria-label="Les bureaux PATERR en 3D, coupés étage par étage, de l'immeuble au sous-sol" data-i18n-aria="aria_paterr_floors"></canvas>
+                                    <div class="floor-caption">
+                                        <p class="floor-caption-item is-active" data-frame="0"><strong class="font-sketch" data-i18n="paterr_floor_building">L'immeuble</strong><span data-i18n="paterr_floor_building_text">Le n° 26, à Vevey. Le bureau occupe une seule travée.</span></p>
+                                        <p class="floor-caption-item" data-frame="16"><strong class="font-sketch" data-i18n="paterr_floor_bay">La travée</strong><span data-i18n="paterr_floor_bay_text">Les voisins s'effacent : il ne reste que la travée du bureau.</span></p>
+                                        <p class="floor-caption-item" data-frame="45"><strong class="font-sketch" data-i18n="paterr_floor_mezzanine">La mezzanine</strong><span data-i18n="paterr_floor_mezzanine_text">Les postes de travail, au-dessus de la moitié côté cour.</span></p>
+                                        <p class="floor-caption-item" data-frame="82"><strong class="font-sketch" data-i18n="paterr_floor_ground">Le rez-de-chaussée</strong><span data-i18n="paterr_floor_ground_text">L'entrée en double hauteur, côté rue.</span></p>
+                                        <p class="floor-caption-item" data-frame="124"><strong class="font-sketch" data-i18n="paterr_floor_stairs">L'escalier</strong><span data-i18n="paterr_floor_stairs_text">La plateforme roulante a glissé : l'escalier descend au sous-sol.</span></p>
+                                        <p class="floor-caption-item" data-frame="143"><strong class="font-sketch" data-i18n="paterr_floor_basement">Le sous-sol</strong><span data-i18n="paterr_floor_basement_text">La grande table de réunion.</span></p>
+                                    </div>
+                                    <div class="floor-stops">
+                                        <span class="floor-rail" aria-hidden="true"></span>
+                                        <span class="floor-dot" aria-hidden="true"></span>
+                                        <button type="button" class="floor-stop font-sketch is-active" data-frame="0" data-i18n="paterr_floor_building">L'immeuble</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="16" data-i18n="paterr_floor_bay">La travée</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="45" data-i18n="paterr_floor_mezzanine">La mezzanine</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="82" data-i18n="paterr_floor_ground">Le rez-de-chaussée</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="124" data-i18n="paterr_floor_stairs">L'escalier</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="143" data-i18n="paterr_floor_basement">Le sous-sol</button>
+                                    </div>
+                                    <span class="floor-loading" aria-hidden="true"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                 </div>
                 <!-- Next-page link -->
