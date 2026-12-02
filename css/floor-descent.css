@@ -190,7 +190,20 @@
         width: 100%;
     }
 
-    .floor-frame { width: 100%; }
+    /* Square frame on a phone, the 16:10 image cropped at its centre: the building stays as
+       wide as the screen instead of a strip of 240px (review of 02/12/2026). */
+    .floor-frame {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+    }
+
+    .floor-canvas {
+        inset: 0 auto 0 50%;
+        width: auto;
+        aspect-ratio: 16 / 10;
+        transform: translateX(-50%);
+    }
+
     .floor-nav { padding: 0 16px; }
 
     .floor-slider {
@@ -237,8 +250,8 @@
     .floor-stop {
         position: static;
         transform: none;
-        padding: 4px 0;
-        font-size: 1.1rem;
+        padding: 12px 0;
+        font-size: 1.3rem;
     }
 
     .floor-caption {

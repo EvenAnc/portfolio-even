@@ -602,7 +602,7 @@
         </section>
 
         <!-- Project detail: PATERR, the redesign of an architecture office in Vevey -->
-        <section class="page project-detail-page" id="page-project-2">
+        <section class="page project-detail-page page--with-quote" id="page-project-2">
             <div class="page-inner">
 
                 <div class="project-board">
@@ -614,12 +614,12 @@
                         </div>
                     </div>
 
-                    <!-- Pater part of the home film: silent in its frame, whole with its sound on a click
+                    <!-- PATERR part of the home film: silent in its frame, whole with its sound on a click
                          (film-preview.js, film-player.js). -->
                     <div class="project-film">
                         <div class="frame-wrap">
                             <button type="button" class="showcase-frame film-preview"
-                                    aria-label="Voir le film de Pater en entier, avec le son" data-i18n-aria="aria_pater_film_open"
+                                    aria-label="Voir le film PATERR en entier, avec le son" data-i18n-aria="aria_pater_film_open"
                                     data-film-hd="assets/video/pater-1440.mp4" data-film-sd="assets/video/pater-720.mp4"
                                     data-film-poster="assets/video/pater-poster.webp">
                                 <video class="film-preview-video" muted playsinline loop preload="none" disablepictureinpicture
@@ -640,22 +640,23 @@
                         </div>
                     </div>
 
-                    <!-- Project description: draft written from the PDF, to be checked by Even -->
+                    <!-- Project description -->
                     <div class="project-intro">
                         <div class="project-intro-sheet">
                             <div class="project-intro-content">
-                                <p class="project-intro-text" data-i18n="paterr_intro">Projet de stage : le réaménagement des bureaux de PATERR, un bureau d'architectes installé rue de la Madeleine 26, à Vevey, en Suisse. Les bureaux tiennent sur trois niveaux : un sous-sol, un rez-de-chaussée sur rue et un étage. Le cahier des charges demandait au moins deux postes de travail de plus, une meilleure circulation, des rangements cachés et un espace plus accueillant pour les clients. Le client a donné Hermès comme référence : un intérieur chic et contemporain, en bois clair.</p>
+                                <p class="project-intro-text" data-i18n="paterr_intro">Projet de stage chez PATERR, un bureau d'architectes installé rue de la Madeleine 26, à Vevey, en Suisse. Le bureau occupe une seule travée sur trois niveaux : un sous-sol, un rez-de-chaussée sur rue et une mezzanine. La demande était simple, ajouter au moins deux postes de travail dans l'espace existant, vite et avec un petit budget. Le client a donné Hermès comme référence, un intérieur chic et contemporain en bois clair.</p>
+                                <span class="project-intro-note" data-i18n="paterr_annotation">Stage chez PATERR architectes, Vevey - été 2026</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Panel 1: the brief and the existing state (dark grey) -->
+                    <!-- Panel 1: where and what was asked (dark grey) -->
                     <div class="panel panel--alt">
                         <div class="sticker-title-wrap">
                             <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_brief">LA DEMANDE</h3>
                         </div>
-                        <p class="panel-lede" data-i18n="paterr_lede_brief">Le cahier des charges et l'état des lieux : les plans existants de chaque niveau, le bâtiment rendu en 3D dans Twinmotion à partir du fichier ArchiCAD, puis les escaliers et la rambarde existants modélisés dans SketchUp.</p>
-                        <p class="panel-tools" data-i18n="paterr_tools_brief">ArchiCAD, Twinmotion, SketchUp, InDesign</p>
+                        <p class="panel-lede" data-i18n="paterr_lede_brief">Où se trouve le bureau, à Vevey, puis le cahier des charges du réaménagement, avec le plan de la mezzanine.</p>
+                        <p class="panel-tools" data-i18n="paterr_tools_brief">InDesign</p>
                         <div class="carousel carousel--landscape" data-study-gallery>
                             <div class="carousel-row">
                                 <button type="button" class="carousel-arrow carousel-arrow--prev" aria-label="Précédent" data-i18n-aria="aria_prev">
@@ -665,11 +666,7 @@
                                     <div class="carousel-viewport">
                                         <div class="carousel-track">
                                             <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/localisation.webp" srcset="assets/opt/paterr/localisation.webp 960w, assets/opt/paterr/localisation@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/localisation@2x.webp" alt="Localisation : Vevey vu du ciel et la Suisse, rue de la Madeleine 26" data-i18n-alt="alt_paterr_localisation" loading="lazy" decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/cahier-des-charges.webp" srcset="assets/opt/paterr/cahier-des-charges.webp 960w, assets/opt/paterr/cahier-des-charges@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/cahier-des-charges@2x.webp" alt="Le cahier des charges du réaménagement et le plan de l'étage" data-i18n-alt="alt_paterr_cahier_des_charges" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/etat-des-lieux-toiture-r1.webp" srcset="assets/opt/paterr/etat-des-lieux-toiture-r1.webp 960w, assets/opt/paterr/etat-des-lieux-toiture-r1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/etat-des-lieux-toiture-r1@2x.webp" alt="État des lieux : plan de la toiture et plan de l'étage, au 1:80" data-i18n-alt="alt_paterr_etat_des_lieux_toiture_r1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="3"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/etat-des-lieux-rdc-r-1.webp" srcset="assets/opt/paterr/etat-des-lieux-rdc-r-1.webp 960w, assets/opt/paterr/etat-des-lieux-rdc-r-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/etat-des-lieux-rdc-r-1@2x.webp" alt="État des lieux : plan du rez-de-chaussée et plan du sous-sol, au 1:80" data-i18n-alt="alt_paterr_etat_des_lieux_rdc_r_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="4"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/etat-des-lieux-3d.webp" srcset="assets/opt/paterr/etat-des-lieux-3d.webp 960w, assets/opt/paterr/etat-des-lieux-3d@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/etat-des-lieux-3d@2x.webp" alt="État des lieux en 3D : six vues rendues dans Twinmotion à partir du fichier ArchiCAD" data-i18n-alt="alt_paterr_etat_des_lieux_3d" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="5"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/modelisation-sketchup.webp" srcset="assets/opt/paterr/modelisation-sketchup.webp 960w, assets/opt/paterr/modelisation-sketchup@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/modelisation-sketchup@2x.webp" alt="Modélisation SketchUp des escaliers et de la rambarde de l'étage" data-i18n-alt="alt_paterr_modelisation_sketchup" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/cahier-des-charges.webp" srcset="assets/opt/paterr/cahier-des-charges.webp 960w, assets/opt/paterr/cahier-des-charges@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/cahier-des-charges@2x.webp" alt="Le cahier des charges du réaménagement et le plan de la mezzanine" data-i18n-alt="alt_paterr_cahier_des_charges" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
                                         </div>
                                     </div>
                                     <!-- Hand-drawn red scribble -->
@@ -682,19 +679,93 @@
                                 </button>
                             </div>
                             <div class="carousel-footer">
-                                <div class="carousel-counter font-sketch">1 / 6</div>
+                                <div class="carousel-counter font-sketch">1 / 2</div>
                                 <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Panel 2: the three levels on tracing paper (black) -->
+                    <!-- Panel 2: the existing space, photos of 01/07/2026 then the survey (black) -->
                     <div class="panel">
                         <div class="sticker-title-wrap sticker-title-wrap--right">
-                            <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_tracing">PLANS SUR CALQUE</h3>
+                            <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_existing">L'EXISTANT</h3>
                         </div>
-                        <p class="panel-lede" data-i18n="paterr_lede_tracing">Les trois niveaux dessinés à la main au feutre noir sur papier calque, puis scannés : le sous-sol, le rez-de-chaussée entre la cour et la rue, et l'étage. Le zoning part de ces feuilles.</p>
-                        <div class="carousel" data-study-gallery>
+                        <p class="panel-lede" data-i18n="paterr_lede_existing">Le bureau tel que je l'ai photographié le 1er juillet 2026. J'ai ensuite monté la maquette ArchiCAD de l'existant à partir des plans AutoCAD fournis par le bureau, je l'ai rendue dans Twinmotion, et j'ai modélisé les escaliers et la rambarde dans SketchUp.</p>
+                        <p class="panel-tools" data-i18n="paterr_tools_existing">Photographie, ArchiCAD, Twinmotion, SketchUp</p>
+                        <div class="render-grid">
+                            <div class="render-item">
+                                <span class="render-label font-sketch" data-i18n="paterr_floor_ground">Le rez-de-chaussée</span>
+                                <div class="carousel carousel--landscape carousel--study carousel--render carousel--photo" data-study-gallery>
+                                    <div class="carousel-row">
+                                        <div class="frame-wrap">
+                                            <div class="carousel-viewport">
+                                                <div class="carousel-track">
+                                                    <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img study-img--cover" src="assets/opt/paterr/photo-facade.webp" srcset="assets/opt/paterr/photo-facade.webp 960w, assets/opt/paterr/photo-facade@2x.webp 1500w" sizes="(min-width: 769px) 400px, calc(100vw - 60px)" data-full="assets/opt/paterr/photo-facade@2x.webp" alt="La façade sur la rue de la Madeleine, l'entrée sous l'arche" data-i18n-alt="alt_paterr_photo_facade" loading="lazy" decoding="async" width="960" height="1279"></div></div></div>
+                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img study-img--cover" src="assets/opt/paterr/photo-rdc-entree.webp" srcset="assets/opt/paterr/photo-rdc-entree.webp 960w, assets/opt/paterr/photo-rdc-entree@2x.webp 1500w" sizes="(min-width: 769px) 400px, calc(100vw - 60px)" data-full="assets/opt/paterr/photo-rdc-entree@2x.webp" alt="Le rez-de-chaussée vers la porte sur rue, sous le lustre de la double hauteur" data-i18n-alt="alt_paterr_photo_rdc_entree" loading="lazy" data-stay-lazy decoding="async" width="960" height="1279"></div></div></div>
+                                            <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img study-img--cover" src="assets/opt/paterr/photo-rdc-lustre.webp" srcset="assets/opt/paterr/photo-rdc-lustre.webp 960w, assets/opt/paterr/photo-rdc-lustre@2x.webp 1500w" sizes="(min-width: 769px) 400px, calc(100vw - 60px)" data-full="assets/opt/paterr/photo-rdc-lustre@2x.webp" alt="Le lustre de la double hauteur et les fenêtres sur rue, vus d'en bas" data-i18n-alt="alt_paterr_photo_rdc_lustre" loading="lazy" data-stay-lazy decoding="async" width="960" height="1279"></div></div></div>
+                                                </div>
+                                            </div>
+                                            <!-- Hand-drawn red scribble -->
+                                            <svg class="sketch-rect-svg sketch-rect-svg--carousel" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                                        <path class="sketch-rect-path" d="M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z"/>
+                                    </svg>
+                                        </div>
+                                    </div>
+                                    <div class="carousel-footer">
+                                        <div class="carousel-counter font-sketch">1 / 3</div>
+                                        <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="render-item">
+                                <span class="render-label font-sketch" data-i18n="paterr_floor_mezzanine">La mezzanine</span>
+                                <div class="carousel carousel--landscape carousel--study carousel--render carousel--photo" data-study-gallery>
+                                    <div class="carousel-row">
+                                        <div class="frame-wrap">
+                                            <div class="carousel-viewport">
+                                                <div class="carousel-track">
+                                                    <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img study-img--cover" src="assets/opt/paterr/photo-mezzanine-vue.webp" srcset="assets/opt/paterr/photo-mezzanine-vue.webp 960w, assets/opt/paterr/photo-mezzanine-vue@2x.webp 1500w" sizes="(min-width: 769px) 400px, calc(100vw - 60px)" data-full="assets/opt/paterr/photo-mezzanine-vue@2x.webp" alt="Depuis la mezzanine, la double hauteur et la porte sur rue" data-i18n-alt="alt_paterr_photo_mezzanine_vue" loading="lazy" decoding="async" width="960" height="1279"></div></div></div>
+                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img study-img--cover" src="assets/opt/paterr/photo-mezzanine-escalier.webp" srcset="assets/opt/paterr/photo-mezzanine-escalier.webp 960w, assets/opt/paterr/photo-mezzanine-escalier@2x.webp 1500w" sizes="(min-width: 769px) 400px, calc(100vw - 60px)" data-full="assets/opt/paterr/photo-mezzanine-escalier@2x.webp" alt="L'escalier métallique qui monte à la mezzanine" data-i18n-alt="alt_paterr_photo_mezzanine_escalier" loading="lazy" data-stay-lazy decoding="async" width="960" height="1279"></div></div></div>
+                                                </div>
+                                            </div>
+                                            <!-- Hand-drawn red scribble -->
+                                            <svg class="sketch-rect-svg sketch-rect-svg--carousel" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                                        <path class="sketch-rect-path" d="M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z"/>
+                                    </svg>
+                                        </div>
+                                    </div>
+                                    <div class="carousel-footer">
+                                        <div class="carousel-counter font-sketch">1 / 2</div>
+                                        <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="render-item">
+                                <span class="render-label font-sketch" data-i18n="paterr_floor_basement">Le sous-sol</span>
+                                <div class="carousel carousel--landscape carousel--study carousel--render carousel--photo" data-study-gallery>
+                                    <div class="carousel-row">
+                                        <div class="frame-wrap">
+                                            <div class="carousel-viewport">
+                                                <div class="carousel-track">
+                                                    <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img study-img--cover" src="assets/opt/paterr/photo-sous-sol-table.webp" srcset="assets/opt/paterr/photo-sous-sol-table.webp 960w, assets/opt/paterr/photo-sous-sol-table@2x.webp 1500w" sizes="(min-width: 769px) 400px, calc(100vw - 60px)" data-full="assets/opt/paterr/photo-sous-sol-table@2x.webp" alt="Le sous-sol et sa grande table de réunion" data-i18n-alt="alt_paterr_photo_sous_sol_table" loading="lazy" decoding="async" width="960" height="1279"></div></div></div>
+                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img study-img--cover" src="assets/opt/paterr/photo-sous-sol-escalier.webp" srcset="assets/opt/paterr/photo-sous-sol-escalier.webp 960w, assets/opt/paterr/photo-sous-sol-escalier@2x.webp 1500w" sizes="(min-width: 769px) 400px, calc(100vw - 60px)" data-full="assets/opt/paterr/photo-sous-sol-escalier@2x.webp" alt="L'escalier du sous-sol, vu d'en bas" data-i18n-alt="alt_paterr_photo_sous_sol_escalier" loading="lazy" data-stay-lazy decoding="async" width="960" height="1279"></div></div></div>
+                                                </div>
+                                            </div>
+                                            <!-- Hand-drawn red scribble -->
+                                            <svg class="sketch-rect-svg sketch-rect-svg--carousel" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                                        <path class="sketch-rect-path" d="M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z"/>
+                                    </svg>
+                                        </div>
+                                    </div>
+                                    <div class="carousel-footer">
+                                        <div class="carousel-counter font-sketch">1 / 2</div>
+                                        <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="panel-gap" aria-hidden="true"></div>
+                        <div class="carousel carousel--landscape" data-study-gallery>
                             <div class="carousel-row">
                                 <button type="button" class="carousel-arrow carousel-arrow--prev" aria-label="Précédent" data-i18n-aria="aria_prev">
                                     <svg viewBox="0 0 40 40" width="32" height="32" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 26 9 L 14 21 L 27 29" class="sketch-frame-1"/><path d="M 24 11 L 16 19 L 23 31" class="sketch-frame-2"/><path d="M 25 10 Q 15 20 15 20 Q 20 25 25 30" class="sketch-frame-3"/></svg>
@@ -702,9 +773,46 @@
                                 <div class="frame-wrap">
                                     <div class="carousel-viewport">
                                         <div class="carousel-track">
-                                            <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/calque-r-1.webp" srcset="assets/opt/paterr/calque-r-1.webp 960w, assets/opt/paterr/calque-r-1@2x.webp 1800w" sizes="(max-width: 768px) 320px, 420px" data-full="assets/opt/paterr/calque-r-1@2x.webp" alt="Plan du sous-sol sur papier calque" data-i18n-alt="alt_paterr_calque_r_1" loading="lazy" decoding="async" width="628" height="960"></div></div></div>
-                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/calque-rdc.webp" srcset="assets/opt/paterr/calque-rdc.webp 960w, assets/opt/paterr/calque-rdc@2x.webp 1800w" sizes="(max-width: 768px) 320px, 420px" data-full="assets/opt/paterr/calque-rdc@2x.webp" alt="Plan du rez-de-chaussée sur papier calque, entre la cour et la rue de la Madeleine" data-i18n-alt="alt_paterr_calque_rdc" loading="lazy" data-stay-lazy decoding="async" width="642" height="960"></div></div></div>
-                                            <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/calque-r1.webp" srcset="assets/opt/paterr/calque-r1.webp 960w, assets/opt/paterr/calque-r1@2x.webp 1800w" sizes="(max-width: 768px) 320px, 420px" data-full="assets/opt/paterr/calque-r1@2x.webp" alt="Plan de l'étage sur papier calque" data-i18n-alt="alt_paterr_calque_r1" loading="lazy" data-stay-lazy decoding="async" width="684" height="960"></div></div></div>
+                                            <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/etat-des-lieux-toiture-r1.webp" srcset="assets/opt/paterr/etat-des-lieux-toiture-r1.webp 960w, assets/opt/paterr/etat-des-lieux-toiture-r1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/etat-des-lieux-toiture-r1@2x.webp" alt="État des lieux : plan de la toiture et plan de la mezzanine, au 1:80" data-i18n-alt="alt_paterr_etat_des_lieux_toiture_r1" loading="lazy" decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/etat-des-lieux-rdc-r-1.webp" srcset="assets/opt/paterr/etat-des-lieux-rdc-r-1.webp 960w, assets/opt/paterr/etat-des-lieux-rdc-r-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/etat-des-lieux-rdc-r-1@2x.webp" alt="État des lieux : plan du rez-de-chaussée et plan du sous-sol, au 1:80" data-i18n-alt="alt_paterr_etat_des_lieux_rdc_r_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/etat-des-lieux-3d.webp" srcset="assets/opt/paterr/etat-des-lieux-3d.webp 960w, assets/opt/paterr/etat-des-lieux-3d@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/etat-des-lieux-3d@2x.webp" alt="État des lieux en 3D : six vues rendues dans Twinmotion à partir du fichier ArchiCAD" data-i18n-alt="alt_paterr_etat_des_lieux_3d" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="3"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/modelisation-sketchup.webp" srcset="assets/opt/paterr/modelisation-sketchup.webp 960w, assets/opt/paterr/modelisation-sketchup@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/modelisation-sketchup@2x.webp" alt="Modélisation SketchUp des escaliers et de la rambarde de la mezzanine" data-i18n-alt="alt_paterr_modelisation_sketchup" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                        </div>
+                                    </div>
+                                    <!-- Hand-drawn red scribble -->
+                                    <svg class="sketch-rect-svg sketch-rect-svg--carousel" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                                        <path class="sketch-rect-path" d="M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z"/>
+                                    </svg>
+                                </div>
+                                <button type="button" class="carousel-arrow carousel-arrow--next" aria-label="Suivant" data-i18n-aria="aria_next">
+                                    <svg viewBox="0 0 40 40" width="32" height="32" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 14 9 L 26 21 L 13 29" class="sketch-frame-1"/><path d="M 16 11 L 24 19 L 17 31" class="sketch-frame-2"/><path d="M 15 10 Q 25 20 25 20 Q 20 25 15 30" class="sketch-frame-3"/></svg>
+                                </button>
+                            </div>
+                            <div class="carousel-footer">
+                                <div class="carousel-counter font-sketch">1 / 4</div>
+                                <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 3: the three levels on tracing paper (dark grey) -->
+                    <div class="panel panel--alt">
+                        <div class="sticker-title-wrap">
+                            <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_tracing">PLANS SUR CALQUE</h3>
+                        </div>
+                        <p class="panel-lede" data-i18n="paterr_lede_tracing">Les trois niveaux redessinés à la main, au feutre noir sur papier calque, puis scannés. Le zoning commence sur ces feuilles.</p>
+                        <p class="panel-tools" data-i18n="paterr_tools_tracing">Feutre noir, papier calque</p>
+                        <div class="carousel " data-study-gallery>
+                            <div class="carousel-row">
+                                <button type="button" class="carousel-arrow carousel-arrow--prev" aria-label="Précédent" data-i18n-aria="aria_prev">
+                                    <svg viewBox="0 0 40 40" width="32" height="32" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 26 9 L 14 21 L 27 29" class="sketch-frame-1"/><path d="M 24 11 L 16 19 L 23 31" class="sketch-frame-2"/><path d="M 25 10 Q 15 20 15 20 Q 20 25 25 30" class="sketch-frame-3"/></svg>
+                                </button>
+                                <div class="frame-wrap">
+                                    <div class="carousel-viewport">
+                                        <div class="carousel-track">
+                                            <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/calque-r-1.webp" srcset="assets/opt/paterr/calque-r-1.webp 628w, assets/opt/paterr/calque-r-1@2x.webp 1800w" sizes="(max-width: 768px) 320px, 420px" data-full="assets/opt/paterr/calque-r-1@2x.webp" alt="Plan du sous-sol sur papier calque" data-i18n-alt="alt_paterr_calque_r_1" loading="lazy" decoding="async" width="628" height="960"></div></div></div>
+                                    <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/calque-rdc.webp" srcset="assets/opt/paterr/calque-rdc.webp 642w, assets/opt/paterr/calque-rdc@2x.webp 1800w" sizes="(max-width: 768px) 320px, 420px" data-full="assets/opt/paterr/calque-rdc@2x.webp" alt="Plan du rez-de-chaussée sur papier calque, entre la cour et la rue de la Madeleine" data-i18n-alt="alt_paterr_calque_rdc" loading="lazy" data-stay-lazy decoding="async" width="642" height="960"></div></div></div>
+                                    <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/calque-r1.webp" srcset="assets/opt/paterr/calque-r1.webp 684w, assets/opt/paterr/calque-r1@2x.webp 1800w" sizes="(max-width: 768px) 320px, 420px" data-full="assets/opt/paterr/calque-r1@2x.webp" alt="Plan de la mezzanine sur papier calque" data-i18n-alt="alt_paterr_calque_r1" loading="lazy" data-stay-lazy decoding="async" width="684" height="960"></div></div></div>
                                         </div>
                                     </div>
                                     <!-- Hand-drawn red scribble -->
@@ -723,12 +831,12 @@
                         </div>
                     </div>
 
-                    <!-- Panel 3: zoning, level by level (dark grey) -->
-                    <div class="panel panel--alt">
-                        <div class="sticker-title-wrap">
+                    <!-- Panel 4: zoning, level by level (black) -->
+                    <div class="panel">
+                        <div class="sticker-title-wrap sticker-title-wrap--right">
                             <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_zoning">ZONING</h3>
                         </div>
-                        <p class="panel-lede" data-i18n="paterr_lede_zoning">Chaque niveau est d'abord zoné sur calque, puis reporté sur le plan 2D. À l'étage, neuf dispositions des bureaux ont été comparées et la sixième retenue. Au rez-de-chaussée, le second zoning ajoute un espace multifonction (vestiaire, archives, coin repas) dans un meuble sur mesure de 3,70 m, et une trappe vitrée qui s'ouvre sur vérin au-dessus de l'escalier du sous-sol. Au sous-sol : une salle de réunion, un showroom avec une vitrine pour les maquettes en plâtre, et un meuble qui cache la machine à laver et le mini-frigo.</p>
+                        <p class="panel-lede" data-i18n="paterr_lede_zoning">Chaque niveau est zoné sur calque, puis reporté sur plan. À la mezzanine, neuf dispositions des bureaux ont été comparées et la sixième retenue. Au rez-de-chaussée, une trappe vitrée couvre d'abord l'escalier du sous-sol, avant la plateforme des esquisses. Au sous-sol, un showroom et une vitrine pour les maquettes en plâtre rejoignent la salle de réunion.</p>
                         <div class="carousel carousel--landscape" data-study-gallery>
                             <div class="carousel-row">
                                 <button type="button" class="carousel-arrow carousel-arrow--prev" aria-label="Précédent" data-i18n-aria="aria_prev">
@@ -737,16 +845,14 @@
                                 <div class="frame-wrap">
                                     <div class="carousel-viewport">
                                         <div class="carousel-track">
-                                            <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/zoning-r1.webp" srcset="assets/opt/paterr/zoning-r1.webp 960w, assets/opt/paterr/zoning-r1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/zoning-r1@2x.webp" alt="Zoning de l'étage : neuf dispositions des bureaux, la sixième retenue" data-i18n-alt="alt_paterr_zoning_r1" loading="lazy" decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-zoning-r1.webp" srcset="assets/opt/paterr/plans-zoning-r1.webp 960w, assets/opt/paterr/plans-zoning-r1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-zoning-r1@2x.webp" alt="Plan de l'étage aménagé, au 1:80, avec les références de mobilier" data-i18n-alt="alt_paterr_plans_zoning_r1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/zoning-rdc-1.webp" srcset="assets/opt/paterr/zoning-rdc-1.webp 960w, assets/opt/paterr/zoning-rdc-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/zoning-rdc-1@2x.webp" alt="Premier zoning du rez-de-chaussée : travail, accueil client, cuisine et stockage" data-i18n-alt="alt_paterr_zoning_rdc_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="3"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-zoning-rdc-1.webp" srcset="assets/opt/paterr/plans-zoning-rdc-1.webp 960w, assets/opt/paterr/plans-zoning-rdc-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-zoning-rdc-1@2x.webp" alt="Plan du premier zoning du rez-de-chaussée, au 1:80" data-i18n-alt="alt_paterr_plans_zoning_rdc_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="4"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/zoning-rdc-2.webp" srcset="assets/opt/paterr/zoning-rdc-2.webp 960w, assets/opt/paterr/zoning-rdc-2@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/zoning-rdc-2@2x.webp" alt="Second zoning du rez-de-chaussée, avec un espace multifonction" data-i18n-alt="alt_paterr_zoning_rdc_2" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="5"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/meuble-rdc.webp" srcset="assets/opt/paterr/meuble-rdc.webp 960w, assets/opt/paterr/meuble-rdc@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/meuble-rdc@2x.webp" alt="Meuble sur mesure du rez-de-chaussée : vestiaire, archives et coin repas, 3,70 m de long" data-i18n-alt="alt_paterr_meuble_rdc" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="6"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-zoning-rdc-2.webp" srcset="assets/opt/paterr/plans-zoning-rdc-2.webp 960w, assets/opt/paterr/plans-zoning-rdc-2@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-zoning-rdc-2@2x.webp" alt="Plan du second zoning du rez-de-chaussée, avec la trappe vitrée sur vérin au-dessus de l'escalier" data-i18n-alt="alt_paterr_plans_zoning_rdc_2" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="7"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/zoning-r-1.webp" srcset="assets/opt/paterr/zoning-r-1.webp 960w, assets/opt/paterr/zoning-r-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/zoning-r-1@2x.webp" alt="Zoning du sous-sol : salle de réunion, showroom, WC et stockage" data-i18n-alt="alt_paterr_zoning_r_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="8"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/meuble-r-1.webp" srcset="assets/opt/paterr/meuble-r-1.webp 960w, assets/opt/paterr/meuble-r-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/meuble-r-1@2x.webp" alt="Meuble sur mesure du sous-sol, deux options : machine à laver, mini-frigo et échantillons" data-i18n-alt="alt_paterr_meuble_r_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
-                                            <div class="carousel-slide" data-slide="9"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-zoning-r-1.webp" srcset="assets/opt/paterr/plans-zoning-r-1.webp 960w, assets/opt/paterr/plans-zoning-r-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-zoning-r-1@2x.webp" alt="Plan du sous-sol aménagé, au 1:80, avec la vitrine du showroom pour les maquettes en plâtre" data-i18n-alt="alt_paterr_plans_zoning_r_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                            <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/zoning-r1.webp" srcset="assets/opt/paterr/zoning-r1.webp 960w, assets/opt/paterr/zoning-r1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/zoning-r1@2x.webp" alt="Zoning de la mezzanine : neuf dispositions des bureaux, la sixième retenue" data-i18n-alt="alt_paterr_zoning_r1" loading="lazy" decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-zoning-r1.webp" srcset="assets/opt/paterr/plans-zoning-r1.webp 960w, assets/opt/paterr/plans-zoning-r1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-zoning-r1@2x.webp" alt="Plan de la mezzanine aménagée, au 1:80, avec les références de mobilier" data-i18n-alt="alt_paterr_plans_zoning_r1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/zoning-rdc-1.webp" srcset="assets/opt/paterr/zoning-rdc-1.webp 960w, assets/opt/paterr/zoning-rdc-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/zoning-rdc-1@2x.webp" alt="Premier zoning du rez-de-chaussée : travail, accueil client, cuisine et stockage" data-i18n-alt="alt_paterr_zoning_rdc_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="3"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-zoning-rdc-1.webp" srcset="assets/opt/paterr/plans-zoning-rdc-1.webp 960w, assets/opt/paterr/plans-zoning-rdc-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-zoning-rdc-1@2x.webp" alt="Plan du premier zoning du rez-de-chaussée, au 1:80" data-i18n-alt="alt_paterr_plans_zoning_rdc_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="4"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/zoning-rdc-2.webp" srcset="assets/opt/paterr/zoning-rdc-2.webp 960w, assets/opt/paterr/zoning-rdc-2@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/zoning-rdc-2@2x.webp" alt="Second zoning du rez-de-chaussée, avec un espace multifonction" data-i18n-alt="alt_paterr_zoning_rdc_2" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="5"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-zoning-rdc-2.webp" srcset="assets/opt/paterr/plans-zoning-rdc-2.webp 960w, assets/opt/paterr/plans-zoning-rdc-2@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-zoning-rdc-2@2x.webp" alt="Plan du second zoning du rez-de-chaussée, avec la trappe vitrée sur vérin au-dessus de l'escalier" data-i18n-alt="alt_paterr_plans_zoning_rdc_2" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="6"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/zoning-r-1.webp" srcset="assets/opt/paterr/zoning-r-1.webp 960w, assets/opt/paterr/zoning-r-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/zoning-r-1@2x.webp" alt="Zoning du sous-sol : salle de réunion, showroom, WC et stockage" data-i18n-alt="alt_paterr_zoning_r_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="7"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-zoning-r-1.webp" srcset="assets/opt/paterr/plans-zoning-r-1.webp 960w, assets/opt/paterr/plans-zoning-r-1@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-zoning-r-1@2x.webp" alt="Plan du sous-sol aménagé, au 1:80, avec la vitrine du showroom pour les maquettes en plâtre" data-i18n-alt="alt_paterr_plans_zoning_r_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
                                         </div>
                                     </div>
                                     <!-- Hand-drawn red scribble -->
@@ -759,18 +865,18 @@
                                 </button>
                             </div>
                             <div class="carousel-footer">
-                                <div class="carousel-counter font-sketch">1 / 10</div>
+                                <div class="carousel-counter font-sketch">1 / 8</div>
                                 <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Panel 4: sketches (black) -->
-                    <div class="panel">
-                        <div class="sticker-title-wrap sticker-title-wrap--right">
+                    <!-- Panel 5: sketches (dark grey) -->
+                    <div class="panel panel--alt">
+                        <div class="sticker-title-wrap">
                             <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_sketches">ESQUISSES</h3>
                         </div>
-                        <p class="panel-lede" data-i18n="paterr_lede_sketches">Au rez-de-chaussée, trois variantes avec plateforme et trois sans. L'architecte a retenu la variante aux trois fauteuils et un seul bureau sur toute la longueur, pour optimiser l'espace de travail, et gardé la plateforme pour cacher l'ouverture de l'escalier : c'est la troisième feuille. À l'étage, les trois premières dispositions des quatre bureaux ont donné, après discussion, deux nouvelles variantes. Celle de droite a été retenue.</p>
+                        <p class="panel-lede" data-i18n="paterr_lede_sketches">Au rez-de-chaussée, six variantes, trois avec une plateforme qui cache l'ouverture de l'escalier et trois sans. L'architecte du bureau a choisi la troisième feuille, avec trois fauteuils pour l'accueil, un seul bureau sur toute la longueur et la plateforme. À la mezzanine, trois dispositions des quatre bureaux, puis deux autres après discussion, et celle de droite est gardée.</p>
                         <div class="carousel carousel--landscape" data-study-gallery>
                             <div class="carousel-row">
                                 <button type="button" class="carousel-arrow carousel-arrow--prev" aria-label="Précédent" data-i18n-aria="aria_prev">
@@ -779,11 +885,11 @@
                                 <div class="frame-wrap">
                                     <div class="carousel-viewport">
                                         <div class="carousel-track">
-                                            <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_rdc_platform">Rez-de-chaussée avec plateforme : trois variantes</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-rdc-avec-plateforme.webp" srcset="assets/opt/paterr/esquisses-rdc-avec-plateforme.webp 960w, assets/opt/paterr/esquisses-rdc-avec-plateforme@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-rdc-avec-plateforme@2x.webp" alt="Esquisses du rez-de-chaussée avec plateforme, trois variantes" data-i18n-alt="alt_paterr_esquisses_rdc_avec_plateforme" loading="lazy" decoding="async" width="960" height="550"></div></div></div>
-                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_rdc_no_platform">Rez-de-chaussée sans plateforme : trois variantes</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-rdc-sans-plateforme.webp" srcset="assets/opt/paterr/esquisses-rdc-sans-plateforme.webp 960w, assets/opt/paterr/esquisses-rdc-sans-plateforme@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-rdc-sans-plateforme@2x.webp" alt="Esquisses du rez-de-chaussée sans plateforme, trois variantes" data-i18n-alt="alt_paterr_esquisses_rdc_sans_plateforme" loading="lazy" data-stay-lazy decoding="async" width="960" height="550"></div></div></div>
-                                            <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_rdc_platform_2">Rez-de-chaussée : la version retenue</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-rdc-plateforme-2.webp" srcset="assets/opt/paterr/esquisses-rdc-plateforme-2.webp 960w, assets/opt/paterr/esquisses-rdc-plateforme-2@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-rdc-plateforme-2@2x.webp" alt="Le rez-de-chaussée retenu : trois fauteuils, un seul bureau sur toute la longueur et la plateforme" data-i18n-alt="alt_paterr_esquisses_rdc_plateforme_2" loading="lazy" data-stay-lazy decoding="async" width="418" height="960"></div></div></div>
-                                            <div class="carousel-slide" data-slide="3"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_r1">Étage, quatre bureaux : les trois premières variantes</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-r1-4-bureaux.webp" srcset="assets/opt/paterr/esquisses-r1-4-bureaux.webp 960w, assets/opt/paterr/esquisses-r1-4-bureaux@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-r1-4-bureaux@2x.webp" alt="Esquisses de l'étage avec quatre bureaux, trois variantes" data-i18n-alt="alt_paterr_esquisses_r1_4_bureaux" loading="lazy" data-stay-lazy decoding="async" width="960" height="335"></div></div></div>
-                                            <div class="carousel-slide" data-slide="4"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_r1_2">Étage : deux variantes après discussion, celle de droite retenue</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-r1-4-bureaux-2.webp" srcset="assets/opt/paterr/esquisses-r1-4-bureaux-2.webp 960w, assets/opt/paterr/esquisses-r1-4-bureaux-2@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-r1-4-bureaux-2@2x.webp" alt="Esquisses de l'étage avec quatre bureaux, deux variantes" data-i18n-alt="alt_paterr_esquisses_r1_4_bureaux_2" loading="lazy" data-stay-lazy decoding="async" width="960" height="497"></div></div></div>
+                                            <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_rdc_platform">Rez-de-chaussée avec plateforme, trois variantes</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-rdc-avec-plateforme.webp" srcset="assets/opt/paterr/esquisses-rdc-avec-plateforme.webp 960w, assets/opt/paterr/esquisses-rdc-avec-plateforme@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-rdc-avec-plateforme@2x.webp" alt="Esquisses du rez-de-chaussée avec plateforme, trois variantes" data-i18n-alt="alt_paterr_esquisses_rdc_avec_plateforme" loading="lazy" decoding="async" width="960" height="550"></div></div></div>
+                                    <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_rdc_no_platform">Rez-de-chaussée sans plateforme, trois variantes</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-rdc-sans-plateforme.webp" srcset="assets/opt/paterr/esquisses-rdc-sans-plateforme.webp 960w, assets/opt/paterr/esquisses-rdc-sans-plateforme@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-rdc-sans-plateforme@2x.webp" alt="Esquisses du rez-de-chaussée sans plateforme, trois variantes" data-i18n-alt="alt_paterr_esquisses_rdc_sans_plateforme" loading="lazy" data-stay-lazy decoding="async" width="960" height="550"></div></div></div>
+                                    <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_rdc_platform_2">Rez-de-chaussée, la version retenue</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-rdc-plateforme-2.webp" srcset="assets/opt/paterr/esquisses-rdc-plateforme-2.webp 418w, assets/opt/paterr/esquisses-rdc-plateforme-2@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-rdc-plateforme-2@2x.webp" alt="Le rez-de-chaussée retenu : trois fauteuils, un seul bureau sur toute la longueur et la plateforme" data-i18n-alt="alt_paterr_esquisses_rdc_plateforme_2" loading="lazy" data-stay-lazy decoding="async" width="418" height="960"></div></div></div>
+                                    <div class="carousel-slide" data-slide="3"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_r1">Mezzanine, quatre bureaux, les trois premières variantes</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-r1-4-bureaux.webp" srcset="assets/opt/paterr/esquisses-r1-4-bureaux.webp 960w, assets/opt/paterr/esquisses-r1-4-bureaux@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-r1-4-bureaux@2x.webp" alt="Esquisses de la mezzanine avec quatre bureaux, trois variantes" data-i18n-alt="alt_paterr_esquisses_r1_4_bureaux" loading="lazy" data-stay-lazy decoding="async" width="960" height="335"></div></div></div>
+                                    <div class="carousel-slide" data-slide="4"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><span class="slide-label font-sketch" data-i18n="paterr_sketch_r1_2">Mezzanine, deux variantes après discussion, celle de droite retenue</span><img class="study-img plan-img" src="assets/opt/paterr/esquisses-r1-4-bureaux-2.webp" srcset="assets/opt/paterr/esquisses-r1-4-bureaux-2.webp 960w, assets/opt/paterr/esquisses-r1-4-bureaux-2@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/esquisses-r1-4-bureaux-2@2x.webp" alt="Esquisses de la mezzanine avec quatre bureaux, deux variantes" data-i18n-alt="alt_paterr_esquisses_r1_4_bureaux_2" loading="lazy" data-stay-lazy decoding="async" width="960" height="497"></div></div></div>
                                         </div>
                                     </div>
                                     <!-- Hand-drawn red scribble -->
@@ -802,21 +908,116 @@
                         </div>
                     </div>
 
-                    <!-- Panel 5: the building cut floor by floor (anthracite). 144 images, montage
-                         validated by Even on 02/12/2026; scrolling steps through them, one at a time
-                         on a canvas, never two blended (floor-descent.js). -->
+                    <!-- Panel 6: the final plans of the three levels, same scale (black) -->
+                    <div class="panel">
+                        <div class="sticker-title-wrap sticker-title-wrap--right">
+                            <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_project">LE PROJET</h3>
+                        </div>
+                        <p class="panel-lede" data-i18n="paterr_lede_project">Les plans finaux, dessinés dans ArchiCAD et réunis ici à la même échelle. Les postes de travail occupent la mezzanine, au-dessus de la moitié côté cour. Au rez-de-chaussée, l'accueil et ses fauteuils sont côté rue, deux postes côté cour. Le sous-sol garde la salle de réunion et gagne un showroom.</p>
+                        <p class="panel-tools" data-i18n="paterr_tools_project">ArchiCAD</p>
+                        <div class="carousel carousel--landscape" data-study-gallery>
+                            <div class="carousel-row">
+                                <button type="button" class="carousel-arrow carousel-arrow--prev" aria-label="Précédent" data-i18n-aria="aria_prev">
+                                    <svg viewBox="0 0 40 40" width="32" height="32" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 26 9 L 14 21 L 27 29" class="sketch-frame-1"/><path d="M 24 11 L 16 19 L 23 31" class="sketch-frame-2"/><path d="M 25 10 Q 15 20 15 20 Q 20 25 25 30" class="sketch-frame-3"/></svg>
+                                </button>
+                                <div class="frame-wrap">
+                                    <div class="carousel-viewport">
+                                        <div class="carousel-track">
+                                            <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plans-finaux.webp" srcset="assets/opt/paterr/plans-finaux.webp 960w, assets/opt/paterr/plans-finaux@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plans-finaux@full.webp" alt="Plans finaux du sous-sol, du rez-de-chaussée et de la mezzanine, à la même échelle, avec une échelle graphique en mètres" data-i18n-alt="alt_paterr_plans_finaux" loading="lazy" decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plan-final-sous-sol.webp" srcset="assets/opt/paterr/plan-final-sous-sol.webp 960w, assets/opt/paterr/plan-final-sous-sol@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plan-final-sous-sol@full.webp" alt="Plan final du sous-sol, la cour à gauche et la rue à droite" data-i18n-alt="alt_paterr_plan_final_sous_sol" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plan-final-rdc.webp" srcset="assets/opt/paterr/plan-final-rdc.webp 960w, assets/opt/paterr/plan-final-rdc@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plan-final-rdc@full.webp" alt="Plan final du rez-de-chaussée, la cour à gauche et la rue à droite" data-i18n-alt="alt_paterr_plan_final_rdc" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                    <div class="carousel-slide" data-slide="3"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/plan-final-mezzanine.webp" srcset="assets/opt/paterr/plan-final-mezzanine.webp 960w, assets/opt/paterr/plan-final-mezzanine@2x.webp 1800w" sizes="(min-width: 1200px) 1000px, calc(100vw - 60px)" data-full="assets/opt/paterr/plan-final-mezzanine@full.webp" alt="Plan final de la mezzanine, la cour à gauche et la rue à droite" data-i18n-alt="alt_paterr_plan_final_mezzanine" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                        </div>
+                                    </div>
+                                    <!-- Hand-drawn red scribble -->
+                                    <svg class="sketch-rect-svg sketch-rect-svg--carousel" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                                        <path class="sketch-rect-path" d="M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z"/>
+                                    </svg>
+                                </div>
+                                <button type="button" class="carousel-arrow carousel-arrow--next" aria-label="Suivant" data-i18n-aria="aria_next">
+                                    <svg viewBox="0 0 40 40" width="32" height="32" stroke="currentColor" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M 14 9 L 26 21 L 13 29" class="sketch-frame-1"/><path d="M 16 11 L 24 19 L 17 31" class="sketch-frame-2"/><path d="M 15 10 Q 25 20 25 20 Q 20 25 15 30" class="sketch-frame-3"/></svg>
+                                </button>
+                            </div>
+                            <div class="carousel-footer">
+                                <div class="carousel-counter font-sketch">1 / 4</div>
+                                <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 7: the two built-in units, Even's SketchUp models rendered as white models (dark grey) -->
                     <div class="panel panel--alt">
                         <div class="sticker-title-wrap">
-                            <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_floors">LA 3D, ÉTAGE PAR ÉTAGE</h3>
+                            <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_custom">LE SUR-MESURE</h3>
                         </div>
-                        <p class="panel-lede" data-i18n="paterr_lede_floors">Le bâtiment en 3D, coupé étage par étage, de la rue jusqu'au sous-sol. On descend en faisant défiler la page, en glissant le point rouge ou en cliquant sur un niveau.</p>
-                        <p class="panel-tools">Unreal Engine</p>
+                        <p class="panel-lede" data-i18n="paterr_lede_custom">Deux meubles dessinés pour le projet et modélisés dans SketchUp, rendus ici en maquette blanche. Celui du rez-de-chaussée mesure 3,70 m de long et 2,40 m de haut. Il range le vestiaire et les archives, avec une table de 1,60 m pour le coin repas. Celui du sous-sol, long de 2,35 m, cache la machine à laver et le mini-frigo.</p>
+                        <p class="panel-tools" data-i18n="paterr_tools_custom">SketchUp, Blender</p>
+                        <div class="render-grid render-grid--two">
+                            <div class="render-item">
+                                <span class="render-label font-sketch" data-i18n="paterr_custom_ground">Meuble du rez-de-chaussée</span>
+                                <div class="carousel carousel--landscape carousel--study carousel--render" data-study-gallery>
+                                    <div class="carousel-row">
+                                        <div class="frame-wrap">
+                                            <div class="carousel-viewport">
+                                                <div class="carousel-track">
+                                                    <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/rendu-meuble-rdc-ferme.webp" srcset="assets/opt/paterr/rendu-meuble-rdc-ferme.webp 960w, assets/opt/paterr/rendu-meuble-rdc-ferme@2x.webp 1800w" sizes="(min-width: 769px) 520px, calc(100vw - 60px)" data-full="assets/opt/paterr/rendu-meuble-rdc-ferme@2x.webp" alt="Le meuble du rez-de-chaussée fermé, en maquette blanche" data-i18n-alt="alt_paterr_rendu_meuble_rdc_ferme" loading="lazy" decoding="async" width="960" height="679"></div></div></div>
+                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/rendu-meuble-rdc-ouvert.webp" srcset="assets/opt/paterr/rendu-meuble-rdc-ouvert.webp 960w, assets/opt/paterr/rendu-meuble-rdc-ouvert@2x.webp 1800w" sizes="(min-width: 769px) 520px, calc(100vw - 60px)" data-full="assets/opt/paterr/rendu-meuble-rdc-ouvert@2x.webp" alt="Le même meuble, portes entrouvertes" data-i18n-alt="alt_paterr_rendu_meuble_rdc_ouvert" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                            <div class="carousel-slide" data-slide="2"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/rendu-meuble-rdc-face.webp" srcset="assets/opt/paterr/rendu-meuble-rdc-face.webp 960w, assets/opt/paterr/rendu-meuble-rdc-face@2x.webp 1800w" sizes="(min-width: 769px) 520px, calc(100vw - 60px)" data-full="assets/opt/paterr/rendu-meuble-rdc-face@2x.webp" alt="Le meuble du rez-de-chaussée de face, la table du coin repas au centre" data-i18n-alt="alt_paterr_rendu_meuble_rdc_face" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                            <div class="carousel-slide" data-slide="3"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/meuble-rdc.webp" srcset="assets/opt/paterr/meuble-rdc.webp 960w, assets/opt/paterr/meuble-rdc@2x.webp 1800w" sizes="(min-width: 769px) 520px, calc(100vw - 60px)" data-full="assets/opt/paterr/meuble-rdc@2x.webp" alt="Meuble sur mesure du rez-de-chaussée : vestiaire, archives et coin repas, 3,70 m de long" data-i18n-alt="alt_paterr_meuble_rdc" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                                </div>
+                                            </div>
+                                            <!-- Hand-drawn red scribble -->
+                                            <svg class="sketch-rect-svg sketch-rect-svg--carousel" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                                        <path class="sketch-rect-path" d="M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z"/>
+                                    </svg>
+                                        </div>
+                                    </div>
+                                    <div class="carousel-footer">
+                                        <div class="carousel-counter font-sketch">1 / 4</div>
+                                        <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="render-item">
+                                <span class="render-label font-sketch" data-i18n="paterr_custom_basement">Meuble du sous-sol</span>
+                                <div class="carousel carousel--landscape carousel--study carousel--render" data-study-gallery>
+                                    <div class="carousel-row">
+                                        <div class="frame-wrap">
+                                            <div class="carousel-viewport">
+                                                <div class="carousel-track">
+                                                    <div class="carousel-slide is-active" data-slide="0"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/rendu-meuble-r-1.webp" srcset="assets/opt/paterr/rendu-meuble-r-1.webp 960w, assets/opt/paterr/rendu-meuble-r-1@2x.webp 1800w" sizes="(min-width: 769px) 520px, calc(100vw - 60px)" data-full="assets/opt/paterr/rendu-meuble-r-1@2x.webp" alt="Le meuble du sous-sol modélisé, en maquette blanche" data-i18n-alt="alt_paterr_rendu_meuble_r_1" loading="lazy" decoding="async" width="960" height="679"></div></div></div>
+                                            <div class="carousel-slide" data-slide="1"><div class="drawing-sheet-wrap"><div class="media-frame-inner drawing-sheet"><img class="study-img plan-img" src="assets/opt/paterr/meuble-r-1.webp" srcset="assets/opt/paterr/meuble-r-1.webp 960w, assets/opt/paterr/meuble-r-1@2x.webp 1800w" sizes="(min-width: 769px) 520px, calc(100vw - 60px)" data-full="assets/opt/paterr/meuble-r-1@2x.webp" alt="Meuble sur mesure du sous-sol, deux options : machine à laver, mini-frigo et échantillons" data-i18n-alt="alt_paterr_meuble_r_1" loading="lazy" data-stay-lazy decoding="async" width="960" height="679"></div></div></div>
+                                                </div>
+                                            </div>
+                                            <!-- Hand-drawn red scribble -->
+                                            <svg class="sketch-rect-svg sketch-rect-svg--carousel" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+                                        <path class="sketch-rect-path" d="M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z"/>
+                                    </svg>
+                                        </div>
+                                    </div>
+                                    <div class="carousel-footer">
+                                        <div class="carousel-counter font-sketch">1 / 2</div>
+                                        <div class="carousel-progress"><div class="carousel-progress-bar js-carousel-progress"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Panel 8: the building cut level by level (black). 144 images, montage
+                         validated by Even on 02/12/2026; scrolling steps through them, one at a time
+                         on a canvas, never two blended (floor-descent.js). -->
+                    <div class="panel">
+                        <div class="sticker-title-wrap sticker-title-wrap--right">
+                            <h3 class="sticker-title font-sketch" data-i18n="paterr_panel_floors">LA 3D, NIVEAU PAR NIVEAU</h3>
+                        </div>
+                        <p class="panel-lede" data-i18n="paterr_lede_floors">Le bâtiment en 3D, coupé niveau par niveau, de la rue jusqu'au sous-sol. On descend en faisant défiler la page, en glissant le point rouge ou en cliquant sur un nom.</p>
+                        <p class="panel-tools" data-i18n="paterr_tools_floors">Unreal Engine</p>
                         <div class="floor-descent" data-floor-descent data-count="144" data-src="assets/opt/paterr-etages/f{n}.webp">
                             <div class="floor-scene">
                                 <div class="floor-view">
                                     <div class="floor-frame-wrap">
                                         <div class="floor-frame">
-                                            <canvas class="floor-canvas" width="1600" height="1000" role="img" aria-label="Les bureaux PATERR en 3D, coupés étage par étage, de la rue au sous-sol" data-i18n-aria="aria_paterr_floors"></canvas>
+                                            <canvas class="floor-canvas" width="1600" height="1000" role="img" aria-label="Les bureaux PATERR en 3D, coupés niveau par niveau, de la rue au sous-sol" data-i18n-aria="aria_paterr_floors"></canvas>
                                             <span class="floor-loading" aria-hidden="true"></span>
                                         </div>
                                     </div>
@@ -839,24 +1040,49 @@
                                 </div>
                                 <div class="floor-caption" aria-live="polite">
                                         <p class="floor-caption-item is-active" data-frame="0"><strong class="font-sketch" data-i18n="paterr_floor_street">La rue</strong> <span data-i18n="paterr_floor_street_text">Rue de la Madeleine 26, à Vevey. Le bureau occupe une seule travée de l'immeuble.</span></p>
-                                        <p class="floor-caption-item" data-frame="16"><strong class="font-sketch" data-i18n="paterr_floor_building">Le bâtiment</strong> <span data-i18n="paterr_floor_building_text">Les voisins s'effacent : il ne reste que la travée du bureau.</span></p>
+                                        <p class="floor-caption-item" data-frame="16"><strong class="font-sketch" data-i18n="paterr_floor_building">Le bâtiment</strong> <span data-i18n="paterr_floor_building_text">Les voisins s'effacent et il ne reste que la travée du bureau.</span></p>
                                         <p class="floor-caption-item" data-frame="45"><strong class="font-sketch" data-i18n="paterr_floor_mezzanine">La mezzanine</strong> <span data-i18n="paterr_floor_mezzanine_text">Les postes de travail, au-dessus de la moitié côté cour.</span></p>
                                         <p class="floor-caption-item" data-frame="82"><strong class="font-sketch" data-i18n="paterr_floor_ground">Le rez-de-chaussée</strong> <span data-i18n="paterr_floor_ground_text">L'entrée en double hauteur, côté rue.</span></p>
-                                        <p class="floor-caption-item" data-frame="111"><strong class="font-sketch" data-i18n="paterr_floor_basement">Le sous-sol</strong> <span data-i18n="paterr_floor_basement_text">La plateforme roulante a glissé : l'escalier descend à la grande table de réunion.</span></p>
+                                        <p class="floor-caption-item" data-frame="111"><strong class="font-sketch" data-i18n="paterr_floor_basement">Le sous-sol</strong> <span data-i18n="paterr_floor_basement_text">La plateforme roulante a glissé et l'escalier descend à la grande table de réunion.</span></p>
                                 </div>
                             </div>
                         </div>
                     </div>
 
+
+                    <!-- Trade-off, as on MIRAGE -->
+                    <div class="panel panel--tradeoff">
+                        <div class="tradeoff-inner">
+                            <span class="tradeoff-eyebrow font-sketch" data-i18n="choice_eyebrow">Les problématiques</span>
+                            <h3 class="tradeoff-title" data-i18n="paterr_choice_title">Plus de postes dans la même surface</h3>
+                            <p class="tradeoff-text" data-i18n="paterr_choice_text_1">J'ai proposé plus que la demande. Le cahier des charges du projet ajoute une meilleure circulation, des rangements cachés et un accueil plus soigné pour les clients.</p>
+                            <p class="tradeoff-text" data-i18n="paterr_choice_text_2">Au rez-de-chaussée, l'escalier du sous-sol s'ouvre dans la pièce. Je l'ai d'abord couvert d'une trappe vitrée sur vérin, puis d'une plateforme roulante qui glisse pour le dégager. C'est la plateforme qui a été gardée.</p>
+                            <p class="tradeoff-text" data-i18n="paterr_choice_text_3">Le projet n'est pas encore réalisé. L'architecte du bureau m'a confirmé que l'aménagement, avec les nouveaux postes, est prévu.</p>
+                        </div>
+                    </div>
+
+                </div><!-- End of project board -->
+
+                <!-- Closing quote: it rises from under the page above, slower than it, then stays
+                     pinned at the centre of the screen; the next arrow comes in with the footer
+                     (quote-band.css) -->
+                <section class="quote-stage">
+                    <div class="quote-stage-pin">
+                        <figure class="quote-band-body">
+                            <blockquote class="quote-band-text" data-i18n="quote_3_text">C'est la lumière qui génère les espaces. S'il n'y a pas de lumière, il n'y a pas d'espace.</blockquote>
+                            <figcaption class="quote-band-author" data-i18n="quote_3_author">Mario Botta</figcaption>
+                        </figure>
+                    </div>
+                </section>
+                <div class="quote-next">
+                    <a href="#synthese-etudes" class="page-next" data-target="project-3" aria-label="Aller au projet suivant" data-i18n-aria="aria_next_project">
+                        <span class="page-next-label" data-i18n="nav_next">suivant</span>
+                        <svg class="page-next-arrow" viewBox="0 0 60 30" fill="none" aria-hidden="true">
+                            <path d="M2 15 C10 14, 30 13, 45 15" stroke="var(--white)" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M40 8 L48 15 L40 22" stroke="var(--white)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        </svg>
+                    </a>
                 </div>
-                <!-- Next-page link -->
-                <a href="#synthese-etudes" class="page-next" data-target="project-3" aria-label="Aller au projet suivant" data-i18n-aria="aria_next_project">
-                    <span class="page-next-label" data-i18n="nav_next">suivant</span>
-                    <svg class="page-next-arrow" viewBox="0 0 60 30" fill="none" aria-hidden="true">
-                        <path d="M2 15 C10 14, 30 13, 45 15" stroke="var(--white)" stroke-width="2" stroke-linecap="round"/>
-                        <path d="M40 8 L48 15 L40 22" stroke="var(--white)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                    </svg>
-                </a>
                 <footer class="site-footer site-footer--spaced">
                     <div class="footer-inner">
                         <div class="footer-top">
@@ -868,8 +1094,11 @@
                             <p data-i18n="legal_cert">Je certifie être l'auteur de l'ensemble des travaux et productions présentés sur ce portfolio. Les images et créations sont protégées par le droit d'auteur conformément au Code de la Propriété Intellectuelle français (articles L.111-1 et suivants).</p>
                         </div>
                         <div class="footer-bottom">
-                            <a href="https://www.linkedin.com/in/even-anicet-544088275/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                            <a href="https://www.instagram.com/even.anc/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                            <span data-i18n="legal_mentions">Mentions légales</span>
+                            <span class="footer-sep" aria-hidden="true">|</span>
+                            <span data-i18n="legal_rights">Tous droits réservés</span>
+                            <span class="footer-sep" aria-hidden="true">|</span>
+                            <span>even.anicet@gmail.com</span>
                         </div>
                     </div>
                 </footer>

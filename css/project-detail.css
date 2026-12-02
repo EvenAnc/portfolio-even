@@ -412,6 +412,18 @@
 .render-item .carousel-footer .carousel-counter { font-size: 1.15rem; }
 .render-item .carousel-progress { margin-left: 12px; }
 
+/* PATERR: room between the photos and the survey carousel under them. */
+.panel-gap { height: 56px; }
+
+/* PATERR: two columns (the two built-in units). */
+.render-grid--two {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 1100px;
+}
+
+/* PATERR: on-site photos, upright 3:4 instead of the 16:10 of the renders. */
+.render-grid .carousel--photo.carousel--landscape.carousel--study .carousel-row .frame-wrap { aspect-ratio: 3 / 4; }
+
 @media (max-width: 768px) {
     .render-grid {
         grid-template-columns: 1fr;
