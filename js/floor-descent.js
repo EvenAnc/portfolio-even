@@ -45,6 +45,8 @@ function markFloor(descent, frame) {
     const currentFrame = current.dataset.frame;
     descent.stops.forEach(stop => stop.classList.toggle('is-active', stop === current));
     descent.captions.forEach(item => item.classList.toggle('is-active', item.dataset.frame === currentFrame));
+    // Screen readers announce the floor, not only "37 of 144".
+    descent.dot.setAttribute('aria-valuetext', current.textContent.trim());
 }
 
 // Draws the wanted image or, while it is still loading, the closest one above
