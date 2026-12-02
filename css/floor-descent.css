@@ -90,6 +90,17 @@
     background: var(--red);
 }
 
+/* Small tick at each end of a floor's stretch of the rail. */
+.floor-tick {
+    position: absolute;
+    left: 10px;
+    top: calc(var(--at, 0) * 100%);
+    width: 16px;
+    height: 2px;
+    margin-top: -1px;
+    background: rgb(255 255 255 / 60%);
+}
+
 .floor-dot {
     position: absolute;
     left: 7px;
@@ -199,6 +210,14 @@
     .floor-rail::after {
         width: calc(var(--at, 0) * 100%);
         height: 100%;
+    }
+
+    .floor-tick {
+        left: calc(var(--at, 0) * 100%);
+        top: 10px;
+        width: 2px;
+        height: 16px;
+        margin: 0 0 0 -1px;
     }
 
     .floor-dot {

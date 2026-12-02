@@ -160,6 +160,26 @@ function watchKeys(descent) {
     });
 }
 
+// Each floor runs from its first image to the first image of the next one (the
+// last floor to the last image): a small tick at each end of that stretch of
+// the rail, the floor name in its middle (Even, 02/12/2026).
+function markStretches(descent) {
+    const last = descent.count - 1;
+    const starts = descent.stops.map(stop => Number(stop.dataset.frame));
+    const ends = [...starts.slice(1), last];
+    const rail = descent.slider.querySelector('.floor-rail');
+    [...starts, last].forEach(frame => {
+        const tick = document.createElement('span');
+        tick.className = 'floor-tick';
+        tick.setAttribute('aria-hidden', 'true');
+        tick.style.setProperty('--at', String(frame / last));
+        rail.after(tick);
+    });
+    descent.stops.forEach((stop, index) => {
+        stop.style.setProperty('--at', String((starts[index] + ends[index]) / 2 / last));
+    });
+}
+
 function watchApproach(descent) {
     if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(entries => {
@@ -193,10 +213,9 @@ function setupDescent(root) {
         shownFrame: -1,
     };
     if (!descent.page || !descent.context) return;
+    markStretches(descent);
     descent.stops.forEach(stop => {
-        const frame = Number(stop.dataset.frame);
-        stop.style.setProperty('--at', String(frame / (descent.count - 1)));
-        stop.addEventListener('click', () => goTo(descent, frame, true));
+        stop.addEventListener('click', () => goTo(descent, Number(stop.dataset.frame), true));
     });
     descent.page.addEventListener('scroll', () => onScroll(descent), { passive: true });
     watchDrag(descent);
