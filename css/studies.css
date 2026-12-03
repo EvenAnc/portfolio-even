@@ -141,6 +141,13 @@
    ground are extended to 16:10 with their own colour when the images are prepared. */
 .drawing-sheet .study-img--cover { object-fit: cover; }
 
+/* A board on a transparent ground (PATERR, the tracing sheets: Even, 03/12/2026): the frame and the
+   viewer show their own dark through it, so no edge or second black can be seen; shown whole. */
+.drawing-sheet:has(> .plan-img--dark),
+.carousel-viewport:has(.carousel-slide.is-active .plan-img--dark) { background: var(--bg); }
+
+.drawing-sheet .plan-img.plan-img--dark { background: transparent; }
+
 
 /* Video slide: a video of the project always leads its carousel. The poster stands in for it
    until the visitor presses play, and nothing is downloaded before (preload none). */

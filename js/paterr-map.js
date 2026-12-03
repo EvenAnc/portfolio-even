@@ -5,7 +5,7 @@
  * every frame, which made v3 jerky). Live on top: the outline of Vevey in red, the street name, the names
  * of the lake, of Vevey and of a few towns, the office pin.
  * There is no free pan (Even: dragging the map is useless): the view has one parameter, its width, and its
- * centre follows a path from the office (close) to the middle of the lake (far). Zoom: the three labels,
+ * centre stays over the office, which only drifts a little right of centre far away (v5, carte_v5.py). Zoom: the three labels,
  * + and - (held: continuous; clicked again and again: faster), a double click, a pinch, Ctrl and the
  * wheel. The wheel alone keeps scrolling the page, which is never held.
  */
@@ -15,7 +15,7 @@ import { t } from './i18n/i18n.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 // Widths (m) of the three labelled steps.
-const STEP_WIDTHS = { lake: 75000, town: 4200, street: 150 };
+const STEP_WIDTHS = { lake: 90000, town: 4200, street: 150 };
 // Share of the gap to the target closed in one second (log scale).
 const FOLLOW_RATE = 7;
 const HOLD_RATE = Math.log(3.2);
@@ -35,11 +35,13 @@ function frameSize(map) {
     return { fw: box.width || 1, fh: box.height || 1 };
 }
 
-// The centre of the view for a width: the office close up, the middle of the lake far away.
+// The centre of the view for a width (Even, 03/12 evening: the zoom out must stay over the office): the
+// office in the middle close up, then drifting slowly right of centre and up (shift, shiftY of the width
+// far away), so that the whole lake opens on the left without the view ever leaving Vevey.
 function centre(map, w) {
-    const { office, lakeCentre, near, far } = map.data;
+    const { office, shift, shiftY, near, far } = map.data;
     const k = ramp(w, near, far);
-    return { x: mix(office[0], lakeCentre[0], k), y: mix(office[1], lakeCentre[1], k) };
+    return { x: office[0] - shift * k * w, y: office[1] + shiftY * k * w };
 }
 
 // Opacity of each step: full within 0.35 of its width (log 2), gone at its span; the coarsest one shown
@@ -112,13 +114,19 @@ function placeLive(map, view) {
     placeLabel(map.labels.vevey, vevey, ramp(w, 700, 1300), mix(2.4, 1.35, far) * fit);
     map.pin.classList.toggle('is-far', far > 0.5);
 
-    // the lake's name leaves the shore with the view (same path as the centre), larger as the view widens
-    const k = ramp(w, map.data.near, map.data.far);
-    const lakeAt = { x: mix(office[0] - 300, overlay.lake[0], k), y: mix(office[1] + 900, overlay.lake[1], k) };
+    // the lake's name, on the water left of Vevey at a fixed share of the view (so it never leaves the frame),
+    // until it reaches the open water between Lausanne and Évian; larger as the view widens
+    const k = ramp(w, 1500, 90000);
+    const lakeAt = { x: Math.max(overlay.lake[0], office[0] - 300 - 0.27 * w * ramp(w, 1500, 8000)), y: mix(office[1] + 900, overlay.lake[1], k) };
     placeLabel(map.labels.lake, toFrame(view, fw, lakeAt.x, lakeAt.y), ramp(w, 900, 1500), mix(1.25, 2.9, ramp(w, 1500, 60000)) * fit);
 
     const towns = ramp(w, 16000, 26000);
-    map.labels.towns.forEach(item => placeLabel(item.el, toFrame(view, fw, item.x, item.y), towns));
+    // a town too close to Vevey's name (Montreux on a phone) gives way to it
+    map.labels.towns.forEach(item => {
+        const at = toFrame(view, fw, item.x, item.y);
+        const clear = Math.hypot(at.x - vevey.x, (at.y - vevey.y) * 2) > half + item.el.offsetWidth / 2;
+        placeLabel(item.el, at, clear ? towns : 0);
+    });
     map.pin.style.setProperty('--x', `${pin.x}px`);
     map.pin.style.setProperty('--y', `${pin.y}px`);
 }
