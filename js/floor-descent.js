@@ -23,6 +23,8 @@ const GLIDE_MS = 650;
 // The nudge played once when the block comes into view: down a few images and
 // back, so that the image itself shows that it moves.
 const NUDGE_FRAMES = 10;
+// Its repeat, while the block stays in view and nobody has used it.
+const NUDGE_EVERY_MS = 3500;
 const KEY_STEPS = {
     ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, PageDown: PAGE_STEP, PageUp: -PAGE_STEP,
 };
@@ -281,11 +283,28 @@ function watchApproach(descent) {
     loader.observe(descent.root);
 
     if (prefersReducedMotion()) return;
-    const nudger = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting) || descent.used) return;
-        nudger.disconnect();
+    // Even, 03/12/2026: the nudge comes back every few seconds while the block is in view, to catch the
+    // eye, until the visitor touches it.
+    let timer = 0;
+    const nudge = () => {
+        if (descent.used || descent.zoomed) return;
         glide(descent, NUDGE_FRAMES, 700);
         setTimeout(() => { if (!descent.used) glide(descent, 0, 700); }, 900);
+    };
+    const nudger = new IntersectionObserver(entries => {
+        const seen = entries.some(entry => entry.isIntersecting);
+        clearInterval(timer);
+        timer = 0;
+        if (!seen || descent.used) return;
+        nudge();
+        timer = setInterval(() => {
+            if (descent.used) {
+                clearInterval(timer);
+                nudger.disconnect();
+                return;
+            }
+            nudge();
+        }, NUDGE_EVERY_MS);
     }, { root: page, threshold: 0.7 });
     nudger.observe(descent.frameEl);
 }
