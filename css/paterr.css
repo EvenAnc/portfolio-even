@@ -844,6 +844,15 @@
     color: var(--red);
 }
 
+/* "(option 2, portes coulissantes)": hard to read in the bold of the title (Even, 03/12/2026); set like the
+   level names of the renders (.render-label): same size, colour and spacing, regular weight. */
+.pf-option {
+    font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+    color: var(--red);
+}
+
 .pf-row {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);

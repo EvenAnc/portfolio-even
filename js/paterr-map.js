@@ -118,7 +118,13 @@ function placeLive(map, view) {
     // until it reaches the open water between Lausanne and Évian; larger as the view widens
     const k = ramp(w, 1500, 90000);
     const lakeAt = { x: Math.max(overlay.lake[0], office[0] - 300 - 0.27 * w * ramp(w, 1500, 8000)), y: mix(office[1] + 900, overlay.lake[1], k) };
-    placeLabel(map.labels.lake, toFrame(view, fw, lakeAt.x, lakeAt.y), ramp(w, 900, 1500), mix(1.25, 2.9, ramp(w, 1500, 60000)) * fit);
+    // never wider than a fifth of the frame: on a narrow frame the whole lake is small, and the name ran over
+    // the shores (Even, 03/12/2026); its width per rem is read from the last frame drawn
+    let lakeSize = mix(1.25, 2.9, ramp(w, 1500, 60000)) * fit;
+    const lakeEl = map.labels.lake;
+    const drawnRem = parseFloat(lakeEl.style.fontSize);
+    if (lakeEl.offsetWidth && drawnRem) lakeSize = Math.min(lakeSize, 0.2 * fw / (lakeEl.offsetWidth / drawnRem));
+    placeLabel(lakeEl, toFrame(view, fw, lakeAt.x, lakeAt.y), ramp(w, 900, 1500), lakeSize);
 
     const towns = ramp(w, 16000, 26000);
     // a town too close to Vevey's name (Montreux on a phone) gives way to it

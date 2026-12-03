@@ -29,7 +29,7 @@ import { initFilmPreviews } from './film-preview.js';
 import { initKeyboardActivation } from './keyboard-activation.js';
 import { initFloorDescent } from './floor-descent.js?v=20261203b';
 import { initBeforeAfter } from './before-after.js';
-import { initPaterrMap } from './paterr-map.js?v=20261203b';
+import { initPaterrMap } from './paterr-map.js?v=20261203c';
 import { initPaterrZoning } from './paterr-zoning.js?v=20261203';
 import { initPaterrModels } from './paterr-models.js?v=20261203b';
 import { initCopyEmail, initContactReveal, initContactForm } from './contact.js';
