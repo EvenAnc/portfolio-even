@@ -31,6 +31,7 @@ import { initFloorDescent } from './floor-descent.js?v=20261203b';
 import { initBeforeAfter } from './before-after.js';
 import { initPaterrMap } from './paterr-map.js?v=20261203b';
 import { initPaterrZoning } from './paterr-zoning.js?v=20261203';
+import { initPaterrModels } from './paterr-models.js?v=20261203';
 import { initCopyEmail, initContactReveal, initContactForm } from './contact.js';
 
 // Delayed so that the preload does not compete with the first display.
@@ -82,6 +83,7 @@ function init() {
     initBeforeAfter();
     initPaterrMap();
     initPaterrZoning();
+    initPaterrModels();
     initCopyEmail();
     initKeyboardActivation();
 

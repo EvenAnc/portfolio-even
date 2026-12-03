@@ -211,3 +211,11 @@
 
 .study-link:hover .study-link-label { color: var(--red); }
 .study-link .page-next-arrow { width: 50px; }
+
+/* A photo or video that fills a rounded frame: the white ground under it bled through the
+   anti-aliased corners as tiny white dots (Even, 03/12/2026). The ground is dropped wherever the
+   picture covers it; drawings and plans keep their white paper. */
+.drawing-sheet:has(> :is(.study-img--cover, .media-frame-img:not(.plan-img))),
+.drawing-sheet-wrap:has(.drawing-sheet > :is(.study-img--cover, .media-frame-img:not(.plan-img))),
+.carousel-viewport:has(.carousel-slide.is-active :is(.study-img--cover, .media-frame-img:not(.plan-img), .study-video--cover)),
+.showcase-frame:has(.film-preview-video) { background: transparent; }

@@ -1392,6 +1392,10 @@
 .pq-photo { width: 100%; }
 .pq-photo img { aspect-ratio: 1 / 1; }
 
+/* Two pairs, one shown at a time (Even, 03/12/2026): the tabs of the zoning, closer to their pair. */
+.pq-tabs { margin: 10px 0 4px; }
+.pq[hidden] { display: none; }
+
 .pq-render {
     position: relative;
     display: block;
@@ -1491,8 +1495,9 @@
 
     .pq-photo { width: 72%; }
 
+    /* Turned upright, the arrow overhangs its box by 21px above and below: the margin keeps it off the caption. */
     .pq-arrow {
-        margin: 6px auto;
+        margin: 28px auto;
         transform: rotate(90deg);
     }
 }
