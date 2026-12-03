@@ -1,41 +1,43 @@
-/* PATERR floor by floor: a track a little taller than the screen whose frame stays pinned while
-   the images change with the scroll (floor-descent.js). Short on purpose: one and a half screens
-   of scroll go from the street to the basement, so the page never feels stuck (Even,
-   02/12/2026); the red dot can be dragged for finer control. */
+/* PATERR level by level: an ordinary block of the page, never pinned and never driven by the scroll
+   (Even, 02/12/2026: it must not block the page). The visitor drags on the image or along the rail
+   (floor-descent.js). Same vocabulary as the model of MIRAGE: dashed pencil rail, chevrons that run
+   down, a red sticker as handle. */
 
 .floor-descent {
     position: relative;
-    height: 250vh;
+    margin-top: 30px;
 }
 
-/* Pinned in the page; the top padding keeps the frame clear of the fixed header. */
 .floor-scene {
-    position: sticky;
-    top: 0;
-    height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: 18px;
-    padding: 80px 0 20px;
 }
 
-/* Image, then the rail and the floor names beside it. */
+/* Image, then the rail and the level names beside it. */
 .floor-view {
     display: grid;
     grid-template-columns: auto 200px;
     gap: 22px;
 }
 
+.floor-frame-wrap { position: relative; }
+
 .floor-frame {
     position: relative;
-    width: min(92vw - 260px, (100vh - 230px) * 1.6);
+    width: min(92vw - 260px, (100vh - 200px) * 1.6, 1100px);
     aspect-ratio: 16 / 10;
     background: #e3e2e2;
     overflow: hidden;
-    box-shadow: 8px 8px 24px rgb(0 0 0 / 25%);
+    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    transform: rotate(-0.4deg);
+    cursor: zoom-in;
+    touch-action: pan-y;
+    user-select: none;
 }
+
+.floor-frame.is-dragging { cursor: grabbing; }
 
 .floor-canvas {
     position: absolute;
@@ -54,16 +56,53 @@
     transform-origin: left;
 }
 
+/* Hint written on the image until the first drag. */
+.floor-hint {
+    position: absolute;
+    z-index: 2;
+    right: 18px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px 4px;
+    background: var(--tape);
+    color: var(--white);
+    font-size: 1.35rem;
+    line-height: 1;
+    box-shadow: 3px 3px 0 var(--black);
+    pointer-events: none;
+    transform: rotate(-3deg);
+    transition: opacity 0.4s ease;
+}
+
+.floor-hint svg {
+    width: 20px;
+    height: 26px;
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: floor-hint-down 1.4s ease-in-out infinite;
+}
+
+@keyframes floor-hint-down {
+    0%, 100% { transform: translateY(-3px); }
+    50% { transform: translateY(4px); }
+}
+
+.floor-descent.is-used .floor-hint { opacity: 0; }
+
 .floor-nav { position: relative; }
 
-/* Rail along the image: the dot follows the scroll and can be dragged. --at (0 to 1) is set by
-   the script. */
+/* Rail along the image: the sticker can be dragged. --at (0 to 1) is set by the script. */
 .floor-slider {
     position: absolute;
     left: 0;
     top: 24px;
     bottom: 24px;
-    width: 36px;
+    width: 44px;
     cursor: grab;
     touch-action: none;
 }
@@ -72,56 +111,121 @@
 
 .floor-rail {
     position: absolute;
-    left: 17px;
+    left: 12px;
     top: 0;
-    bottom: 0;
-    width: 2px;
-    background: rgb(255 255 255 / 30%);
+    width: 20px;
+    height: 100%;
+    overflow: visible;
 }
 
-/* The way already gone down, in red. */
-.floor-rail::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: calc(var(--at, 0) * 100%);
-    background: var(--red);
+.floor-rail path {
+    fill: none;
+    stroke: rgb(255 255 255 / 38%);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 7 5 3 6 9 4 4 7;
+    vector-effect: non-scaling-stroke;
 }
 
-/* Small tick at each end of a floor's stretch of the rail. */
+.floor-rail--h { display: none; }
+
+/* The way already gone down, in red, over the pencil line. */
+.floor-rail .floor-rail-done {
+    stroke: var(--red);
+    stroke-width: 3;
+    stroke-dasharray: none;
+    clip-path: inset(0 0 calc((1 - var(--at, 0)) * 100%) 0);
+}
+
+/* Small tick at each end of a level's stretch of the rail. */
 .floor-tick {
     position: absolute;
-    left: 10px;
+    left: 13px;
     top: calc(var(--at, 0) * 100%);
-    width: 16px;
+    width: 18px;
     height: 2px;
     margin-top: -1px;
     background: rgb(255 255 255 / 60%);
+    transform: rotate(-8deg);
 }
 
+/* The handle: a red sticker like the panel titles, its arrow drawn by hand in three takes. */
 .floor-dot {
     position: absolute;
-    left: 7px;
+    left: 0;
     top: calc(var(--at, 0) * 100%);
-    width: 22px;
-    height: 22px;
-    margin-top: -11px;
-    border-radius: 50%;
-    border: 3px solid var(--red);
-    background: var(--white);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+    background: var(--red);
+    border: 3px solid var(--bg);
+    box-shadow: 4px 4px 0 var(--black);
+    transform: rotate(-5deg);
+}
+
+.floor-dot svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .floor-dot:focus-visible {
     outline: 2px solid var(--white);
-    outline-offset: 3px;
+    outline-offset: 4px;
 }
 
-/* Each floor name at the height of its first image. */
+/* Chevrons under the sticker, until the first drag. */
+.floor-chevrons {
+    position: absolute;
+    left: 12px;
+    top: calc(var(--at, 0) * 100% + 30px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 20px;
+    gap: 1px;
+    transition: opacity 0.3s ease;
+}
+
+.floor-chevrons svg {
+    width: 20px;
+    height: 12px;
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.15;
+    animation: floor-chevron 1.6s ease-in-out infinite;
+}
+
+.floor-chevrons svg:nth-child(2) { animation-delay: 0.2s; }
+.floor-chevrons svg:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes floor-chevron {
+    0%, 100% {
+        opacity: 0.15;
+        transform: translateY(-2px);
+    }
+
+    40% {
+        opacity: 0.9;
+        transform: translateY(2px);
+    }
+}
+
+.floor-descent.is-used .floor-chevrons { opacity: 0; }
+
+/* Each level name in the middle of its stretch of the rail. */
 .floor-stops {
     position: absolute;
-    inset: 24px 0 24px 46px;
+    inset: 24px 0 24px 58px;
 }
 
 .floor-stop {
@@ -148,9 +252,9 @@
     outline-offset: 2px;
 }
 
-/* Caption of the floor reached, under the image. */
+/* Caption of the level reached, under the image. */
 .floor-caption {
-    width: min(92vw - 260px, (100vh - 230px) * 1.6);
+    width: min(92vw - 260px, (100vh - 200px) * 1.6, 1100px);
     margin-right: 222px;
     min-height: 2.6em;
 }
@@ -174,27 +278,24 @@
     color: var(--red);
 }
 
-/* Phone: the image takes the full width of the screen; under it, a horizontal rail, the floor
-   names in a row, then the caption. */
+/* Phone: the image takes the full width; under it, a horizontal rail, the level names in a row,
+   then the caption. A sideways drag on the image also goes down (a vertical swipe scrolls). */
 @media (max-width: 700px) {
-    .floor-descent { margin: 0 -20px; }
-
-    .floor-scene {
-        gap: 12px;
-        padding: 72px 0 12px;
-    }
+    .floor-descent { margin: 24px -20px 0; }
 
     .floor-view {
         grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 12px;
         width: 100%;
     }
 
-    /* Square frame on a phone, the 16:10 image cropped at its centre: the building stays as
-       wide as the screen instead of a strip of 240px (review of 02/12/2026). */
+    /* Square frame on a phone, the 16:10 image cropped at its centre (review of 02/12/2026). */
     .floor-frame {
         width: 100%;
         aspect-ratio: 1 / 1;
+        transform: none;
+        box-shadow: none;
+        cursor: ew-resize;
     }
 
     .floor-canvas {
@@ -204,40 +305,50 @@
         transform: translateX(-50%);
     }
 
-    .floor-nav { padding: 0 16px; }
+    .floor-hint { font-size: 1.1rem; }
+
+    .floor-hint svg {
+        transform: rotate(-90deg);
+        animation: none;
+    }
+    .floor-nav { padding: 0 22px; }
 
     .floor-slider {
         position: relative;
         top: auto;
         bottom: auto;
         width: 100%;
-        height: 36px;
+        height: 46px;
     }
 
-    .floor-rail {
-        inset: 17px 0 auto;
-        width: auto;
-        height: 2px;
+    .floor-rail--v { display: none; }
+
+    .floor-rail--h {
+        display: block;
+        left: 0;
+        top: 12px;
+        width: 100%;
+        height: 20px;
     }
 
-    .floor-rail::after {
-        width: calc(var(--at, 0) * 100%);
-        height: 100%;
-    }
+    .floor-rail .floor-rail-done { clip-path: inset(0 calc((1 - var(--at, 0)) * 100%) 0 0); }
 
     .floor-tick {
         left: calc(var(--at, 0) * 100%);
-        top: 10px;
+        top: 14px;
         width: 2px;
-        height: 16px;
+        height: 18px;
         margin: 0 0 0 -1px;
     }
 
     .floor-dot {
         left: calc(var(--at, 0) * 100%);
-        top: 7px;
-        margin: 0 0 0 -11px;
+        top: 1px;
+        margin: 0 0 0 -22px;
     }
+
+    .floor-dot svg { transform: rotate(-90deg); }
+    .floor-chevrons { display: none; }
 
     .floor-stops {
         position: static;
@@ -257,7 +368,7 @@
     .floor-caption {
         width: 100%;
         margin: 0;
-        padding: 0 16px;
+        padding: 0 22px;
     }
 
     .floor-caption-item strong {
@@ -265,3 +376,65 @@
         font-size: 1.35rem;
     }
 }
+
+/* Full screen view (click on the image, Even 03/12/2026): the frame moves into this layer, as large as
+   the screen allows at 16:10, still dragged to go down; the cross, a click or Escape close it. */
+.floor-zoom {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: grid;
+    place-items: center;
+    background: rgb(17 17 17 / 96%);
+}
+
+.floor-zoom .floor-frame {
+    width: min(96vw, (100vh - 40px) * 1.6);
+    aspect-ratio: 16 / 10;
+    transform: none;
+    cursor: zoom-out;
+    touch-action: none;
+}
+
+.floor-zoom .floor-canvas {
+    inset: 0;
+    width: 100%;
+    aspect-ratio: auto;
+    transform: none;
+}
+
+.floor-zoom .floor-frame .floor-hint { display: none; }
+
+.floor-close {
+    position: absolute;
+    z-index: 3;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 3px solid var(--bg);
+    background: var(--red);
+    box-shadow: 4px 4px 0 var(--black);
+    cursor: pointer;
+    transform: rotate(-4deg);
+}
+
+.floor-close[hidden] { display: none; }
+
+.floor-frame .floor-close svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.floor-close:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: 4px;
+}
+

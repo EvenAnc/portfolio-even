@@ -29,6 +29,7 @@ import { initFilmPreviews } from './film-preview.js';
 import { initKeyboardActivation } from './keyboard-activation.js';
 import { initFloorDescent } from './floor-descent.js';
 import { initBeforeAfter } from './before-after.js';
+import { initPaterrMap } from './paterr-map.js';
 import { initCopyEmail, initContactReveal, initContactForm } from './contact.js';
 
 // Delayed so that the preload does not compete with the first display.
@@ -78,6 +79,7 @@ function init() {
     initFilmPreviews();
     initFloorDescent();
     initBeforeAfter();
+    initPaterrMap();
     initCopyEmail();
     initKeyboardActivation();
 

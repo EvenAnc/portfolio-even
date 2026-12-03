@@ -1,12 +1,12 @@
-/* PATERR before / after: photo underneath, render on top cut at --pos (before-after.js). Same marks
-   as the floor descent: red line, white dot ringed in red. */
+/* PATERR before / after: photo underneath, render on top cut at --pos (before-after.js), along a
+   slightly leaning pencil line with a red sticker as handle. */
 
 .ba-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 420px));
+    grid-template-columns: repeat(auto-fit, minmax(0, 360px));
     justify-content: center;
     gap: 40px;
-    margin: 40px auto 0;
+    margin: 40px auto 70px;
     padding: 0 20px;
 }
 
@@ -24,14 +24,17 @@
 
 .ba-compare {
     --pos: 50;
+    --tilt: 5;
 
     position: relative;
     aspect-ratio: 3 / 4;
     overflow: hidden;
     background: #e3e2e2;
-    box-shadow: 10px 10px 30px rgb(0 0 0 / 60%);
-    border-radius: 4px;
+    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
 }
+
+.ba-item:nth-child(2n + 1) .ba-compare { transform: rotate(-0.8deg); }
+.ba-item:nth-child(2n) .ba-compare { transform: rotate(0.9deg); }
 
 .ba-img {
     position: absolute;
@@ -43,32 +46,64 @@
     pointer-events: none;
 }
 
-.ba-img--after { clip-path: inset(0 0 0 calc(var(--pos) * 1%)); }
-
-/* The bar and its dot follow --pos; they never catch the pointer, the range input does. */
-.ba-bar {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(var(--pos) * 1%);
-    width: 3px;
-    margin-left: -1.5px;
-    background: var(--red);
-    pointer-events: none;
+/* The cut leans a little (Even, 02/12/2026: the straight bar was not in the spirit of the site):
+   --tilt is half the horizontal shift between the top and the bottom of the cut, in %. */
+.ba-img--after {
+    clip-path: polygon(calc((var(--pos) + var(--tilt)) * 1%) 0, 100% 0, 100% 100%, calc((var(--pos) - var(--tilt)) * 1%) 100%);
 }
 
-.ba-bar::after {
-    content: '';
+/* A pencil line drawn in three takes that follow one another, like the arrows of the site, turned
+   to follow the cut (atan(2 x 5 % x 3 / 4) = 4.3 deg on a 3:4 image). */
+.ba-line {
+    position: absolute;
+    top: -6%;
+    left: calc(var(--pos) * 1%);
+    width: 22px;
+    height: 112%;
+    margin-left: -11px;
+    pointer-events: none;
+    transform: rotate(4.3deg);
+}
+
+.ba-line svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ba-line path {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+/* The handle: a red sticker with a chevron each way, always in view. */
+.ba-handle {
     position: absolute;
     top: 50%;
-    left: 50%;
-    width: 34px;
-    height: 34px;
-    margin: -17px 0 0 -17px;
-    border-radius: 50%;
-    border: 3px solid var(--red);
-    background: var(--white);
-    box-sizing: border-box;
+    left: calc(var(--pos) * 1%);
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    margin: -25px 0 0 -25px;
+    background: var(--red);
+    border: 3px solid var(--bg);
+    box-shadow: 4px 4px 0 var(--black);
+    pointer-events: none;
+    transform: rotate(-6deg);
+}
+
+.ba-handle svg {
+    width: 30px;
+    height: 30px;
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .ba-tag {

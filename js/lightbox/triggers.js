@@ -164,6 +164,22 @@ function bindStudySheets() {
     });
 }
 
+// PATERR boards (prints, tracing paper, sketch variants): every [data-full] item of a
+// [data-gallery-group] opens that group as one gallery, in page order.
+function bindGalleryGroups() {
+    document.querySelectorAll('[data-gallery-group]').forEach(group => {
+        // Carousel slides inside a group keep their own gallery.
+        const items = Array.from(group.querySelectorAll('[data-full]')).filter(item => !item.closest('.carousel'));
+        const gallery = items.map(item => ({ url: item.dataset.full, altKey: item.dataset.altKey }));
+        items.forEach((item, index) => {
+            item.addEventListener('click', () => {
+                if (!isOnActivePage(item)) return;
+                traceFrameThen(item, () => openGallery(gallery, index));
+            });
+        });
+    });
+}
+
 function bindSingleImages() {
     document.querySelectorAll('.lightbox-trigger').forEach(trigger => {
         trigger.addEventListener('click', () => {
@@ -191,5 +207,6 @@ export function initLightboxTriggers() {
     bindDrawings();
     bindProjectSheets();
     bindStudySheets();
+    bindGalleryGroups();
     bindSingleImages();
 }
