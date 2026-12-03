@@ -14,6 +14,9 @@
     max-width: 1120px;
     margin: 36px auto 0;
     padding: 0 20px 40px;
+
+    /* the tape on the right corner must not make the page scroll sideways (28 px, seen on 03/12) */
+    overflow-x: clip;
 }
 
 .pm-frame {
@@ -23,12 +26,12 @@
     box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
     transform: rotate(-0.6deg);
     overflow: hidden;
-    cursor: grab;
     touch-action: pan-y;
     user-select: none;
 }
 
-.pm-frame.is-dragging { cursor: grabbing; }
+/* The map and its tape: one positioned card. */
+.pm-card { position: relative; }
 
 /* Pieces of clear tape on two corners. */
 .pm-tape {
@@ -198,6 +201,7 @@
     letter-spacing: 0.12em;
     white-space: nowrap;
     transform: rotate(-4deg);
+    transition: opacity 0.3s ease;
 }
 
 .pm-attrib {
@@ -221,18 +225,25 @@
     margin-top: 22px;
 }
 
+/* Steps on labels of tape (Even, 03/12/2026: "dans des étiquettes, pour comprendre que c'est
+   cliquable"); the active one is red. */
 .pm-step {
-    padding: 6px 2px;
+    padding: 7px 14px 5px;
     border: 0;
-    background: none;
-    color: rgb(255 255 255 / 55%);
-    font-size: 1.6rem;
+    background: var(--tape);
+    color: var(--white);
+    font-size: 1.35rem;
     line-height: 1;
+    box-shadow: 3px 3px 0 var(--black);
+    transform: rotate(-1.5deg);
     cursor: pointer;
+    transition: background-color var(--dur-base) ease, transform var(--dur-base) var(--ease-soft);
 }
 
+.pm-step:nth-of-type(2n) { transform: rotate(1.2deg); }
+
 .pm-step:hover,
-.pm-step.is-active { color: var(--red); }
+.pm-step.is-active { background: var(--red); }
 
 .pm-step:focus-visible {
     outline: 2px solid var(--red);
@@ -965,3 +976,646 @@
 .pj-levels {
     justify-content: center;
 }
+
+
+/* ====================================================================================================
+   Fourth pass (Even, 03/12/2026 afternoon): one rhythm of small carousels like MIRAGE, the zoning on one
+   screen, the sketches kept small, the models from the photo to the 3D. Order of the levels everywhere:
+   ground floor, mezzanine, basement.
+   ==================================================================================================== */
+
+/* stylelint-disable no-descending-specificity -- new components: their images and sheets are never the
+   elements of the older prints or variants above, and their states follow their own base rules. */
+
+/* A block under a strip title (.pr-sub): same width as the panels' content. */
+.pr-block {
+    max-width: 1180px;
+    margin: 26px auto 0;
+    padding: 0 20px;
+}
+
+.pr-block > .carousel { padding-top: 6px; }
+
+
+/* ---------- Zoning: one stage, the three levels turn like pages ---------- */
+
+.pzs {
+    max-width: 1260px;
+    margin: 30px auto 0;
+    padding: 0 20px;
+}
+
+.pzs-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 16px;
+    margin-bottom: 6px;
+}
+
+.pzs-tab {
+    padding: 7px 16px 5px;
+    border: 0;
+    background: var(--tape);
+    color: var(--white);
+    font-size: 1.4rem;
+    line-height: 1;
+    box-shadow: 3px 3px 0 var(--black);
+    transform: rotate(-1.5deg);
+    cursor: pointer;
+    transition: background-color var(--dur-base) ease;
+}
+
+.pzs-tab:nth-child(2n) { transform: rotate(1.3deg); }
+
+.pzs-tab:hover,
+.pzs-tab.is-active { background: var(--red); }
+
+.pzs-tab:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 3px;
+}
+
+.pzs-stage {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pzs-viewport {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 26px 14px 30px;
+    overflow: hidden;
+    perspective: 1800px;
+}
+
+/* All pages share one cell: the stage takes the height of the tallest. */
+.pzs-track { display: grid; }
+
+.pzs-page {
+    --off: 0;
+    --abs: 0;
+
+    grid-area: 1 / 1;
+    opacity: calc(1 - var(--abs) * 0.75);
+    transform: translateX(calc(var(--off) * 108%)) rotateY(calc(var(--off) * -28deg)) scale(calc(1 - var(--abs) * 0.12));
+    transform-origin: 50% 50%;
+    transition: transform 0.75s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.75s ease;
+}
+
+.pzs-page:not(.is-active) { pointer-events: none; }
+
+.pzs-level {
+    display: inline-block;
+    margin: 0 0 14px 4px;
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    line-height: 1;
+    color: var(--red);
+    transform: rotate(-2deg);
+}
+
+.pzs-cells {
+    display: grid;
+    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 30px;
+    align-items: end;
+}
+
+.pzs-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+}
+
+.pzs-cap {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    letter-spacing: 0.14em;
+    color: rgb(255 255 255 / 55%);
+    text-align: center;
+}
+
+.pzs-sheet {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: var(--white);
+    box-shadow: 8px 10px 0 rgb(0 0 0 / 35%);
+    cursor: zoom-in;
+}
+
+.pzs-cell--2 .pzs-sheet { transform: rotate(0.6deg); }
+
+.pzs-sheet img,
+.pzs-calque img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pzs-calque {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    transform: rotate(-1.8deg);
+    cursor: zoom-in;
+}
+
+.pzs-calque img { filter: drop-shadow(4px 6px 0 rgb(0 0 0 / 30%)); }
+
+.pzs-page[data-level="r1"] .pzs-calque { transform: rotate(1.4deg); }
+.pzs-page[data-level="r-1"] .pzs-calque { transform: rotate(-0.9deg); }
+
+.pzs-sheet:focus-visible,
+.pzs-calque:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 6px;
+}
+
+/* Three pieces of clear tape on each sheet of calque: top left, top right, bottom middle, never at the
+   same place from one level to the next (Even, 03/12/2026). */
+.tape {
+    position: absolute;
+    z-index: 2;
+    width: 74px;
+    height: 22px;
+    background: rgb(255 255 255 / 42%);
+    border: 1px solid rgb(255 255 255 / 25%);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+    pointer-events: none;
+}
+
+.tape--a {
+    top: -8px;
+    left: -22px;
+    transform: rotate(-34deg);
+}
+
+.tape--b {
+    top: -6px;
+    right: -24px;
+    transform: rotate(31deg);
+}
+
+.tape--c {
+    bottom: -10px;
+    left: 50%;
+    margin-left: -37px;
+    transform: rotate(3deg);
+}
+
+.pzs-page[data-level="r1"] .tape--a {
+    top: -12px;
+    left: -10px;
+    transform: rotate(-22deg);
+}
+
+.pzs-page[data-level="r1"] .tape--b {
+    top: 2px;
+    right: -30px;
+    transform: rotate(40deg);
+}
+
+.pzs-page[data-level="r1"] .tape--c {
+    margin-left: -70px;
+    transform: rotate(-6deg);
+}
+
+.pzs-page[data-level="r-1"] .tape--a {
+    top: -2px;
+    left: -30px;
+    transform: rotate(-42deg);
+}
+
+.pzs-page[data-level="r-1"] .tape--b {
+    top: -14px;
+    right: -12px;
+    transform: rotate(20deg);
+}
+
+.pzs-page[data-level="r-1"] .tape--c {
+    margin-left: -26px;
+    transform: rotate(8deg);
+}
+
+.pzs-footer {
+    max-width: 560px;
+    margin: 6px auto 0;
+}
+
+
+/* ---------- Sketches: the version kept in big, the variants small beside it ---------- */
+
+.pe {
+    max-width: 1120px;
+    margin: 34px auto 0;
+    padding: 0 20px;
+}
+
+.pe-level {
+    display: grid;
+    grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    gap: 64px;
+    align-items: center;
+}
+
+.pe-level + .pe-level { margin-top: 80px; }
+
+.pe-kept { position: relative; }
+.pe-level--flip { grid-template-columns: minmax(0, 1fr) minmax(0, 430px); }
+.pe-level--flip .pe-kept { order: 2; }
+
+.pe-kept .pv-ring {
+    inset: -22px -26px;
+    width: calc(100% + 52px);
+    height: calc(100% + 44px);
+}
+
+.pe-kept-sheet { cursor: zoom-in; }
+
+.pe-name {
+    display: inline-block;
+    margin: 0 0 14px;
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+    line-height: 1;
+    color: var(--red);
+    transform: rotate(-2deg);
+}
+
+.pe-text {
+    max-width: 540px;
+    margin: 0 0 30px;
+    font-family: var(--font-body);
+    font-weight: 300;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: rgb(255 255 255 / 80%);
+}
+
+.pe-variants {
+    margin: 0 0 14px;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    letter-spacing: 0.16em;
+    color: rgb(255 255 255 / 55%);
+}
+
+.pe-group + .pe-group { margin-top: 18px; }
+
+.pe-group-name {
+    display: block;
+    margin-bottom: 10px;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    color: rgb(255 255 255 / 45%);
+}
+
+.pe-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.pe-thumb {
+    position: relative;
+    width: 60px;
+    padding: 3px;
+    border: 0;
+    background: var(--white);
+    box-shadow: 3px 4px 0 rgb(0 0 0 / 35%);
+    transform: rotate(-1.5deg);
+    cursor: zoom-in;
+    transition: transform var(--dur-base) var(--ease-soft);
+}
+
+.pe-thumb:nth-child(2n) { transform: rotate(1.4deg); }
+.pe-thumbs--square .pe-thumb { width: 92px; }
+
+.pe-thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pe-num {
+    position: absolute;
+    top: -10px;
+    left: -9px;
+    padding: 1px 7px 0;
+    background: var(--tape);
+    color: var(--white);
+    font-size: 1rem;
+    line-height: 1.2;
+    transform: rotate(-6deg);
+}
+
+@media (hover: hover) {
+    .pe-thumb:hover { transform: rotate(0deg) scale(1.1); }
+}
+
+.pe-thumb:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 4px;
+}
+
+/* The final plan closes the sketches: one board, the three levels at one scale. */
+.pe-final {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: var(--white);
+    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    cursor: zoom-in;
+}
+
+.pe-final img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pe-final:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 6px;
+}
+
+.pj {
+    max-width: 1040px;
+}
+
+.pj .pj-levels { margin-top: 26px; }
+
+
+/* ---------- Made to measure: the basement unit mirrors the ground floor one ---------- */
+
+.pf-row--flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+
+
+/* ---------- The models: the photo, the same model in 3D, its place in the showroom ---------- */
+
+.pq {
+    display: grid;
+    grid-template-columns: minmax(0, 0.78fr) 84px minmax(0, 1.1fr) 84px minmax(0, 1.1fr);
+    gap: 8px;
+    align-items: center;
+    padding: 18px 0 10px;
+}
+
+.pq-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin: 0;
+}
+
+.pq-cap {
+    font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+    line-height: 1;
+    color: var(--red);
+}
+
+.pq-step--1 { transform: rotate(0.8deg); }
+.pq-step--2 { transform: rotate(-0.7deg); }
+
+.pq-photo { width: 100%; }
+.pq-photo img { aspect-ratio: 1 / 1; }
+
+.pq-render {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    cursor: zoom-in;
+}
+
+.pq-render img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pq-render:focus-visible {
+    outline: 2px solid var(--red);
+    outline-offset: 6px;
+}
+
+/* A red ring drawn around the two models on the showroom wall. */
+.pq-spot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.pq-spot path,
+.pq-arrow path {
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.pq-arrow {
+    width: 84px;
+    height: 42px;
+    overflow: visible;
+}
+
+/* The before / after, the strongest proof of the page: larger (critique of 03/12). */
+.ba-grid--three {
+    grid-template-columns: repeat(auto-fit, minmax(0, 440px));
+    margin-bottom: 30px;
+}
+
+@media (max-width: 900px) {
+    .pzs-stage .pzs-arrow { display: none; }
+    .pzs-viewport { padding: 20px 6px 24px; }
+
+    .pzs-cells {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+        gap: 18px 16px;
+    }
+
+    .pzs-cell--0 { grid-row: span 2; }
+
+    .pzs .tape {
+        width: 42px;
+        height: 13px;
+    }
+
+    .pzs .tape--c { margin-left: -21px; }
+    .pj { padding-bottom: 40px; }
+    .pzs-cap { font-size: 0.78rem; }
+
+    .pe-level,
+    .pe-level--flip {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+    }
+
+    .pe-kept {
+        width: 62%;
+        margin: 0 auto;
+    }
+
+    .pe-level--flip .pe-kept {
+        order: 0;
+        width: 86%;
+    }
+    .pf-row--flip { grid-template-columns: minmax(0, 1fr); }
+    .pf-row--flip .pf-drawing { order: -1; }
+
+    .pq {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .pq-photo { width: 72%; }
+
+    .pq-arrow {
+        margin: 6px auto;
+        transform: rotate(90deg);
+    }
+}
+
+/* What opens large says so on hover: it lifts a little and its shadow grows (critique of 03/12). */
+@media (hover: hover) {
+    .pzs-sheet,
+    .pzs-calque,
+    .pe-final,
+    .pq-render,
+    .pe-kept-sheet {
+        transition: transform var(--dur-base) var(--ease-soft), box-shadow var(--dur-base) ease;
+    }
+
+    .pzs-sheet:hover,
+    .pe-final:hover,
+    .pq-render:hover {
+        transform: translateY(-4px);
+        box-shadow: 14px 18px 0 rgb(0 0 0 / 35%);
+    }
+
+    .pzs-calque:hover { transform: rotate(0deg) translateY(-4px); }
+    .pe-kept-sheet:hover { transform: translateY(-4px); }
+}
+
+/* "Ouvrir un niveau en grand": in the red hand of the level names, not a faint grey line. */
+.pj .pm-hint {
+    margin: 0;
+    font-family: var(--font-sketch);
+    font-size: 1.35rem;
+    color: var(--red);
+}
+
+@media (max-width: 900px) {
+    /* the name and the text of a level before its kept sketch */
+    .pe-side { order: -1; }
+    .pe-level--flip .pe-kept { order: 0; }
+
+    /* a strip title never larger than the red chapter stickers */
+    .pr-sub { font-size: 1.15rem; }
+    .ba-grid--three { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* stylelint-enable no-descending-specificity */
+
+
+/* ---------- Location map v4: steps as images moved by the page, live names on top ---------- */
+
+.pm-levels {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.pm-level {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: none;
+    height: auto;
+    transform-origin: 0 0;
+    pointer-events: none;
+    user-select: none;
+}
+
+.pm-over {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+}
+
+/* The shape of Vevey, in red (Even 03/12: instead of a label "Le quartier"). */
+.pm-over .pm-vevey {
+    fill: rgb(255 54 74 / 7%);
+    stroke: var(--red);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+    stroke-dasharray: 9 4 2 4;
+    vector-effect: non-scaling-stroke;
+}
+
+.pm-over .pm-street-line {
+    fill: none;
+    stroke: none;
+}
+
+.pm-over .pm-street-name {
+    font-family: var(--font-sketch);
+    fill: #55534e;
+    letter-spacing: 0.08em;
+}
+
+.pm-labels {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.pm-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font-family: var(--font-sketch);
+    line-height: 1;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.pm-label--town {
+    color: var(--red);
+    text-shadow: 0 0 6px #f1f0ec, 0 0 2px #f1f0ec;
+}
+
+.pm-label--lake { color: #8d8b85; }
+
+.pm-label--far {
+    font-size: 1rem;
+    color: #8d8b85;
+}
+
+/* Far away the office pin is Vevey's red dot: its PATERR strip goes away. */
+.pm-pin.is-far .pm-pin-name { opacity: 0; }

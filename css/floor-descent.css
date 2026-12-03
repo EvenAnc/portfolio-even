@@ -384,12 +384,15 @@
     inset: 0;
     z-index: 900;
     display: grid;
-    place-items: center;
+    grid-template-columns: auto 210px;
+    gap: 26px;
+    place-content: center;
+    align-items: stretch;
     background: rgb(17 17 17 / 96%);
 }
 
 .floor-zoom .floor-frame {
-    width: min(96vw, (100vh - 40px) * 1.6);
+    width: min(96vw - 260px, (100vh - 40px) * 1.6);
     aspect-ratio: 16 / 10;
     transform: none;
     cursor: zoom-out;
@@ -404,6 +407,16 @@
 }
 
 .floor-zoom .floor-frame .floor-hint { display: none; }
+
+/* On a phone the rail stays under the image, as in the page. */
+@media (max-width: 700px) {
+    .floor-zoom {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 10px;
+    }
+
+    .floor-zoom .floor-frame { width: calc(100vw - 20px); }
+}
 
 .floor-close {
     position: absolute;

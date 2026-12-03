@@ -130,7 +130,8 @@ function watchDrag(descent, element, toFrame, onTap) {
     element.addEventListener('pointerdown', event => {
         if (event.button !== 0 || event.target.closest('.floor-close')) return;
         cancelAnimationFrame(descent.glideId);
-        drag = { x: event.clientX, y: event.clientY, frame: descent.frame, id: event.pointerId, moved: false };
+        // With pointer capture, pointerup is aimed at the captured element: what was pressed is kept here.
+        drag = { x: event.clientX, y: event.clientY, frame: descent.frame, id: event.pointerId, moved: false, target: event.target };
         try {
             element.setPointerCapture(event.pointerId);
         } catch {
@@ -148,10 +149,11 @@ function watchDrag(descent, element, toFrame, onTap) {
         if (drag.moved || !onTap) setFrame(descent, toFrame(event, drag));
     });
     element.addEventListener('pointerup', event => {
-        const tapped = drag && !drag.moved && onTap;
+        const pressed = drag;
+        const tapped = pressed && !pressed.moved && onTap;
         drag = null;
         element.classList.remove('is-dragging');
-        if (tapped) onTap(event);
+        if (tapped) onTap(event, pressed);
     });
     element.addEventListener('pointercancel', () => {
         drag = null;
@@ -160,7 +162,9 @@ function watchDrag(descent, element, toFrame, onTap) {
 }
 
 // The arrow, clicked once: down to the next tick of the rail (Even, 03/12/2026);
-// from the last level, back up to the street.
+// from the last level, back up to the street. The press is read on pointerdown
+// (03/12 fix: pointer capture sent pointerup to the slider, so the click on the
+// arrow was taken for a click on the rail at the arrow's own place: no move).
 function nextTick(descent) {
     const last = descent.count - 1;
     const ticks = [...descent.stops.map(stop => Number(stop.dataset.frame)), last];
@@ -169,7 +173,9 @@ function nextTick(descent) {
 }
 
 // A click on the image opens it full screen, larger (the montage is 1600 px wide):
-// the frame moves into a fixed layer on the body and comes back on closing.
+// the frame moves into a fixed layer on the body and comes back on closing. The rail
+// and the level names come along, in a column on the right, to slide down there too
+// (Even, 03/12/2026: not only the wheel).
 function toggleZoom(descent, open = !descent.zoomed) {
     if (open === descent.zoomed) return;
     descent.zoomed = open;
@@ -181,11 +187,12 @@ function toggleZoom(descent, open = !descent.zoomed) {
         descent.layer.setAttribute('aria-modal', 'true');
         descent.layer.setAttribute('aria-label', descent.canvas.getAttribute('aria-label') || '');
         document.body.append(descent.layer);
-        descent.layer.append(frameEl);
+        descent.layer.append(frameEl, descent.navEl);
         descent.closeBtn.hidden = false;
         descent.closeBtn.focus({ preventScroll: true });
     } else {
         descent.frameWrap.append(frameEl);
+        descent.frameWrap.after(descent.navEl);
         descent.layer.remove();
         descent.layer = null;
         descent.closeBtn.hidden = true;
@@ -295,6 +302,7 @@ function setupDescent(root) {
         context: canvas.getContext('2d'),
         frameEl: root.querySelector('.floor-frame'),
         frameWrap: root.querySelector('.floor-frame-wrap'),
+        navEl: root.querySelector('.floor-nav'),
         closeBtn: root.querySelector('.floor-close'),
         zoomed: false,
         layer: null,
@@ -312,7 +320,7 @@ function setupDescent(root) {
         glideId: 0,
         used: false,
     };
-    if (!descent.context || !descent.frameEl || !descent.closeBtn) return;
+    if (!descent.context || !descent.frameEl || !descent.closeBtn || !descent.navEl) return;
     markStretches(descent);
     descent.stops.forEach(stop => {
         stop.addEventListener('click', () => {
@@ -321,8 +329,8 @@ function setupDescent(root) {
             glide(descent, Number(stop.dataset.frame));
         });
     });
-    watchDrag(descent, descent.slider, event => frameOnRail(descent, event), event => {
-        if (event.target.closest('.floor-dot')) nextTick(descent);
+    watchDrag(descent, descent.slider, event => frameOnRail(descent, event), (event, pressed) => {
+        if (pressed.target.closest('.floor-dot')) nextTick(descent);
         else glide(descent, frameOnRail(descent, event));
     });
     watchZoomKeys(descent);
