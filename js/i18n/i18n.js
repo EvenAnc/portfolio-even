@@ -5,7 +5,7 @@
 
 import { state, emit, EVENTS } from '../core/state.js';
 import { readStored, writeStored, prefersReducedMotion } from '../core/env.js';
-import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261203f';
+import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261203g';
 
 const LANGUAGES = ['fr', 'en'];
 const DEFAULT_LANGUAGE = 'fr';

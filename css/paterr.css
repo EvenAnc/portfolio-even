@@ -1392,8 +1392,24 @@
 .pq-photo { width: 100%; }
 .pq-photo img { aspect-ratio: 1 / 1; }
 
-/* Two pairs, one shown at a time (Even, 03/12/2026): the tabs of the zoning, closer to their pair. */
-.pq-tabs { margin: 10px 0 4px; }
+/* Every model, one at a time, no names (Even, 03/12/2026): arrows on the left and right, a counter below. */
+.pq-stage {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "prev track next" ". count .";
+    align-items: center;
+    gap: 0 6px;
+}
+
+.pq-track { grid-area: track; }
+.pq-arrow-btn--prev { grid-area: prev; }
+.pq-arrow-btn--next { grid-area: next; }
+
+.pq-counter {
+    grid-area: count;
+    justify-self: center;
+}
+
 .pq[hidden] { display: none; }
 
 .pq-render {
@@ -1494,6 +1510,18 @@
     }
 
     .pq-photo { width: 72%; }
+
+    /* On a phone the three steps stack: the arrows sit on either side of the counter, above them. */
+    .pq-stage {
+        grid-template-areas: "prev count next" "track track track";
+        gap: 4px 0;
+    }
+
+    /* The project carousels send their arrows under the board on a phone (carousel.css): here they stay in their row. */
+    .pq-stage .pq-arrow-btn.carousel-arrow {
+        position: static;
+        transform: none;
+    }
 
     /* Turned upright, the arrow overhangs its box by 21px above and below: the margin keeps it off the caption. */
     .pq-arrow {

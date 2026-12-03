@@ -1,22 +1,34 @@
 /**
- * PATERR models (Even, 03/12/2026): two pairs of plaster models, one shown at a time. Each pair runs
- * from the photo to the same pair in 3D in the studio, then to its place in the showroom. The tabs
- * above swap the pair; the other one is hidden, so its images load only when it is asked for.
+ * PATERR models (Even, 03/12/2026): every plaster model, one at a time, without names. Each runs from
+ * the photo to the same model in 3D in the studio, then to its place in the showroom. The arrows on
+ * the left and right (or a swipe) turn to the previous or next model; the row loops. The hidden ones
+ * load their images only when they are shown.
  */
 
+const SWIPE_MIN = 50;
+
 function setupSwitch(root) {
-    const tabs = [...root.querySelectorAll('[data-models-tab]')];
     const pairs = [...root.querySelectorAll('[data-models-pair]')];
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            const key = tab.dataset.modelsTab;
-            pairs.forEach(pair => { pair.hidden = pair.dataset.modelsPair !== key; });
-            tabs.forEach(other => {
-                const active = other === tab;
-                other.classList.toggle('is-active', active);
-                other.setAttribute('aria-pressed', String(active));
-            });
-        });
+    const counter = root.querySelector('.pq-counter');
+    let current = Math.max(0, pairs.findIndex(pair => !pair.hidden));
+
+    const show = next => {
+        current = (next + pairs.length) % pairs.length;
+        pairs.forEach((pair, index) => { pair.hidden = index !== current; });
+        if (counter) counter.textContent = `${current + 1} / ${pairs.length}`;
+    };
+
+    root.querySelector('[data-models-prev]')?.addEventListener('click', () => show(current - 1));
+    root.querySelector('[data-models-next]')?.addEventListener('click', () => show(current + 1));
+
+    const track = root.querySelector('.pq-track');
+    let startX = null;
+    track?.addEventListener('touchstart', event => { startX = event.touches[0].clientX; }, { passive: true });
+    track?.addEventListener('touchend', event => {
+        if (startX === null) return;
+        const dx = event.changedTouches[0].clientX - startX;
+        startX = null;
+        if (Math.abs(dx) >= SWIPE_MIN) show(current + (dx < 0 ? 1 : -1));
     });
 }
 
