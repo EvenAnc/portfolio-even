@@ -1484,7 +1484,11 @@
         gap: 18px 16px;
     }
 
-    .pzs-cell--0 { grid-row: span 2; }
+    /* The tracing sits halfway between the two sheets on its right, in a triangle (Even, 08/12/2026). */
+    .pzs-cell--0 {
+        grid-row: span 2;
+        align-self: center;
+    }
 
     .pzs .tape {
         width: 42px;
