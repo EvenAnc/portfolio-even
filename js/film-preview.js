@@ -11,7 +11,7 @@
 
 import { on, EVENTS } from './core/state.js';
 import { prefersReducedMotion } from './core/env.js';
-import { openFilm } from './film-player.js';
+import { openFilm } from './film-player.js?v=20261208';
 
 // Part of the frame that must be on screen for the preview to play.
 const VISIBLE_THRESHOLD = 0.3;

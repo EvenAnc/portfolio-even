@@ -2,6 +2,10 @@
  * Film player: the whole film, with its sound, from the beginning, over the
  * page. The heavy file is only asked for here, once the visitor wants it.
  *
+ * The bar under the film is the site's own (play or pause, timeline, time,
+ * full screen): the browser's bar could not be dragged on some phones
+ * (Galaxy Z Fold, 08/12/2026). Arrow keys move 5 s, the space bar pauses.
+ *
  * Playback starts inside the click, which is what lets a browser play sound;
  * as soon as the first frame plays it is held still until enough of the film
  * is loaded to play through without a stall, behind a loader in the site's
@@ -18,6 +22,8 @@ const BUFFER_TIMEOUT_MS = 20000;
 const SD_BELOW_MBPS = 8;
 // Matches the closing fade of the stylesheet.
 const CLOSING_FADE_MS = 350;
+// Seconds moved by an arrow key, as on YouTube.
+const KEY_STEP_S = 5;
 
 let player = null;
 let video = null;
@@ -30,6 +36,12 @@ let waitTimer = null;
 let clearTimer = null;
 // True while the film is held on its first frame, waiting for its buffer.
 let isBuffering = false;
+let timeline = null;
+let played = null;
+let buffered = null;
+let handle = null;
+let timeLabel = null;
+let isDragging = false;
 
 /**
  * Picks the lighter file on a phone, a slow connection or a data saver.
@@ -125,10 +137,84 @@ function trapFocus(event) {
     }
 }
 
+function formatTime(seconds) {
+    const total = Math.max(0, Math.floor(seconds || 0));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function filmDuration() {
+    return Number.isFinite(video.duration) ? video.duration : 0;
+}
+
+/** Draws the bar: played part, loaded part, handle, time and slider values. */
+function updateBar() {
+    const duration = filmDuration();
+    const ratio = duration ? Math.min(1, video.currentTime / duration) : 0;
+    played.style.width = `${ratio * 100}%`;
+    handle.style.left = `${ratio * 100}%`;
+    let loadedEnd = 0;
+    for (let i = 0; i < video.buffered.length; i++) {
+        if (video.buffered.start(i) <= video.currentTime + 0.5) loadedEnd = Math.max(loadedEnd, video.buffered.end(i));
+    }
+    buffered.style.width = duration ? `${Math.min(1, loadedEnd / duration) * 100}%` : '0';
+    timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(duration)}`;
+    timeline.setAttribute('aria-valuemax', String(Math.round(duration)));
+    timeline.setAttribute('aria-valuenow', String(Math.round(video.currentTime)));
+    timeline.setAttribute('aria-valuetext', formatTime(video.currentTime));
+}
+
+/** Moves the film to a time, ending any hold on the first frame. */
+function seekTo(seconds) {
+    const duration = filmDuration();
+    if (!duration) return;
+    video.currentTime = Math.min(Math.max(0, seconds), Math.max(0, duration - 0.05));
+    updateBar();
+}
+
+function togglePlay() {
+    if (isBuffering) {
+        releaseFilm();
+        return;
+    }
+    if (video.paused) {
+        showLoader('hidden');
+        video.play().catch(() => showLoader('start'));
+    } else {
+        video.pause();
+    }
+}
+
+function toggleFullscreen() {
+    if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+    } else if (player.requestFullscreen) {
+        player.requestFullscreen().catch(() => {});
+    } else if (video.webkitEnterFullscreen) {
+        // iPhone: only the video itself can fill the screen, with the system's own bar.
+        video.webkitEnterFullscreen();
+    }
+}
+
+function seekFromPointer(event) {
+    const rect = timeline.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    seekTo(ratio * filmDuration());
+}
+
 function onKeydown(event) {
     if (!player.classList.contains('is-open')) return;
-    if (event.key === 'Escape') closeFilm();
-    else if (event.key === 'Tab') trapFocus(event);
+    if (event.key === 'Escape') {
+        closeFilm();
+    } else if (event.key === 'Tab') {
+        trapFocus(event);
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        seekTo(video.currentTime + (event.key === 'ArrowRight' ? KEY_STEP_S : -KEY_STEP_S));
+    } else if ((event.key === ' ' || event.key === 'k') && !(document.activeElement instanceof HTMLButtonElement)) {
+        // A focused button answers the space bar itself.
+        event.preventDefault();
+        togglePlay();
+    }
 }
 
 /**
@@ -149,7 +235,7 @@ export function openFilm({ sources, poster, onClose }) {
     showLoader('loading');
     if (poster) video.poster = poster;
     else video.removeAttribute('poster');
-    video.controls = true;
+    video.controls = false;
     video.muted = false;
     video.preload = 'auto';
     video.src = chooseSource(sources);
@@ -217,6 +303,45 @@ export function initFilmPlayer() {
     video.addEventListener('waiting', onWaiting);
     video.addEventListener('playing', onPlaying);
     video.addEventListener('ended', () => { video.currentTime = 0; });
+
+    timeline = player.querySelector('.film-player-timeline');
+    played = player.querySelector('.film-player-played');
+    buffered = player.querySelector('.film-player-buffered');
+    handle = player.querySelector('.film-player-handle');
+    timeLabel = player.querySelector('.film-player-time');
+    ['timeupdate', 'progress', 'durationchange', 'loadedmetadata', 'seeked', 'emptied'].forEach(type => {
+        video.addEventListener(type, () => { if (!isDragging) updateBar(); });
+    });
+    video.addEventListener('play', () => player.classList.add('is-playing'));
+    video.addEventListener('pause', () => player.classList.remove('is-playing'));
+    video.addEventListener('click', togglePlay);
+    player.querySelector('.film-player-toggle').addEventListener('click', togglePlay);
+    player.querySelector('.film-player-fullscreen').addEventListener('click', toggleFullscreen);
+
+    // Timeline: a press jumps there, a drag follows the finger or the mouse.
+    timeline.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        isDragging = true;
+        timeline.classList.add('is-dragging');
+        timeline.setPointerCapture(event.pointerId);
+        seekFromPointer(event);
+    });
+    timeline.addEventListener('pointermove', event => {
+        if (isDragging) seekFromPointer(event);
+    });
+    const endDrag = () => {
+        isDragging = false;
+        timeline.classList.remove('is-dragging');
+        updateBar();
+    };
+    timeline.addEventListener('pointerup', endDrag);
+    timeline.addEventListener('pointercancel', endDrag);
+    timeline.addEventListener('keydown', event => {
+        if (event.key === 'Home') seekTo(0);
+        else if (event.key === 'End') seekTo(filmDuration());
+        else return;
+        event.preventDefault();
+    });
 
     startBtn.addEventListener('click', () => {
         showLoader('hidden');

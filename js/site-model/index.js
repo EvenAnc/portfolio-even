@@ -15,8 +15,8 @@
 
 import { on, EVENTS, state } from '../core/state.js';
 import { prefersReducedMotion } from '../core/env.js';
-import { loadModel } from './loader.js';
-import { buildScene } from './scene.js';
+import { loadModel } from './loader.js?v=20261208';
+import { buildScene } from './scene.js?v=20261208';
 import { createTurn, createDescent } from './motion.js';
 import { createCompass, createPin, headingOf } from './overlay.js';
 import { createSun } from './sun.js';
@@ -213,14 +213,39 @@ function runLoop(THREE, view, model, parts, root) {
     document.addEventListener('visibilitychange', update);
 }
 
+// Steps of the loading bar: the library, the model data, five images and the vegetation map, the
+// scene, the shaders, five uploads to the graphics card and the first image.
+const LOAD_STEPS = 16;
+
+/** Gives the browser a frame to draw and answer the visitor between two heavy steps. */
+function breathe() {
+    return new Promise(resolve => {
+        requestAnimationFrame(() => setTimeout(resolve, 0));
+    });
+}
+
+/**
+ * Loads and prepares the model in small steps, behind a small bar: the textures go to the graphics
+ * card one per frame and the shaders compile in the background, so the page keeps scrolling while
+ * the 3D gets ready (Even, 08/12/2026: the switch from the photo to the 3D froze the site).
+ */
 async function start(root, link) {
+    const fill = root.querySelector('.site-model-progress-fill');
+    let done = 0;
+    const advance = () => {
+        done += 1;
+        if (fill) fill.style.transform = `scaleX(${Math.min(1, done / LOAD_STEPS).toFixed(3)})`;
+    };
     root.classList.add('is-loading');
     const THREE = await import(THREE_URL);
+    advance();
     const stage = root.querySelector('.site-model-stage');
     const canvas = root.querySelector('.site-model-canvas');
     const anisotropy = 8;
-    const model = await loadModel(THREE, root.dataset.siteModel, anisotropy);
+    const model = await loadModel(THREE, root.dataset.siteModel, anisotropy, advance);
+    await breathe();
     const view = buildScene(THREE, canvas, model);
+    advance();
     const sun = createSun(stage, root.querySelector('.site-model-sun'), root.querySelector('.site-model-sun-arc path'), view.setSun);
     const resize = () => {
         view.resize(stage.clientWidth, stage.clientHeight);
@@ -228,6 +253,17 @@ async function start(root, link) {
     };
     resize();
     new ResizeObserver(resize).observe(stage);
+    await breathe();
+    // Shaders compile in parallel where the browser can (KHR_parallel_shader_compile).
+    await view.renderer.compileAsync(view.scene, view.camera);
+    advance();
+    for (const texture of Object.values(model.textures)) {
+        if (!texture) continue;
+        await breathe();
+        view.renderer.initTexture(texture);
+        advance();
+    }
+    await breathe();
     const reduced = prefersReducedMotion();
     const parts = {
         stage,
@@ -247,6 +283,7 @@ async function start(root, link) {
     wireEye(root, view);
     wireAutoTurn(root, parts.turn);
     canvas.addEventListener('webglcontextlost', () => root.classList.add('is-unavailable'));
+    if (fill) fill.style.transform = 'scaleX(1)';
     root.classList.remove('is-loading');
     runLoop(THREE, view, model, parts, root);
 }
@@ -271,6 +308,8 @@ function placePolaroid(wrap, root) {
 /** Starts each site model on the page when it comes near the screen. */
 export function initSiteModel() {
     document.querySelectorAll('[data-site-model]').forEach(root => {
+        // From here the photo of the model is only the fallback (site-model.css).
+        root.classList.add('has-script');
         // The polaroid of the real model turns the 3D once it is loaded.
         const link = { turn: null };
         const polaroid = root.closest('.panel')?.querySelector('.site-model-polaroid');

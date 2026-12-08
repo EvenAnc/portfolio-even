@@ -55,8 +55,12 @@ function surfaceGeometry(THREE, model, cols) {
             // site view above the wooden sides, and its edge showed as a pale band (Even, 26/10/2026).
             const edgeFade = Math.min(1, Math.min(u, 1 - u, t, 1 - t) / EDGE_FADE);
             if (vegetation) y += edgeFade * perLevel * bilinear(vegetation.levels, vegetation.width, vegetation.height, u * (vegetation.width - 1), t * (vegetation.height - 1));
-            positions.set([x0 + u * (x1 - x0), y, z0 + t * (z1 - z0)], i * 3);
-            uvs.set([u, 1 - t], i * 2);
+            // Written one by one: a small array per point cost a long pause on phones (08/12/2026).
+            positions[i * 3] = x0 + u * (x1 - x0);
+            positions[i * 3 + 1] = y;
+            positions[i * 3 + 2] = z0 + t * (z1 - z0);
+            uvs[i * 2] = u;
+            uvs[i * 2 + 1] = 1 - t;
         }
     }
     const index = new Uint32Array((rows - 1) * (cols - 1) * 6);
@@ -66,8 +70,12 @@ function surfaceGeometry(THREE, model, cols) {
             const a = r * cols + c;
             const b = a + 1;
             const d = a + cols;
-            index.set([a, d, b, b, d, d + 1], k);
-            k += 6;
+            index[k++] = a;
+            index[k++] = d;
+            index[k++] = b;
+            index[k++] = b;
+            index[k++] = d;
+            index[k++] = d + 1;
         }
     }
     const surface = new THREE.BufferGeometry();

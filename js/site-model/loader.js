@@ -32,9 +32,33 @@ function buildGeometry(THREE, desc, buffer) {
     return { geometry, index };
 }
 
+// Safari is left on the plain image path: its createImageBitmap options are not reliable.
+const BITMAPS = typeof createImageBitmap === 'function'
+    && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+
+/**
+ * Loads a texture. The image is decoded off the main thread (createImageBitmap): decoded by the
+ * graphics upload instead, the large site photo froze the page when the 3D appeared (Even,
+ * 08/12/2026).
+ */
 function loadTexture(THREE, loader, url, isColour, anisotropy) {
     if (!url) return Promise.resolve(null);
-    return loader.loadAsync(url).then(texture => {
+    const loaded = BITMAPS
+        ? fetch(url)
+            .then(response => {
+                if (!response.ok) throw new Error(`texture ${response.status}`);
+                return response.blob();
+            })
+            .then(blob => createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+            .then(bitmap => {
+                const texture = new THREE.Texture(bitmap);
+                // Already turned over by createImageBitmap.
+                texture.flipY = false;
+                texture.needsUpdate = true;
+                return texture;
+            })
+        : loader.loadAsync(url);
+    return loaded.then(texture => {
         texture.colorSpace = isColour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         texture.anisotropy = anisotropy;
         return texture;
@@ -47,7 +71,8 @@ function loadGreyLevels(url) {
     return new Promise((resolve, reject) => {
         const image = new Image();
         image.decoding = 'async';
-        image.onload = () => {
+        // Decoded before it is drawn, so drawing it does not decode it on the main thread.
+        image.onload = () => image.decode().catch(() => {}).then(() => {
             const canvas = document.createElement('canvas');
             canvas.width = image.naturalWidth;
             canvas.height = image.naturalHeight;
@@ -57,7 +82,7 @@ function loadGreyLevels(url) {
             const levels = new Uint8Array(canvas.width * canvas.height);
             for (let i = 0; i < levels.length; i++) levels[i] = rgba[i * 4];
             resolve({ width: canvas.width, height: canvas.height, levels });
-        };
+        });
         image.onerror = () => reject(new Error('vegetation map'));
         image.src = url;
     });
@@ -67,7 +92,7 @@ function loadGreyLevels(url) {
  * Loads the description, the geometry and the textures of a model.
  * @returns {Promise<{desc: object, geometry: object, index: ArrayLike<number>, textures: object}>}
  */
-export async function loadModel(THREE, url, anisotropy) {
+export async function loadModel(THREE, url, anisotropy, onStep = () => {}) {
     const base = new URL(url, window.location.href);
     const desc = await fetch(base).then(response => {
         if (!response.ok) throw new Error(`model ${response.status}`);
@@ -77,6 +102,7 @@ export async function loadModel(THREE, url, anisotropy) {
         if (!response.ok) throw new Error(`model data ${response.status}`);
         return response.arrayBuffer();
     });
+    onStep();
     const { geometry, index } = buildGeometry(THREE, desc, buffer);
     const loader = new THREE.TextureLoader();
     const urlOf = name => (name ? new URL(name, base).href : null);
@@ -84,14 +110,18 @@ export async function loadModel(THREE, url, anisotropy) {
     // Phones get the site photo at half size: 4096 pixels take about 64 MB of graphics memory.
     const small = window.matchMedia('(max-width: 768px)').matches || (navigator.deviceMemory || 8) <= 4;
     const siteName = small && names.siteSmall ? names.siteSmall : names.site;
-    const [wood, woodNormal, woodRoughness, woodSide, site] = await Promise.all([
-        loadTexture(THREE, loader, urlOf(names.wood), true, anisotropy),
-        loadTexture(THREE, loader, urlOf(names.woodNormal), false, anisotropy),
-        loadTexture(THREE, loader, urlOf(names.woodRoughness), false, anisotropy),
-        loadTexture(THREE, loader, urlOf(names.woodSide), true, anisotropy),
-        loadTexture(THREE, loader, urlOf(siteName), true, anisotropy),
+    const step = promise => promise.then(value => {
+        onStep();
+        return value;
+    });
+    const [wood, woodNormal, woodRoughness, woodSide, site, vegetation] = await Promise.all([
+        step(loadTexture(THREE, loader, urlOf(names.wood), true, anisotropy)),
+        step(loadTexture(THREE, loader, urlOf(names.woodNormal), false, anisotropy)),
+        step(loadTexture(THREE, loader, urlOf(names.woodRoughness), false, anisotropy)),
+        step(loadTexture(THREE, loader, urlOf(names.woodSide), true, anisotropy)),
+        step(loadTexture(THREE, loader, urlOf(siteName), true, anisotropy)),
+        step(desc.vegetation ? loadGreyLevels(urlOf(desc.vegetation.file)).catch(() => null) : Promise.resolve(null)),
     ]);
     if (site) site.channel = 1;
-    const vegetation = desc.vegetation ? await loadGreyLevels(urlOf(desc.vegetation.file)).catch(() => null) : null;
     return { desc, geometry, index, vegetation, textures: { wood, woodNormal, woodRoughness, woodSide, site } };
 }

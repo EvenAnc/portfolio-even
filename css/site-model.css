@@ -117,14 +117,37 @@
 }
 
 .site-model.is-ready .site-model-canvas { opacity: 1; }
-.site-model.is-ready .site-model-poster { opacity: 0; }
 
-/* Loading: the poster breathes a little. */
-.site-model.is-loading .site-model-poster { animation: site-model-wait 1.6s ease-in-out infinite alternate; }
+/* While the 3D loads, nothing of the model: a small bar in the middle (Even, 08/12/2026: the photo
+   that turned into the 3D froze the page at the switch). The photo only stays as the fallback when
+   the 3D cannot run, or when the script never ran. */
+.site-model.has-script .site-model-poster { opacity: 0; }
 
-@keyframes site-model-wait {
-    from { opacity: 1; }
-    to { opacity: 0.72; }
+.site-model-progress {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    width: min(160px, 40%);
+    height: 3px;
+    margin: -1.5px 0 0 calc(min(160px, 40%) / -2);
+    border-radius: 2px;
+    background: rgb(255 255 255 / 16%);
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+}
+
+.site-model.is-loading .site-model-progress { opacity: 1; }
+
+.site-model-progress-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.35s ease;
 }
 
 /* The pin, from the Toulouse map of the drawings page; its tip is on the point of the model. */
@@ -818,5 +841,5 @@
     }
     .site-model-polaroid.is-shuffling .site-model-polaroid-frame { animation: none; }
     .site-model-polaroid-photo { transition: none; }
-    .site-model.is-loading .site-model-poster { animation: none; }
+    .site-model-progress-fill { transition: none; }
 }

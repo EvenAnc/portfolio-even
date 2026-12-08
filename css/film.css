@@ -139,22 +139,28 @@
     outline-offset: 2px;
 }
 
+/* The film and its bar keep the width the screen height allows: --film-chrome is the height
+   taken by the padding and the bar. */
 .film-player-stage {
+    --film-chrome: 190px;
+
     position: relative;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    width: min(100%, calc((100dvh - var(--film-chrome)) * 16 / 9));
+}
+
+.film-player-frame {
+    position: relative;
     width: 100%;
-    height: 100%;
+    aspect-ratio: 16 / 9;
 }
 
 .film-player-video {
     display: block;
-    width: auto;
-    height: auto;
-    max-width: 100%;
-    max-height: 100%;
-    aspect-ratio: 16 / 9;
+    width: 100%;
+    height: 100%;
     border-radius: 12px;
     background: var(--black);
     box-shadow: 0 20px 60px rgb(0 0 0 / 50%);
@@ -226,14 +232,121 @@
     display: none;
 }
 
+/* Control bar, under the film. */
+.film-player-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 48px;
+    color: var(--white);
+}
+
+.film-player-toggle,
+.film-player-fullscreen {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--white);
+    cursor: pointer;
+    transition: color var(--dur-fast);
+}
+
+.film-player-toggle svg,
+.film-player-fullscreen svg {
+    width: 24px;
+    height: 24px;
+}
+
+.film-player-toggle:hover,
+.film-player-fullscreen:hover { color: var(--red); }
+
+.film-player-toggle .film-player-icon-pause,
+.film-player.is-playing .film-player-toggle .film-player-icon-play { display: none; }
+.film-player.is-playing .film-player-toggle .film-player-icon-pause { display: block; }
+
+/* The hit zone is the whole bar height; the drawn line is 4px. touch-action: none keeps the
+   finger on the timeline instead of scrolling the page. */
+.film-player-timeline {
+    position: relative;
+    flex: 1;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.film-player-track {
+    position: relative;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 22%);
+}
+
+.film-player-buffered,
+.film-player-played {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    border-radius: inherit;
+}
+
+.film-player-buffered { background: rgb(255 255 255 / 35%); }
+.film-player-played { background: var(--red); }
+
+.film-player-handle {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    background: var(--red);
+    transition: transform var(--dur-fast);
+}
+
+.film-player-timeline:hover .film-player-handle,
+.film-player-timeline.is-dragging .film-player-handle { transform: scale(1.3); }
+
+.film-player-toggle:focus-visible,
+.film-player-fullscreen:focus-visible,
+.film-player-timeline:focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.film-player-time {
+    flex: none;
+    font-size: 1.4rem;
+    opacity: 0.85;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Full screen: the player fills the screen, with less padding. */
+.film-player:fullscreen { padding: 16px; }
+.film-player:fullscreen .film-player-stage { --film-chrome: 90px; }
+.film-player:fullscreen .film-player-logo { display: none; }
+
 @keyframes film-spin {
     100% { transform: rotate(360deg); }
 }
 
 @media (max-width: 768px) {
     .film-player { padding: 70px 10px 24px; }
+    .film-player-stage { --film-chrome: 152px; }
     .film-player-logo { font-size: 1.7rem; }
     .film-player-video { border-radius: 6px; }
+    .film-player-bar { gap: 6px; }
+    .film-player-time { font-size: 1.2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

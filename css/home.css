@@ -636,11 +636,11 @@
 }
 
 @media (max-width: 991px) {
-    /* Anchored on the right, reserving the margin its scale(1.2) needs. The resting transform also
-       holds while the title is hovered. */
+    /* Right after the question mark, as on desktop (anchored on the right it covered the start of
+       the title on phones, Z Fold, 08/12/2026). The resting transform also holds while the title is
+       hovered. */
     .notebook-signature {
-        left: auto;
-        right: 22px;
+        left: calc(100% - 6px);
     }
 
     .notebook-section:not(.is-in-view) .notebook-signature {
@@ -657,7 +657,18 @@
 }
 
 @media (max-width: 480px) {
-    .notebook-signature { right: 16px; }
+    /* Smaller, so it fits between the title and the edge of a 340px screen. */
+    .signature-name {
+        font-size: 2.2rem;
+        margin-left: 46px;
+        margin-bottom: 20px;
+    }
+
+    .signature-arrow {
+        width: 58px;
+        height: 44px;
+        bottom: -10px;
+    }
 
     .notebook-section:not(.is-in-view) .notebook-signature {
         transform: translateY(-36px) scale(1);

@@ -1661,3 +1661,152 @@
 
 /* Far away the office pin is Vevey's red dot: its PATERR strip goes away. */
 .pm-pin.is-far .pm-pin-name { opacity: 0; }
+
+
+/* ---------- Phone pass (Even's father on a Galaxy Z Fold, 08/12/2026: folded 340-410 px, unfolded 700-900 px) ---------- */
+
+/* Photos of the existing space and renders: never three stacked, which took several screens.
+   Unfolded, the three side by side; folded, a triangle: one top left, one on the right between
+   the two others, one bottom left. */
+@media (max-width: 768px) and (min-width: 601px) {
+    .page--paterr .render-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    .page--paterr .render-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 14px;
+        padding: 0 14px;
+    }
+
+    .page--paterr .render-item:nth-child(1) { grid-area: 1 / 1; }
+
+    .page--paterr .render-item:nth-child(2) {
+        grid-area: 1 / 2 / 3 / 3;
+        align-self: center;
+    }
+    .page--paterr .render-item:nth-child(3) { grid-area: 2 / 1; }
+
+    .page--paterr .render-label { font-size: 1.05rem; }
+    .page--paterr .render-item .carousel-footer { margin-top: 8px; }
+    .page--paterr .render-item .carousel-footer .carousel-counter { font-size: 0.95rem; }
+    .page--paterr .render-item .carousel-progress { margin-left: 8px; }
+
+    /* Sketches: the name, the kept plan at once, one short line, then the variants as small prints in a row. */
+    .pe-level,
+    .pe-level--flip {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+
+    .pe-level + .pe-level { margin-top: 56px; }
+    .pe-side { display: contents; }
+
+    .pe-name {
+        order: -2;
+        align-self: flex-start;
+        margin: 0 0 6px;
+    }
+
+    .pe-kept,
+    .pe-level--flip .pe-kept {
+        order: -1;
+        width: 70%;
+        margin: 18px auto 22px;
+    }
+
+    .pe-text { margin: 0; }
+
+    .pe-variants {
+        margin: 10px 0 0;
+        font-size: 0.9rem;
+    }
+
+    .pe-group {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .pe-group + .pe-group { margin-top: 4px; }
+
+    .pe-group-name {
+        flex: 0 0 92px;
+        margin: 0;
+        font-size: 0.7rem;
+        line-height: 1.3;
+    }
+
+    .pe-thumbs {
+        flex-wrap: nowrap;
+        gap: 12px;
+    }
+
+    .pe-thumb { width: 50px; }
+    .pe-thumbs--square .pe-thumb { width: 62px; }
+
+    /* Models: the photo top left, the 3D on the right in the middle, the showroom bottom left,
+       the red arrows going from one to the next. */
+    .pq {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto auto;
+        gap: 26px 18px;
+        align-items: start;
+    }
+
+    .pq-step--0 { grid-area: 1 / 1; }
+
+    .pq-step--1 {
+        grid-area: 1 / 2 / 3 / 3;
+        align-self: center;
+    }
+    .pq-step--2 { grid-area: 2 / 1; }
+    .pq-photo { width: 100%; }
+    .pq-step { gap: 10px; }
+    .pq-cap { font-size: 1.05rem; }
+
+    .pq > .pq-arrow {
+        width: 56px;
+        height: 28px;
+        margin: 0;
+    }
+
+    /* first arrow: from the photo, down to the right */
+    .pq > .pq-arrow:nth-of-type(1) {
+        grid-area: 1 / 2;
+        place-self: start start;
+        margin: 6px 0 0 -10px;
+        transform: rotate(32deg);
+    }
+
+    /* second arrow: from the 3D, down to the left */
+    .pq > .pq-arrow:nth-of-type(2) {
+        grid-area: 2 / 2;
+        place-self: end start;
+        margin: 0 0 12px -10px;
+        transform: rotate(148deg);
+    }
+}
+
+/* Unfolded: the three steps of a model side by side, as on a computer. */
+@media (max-width: 900px) and (min-width: 601px) {
+    .pq {
+        grid-template-columns: minmax(0, 0.78fr) 44px minmax(0, 1.1fr) 44px minmax(0, 1.1fr);
+        gap: 6px;
+        align-items: center;
+    }
+
+    .pq-photo { width: 100%; }
+
+    .pq-arrow {
+        width: 44px;
+        height: 24px;
+        margin: 0;
+        transform: none;
+    }
+}

@@ -130,6 +130,9 @@ function placeLive(map, view) {
     // a town too close to Vevey's name (Montreux on a phone) gives way to it
     map.labels.towns.forEach(item => {
         const at = toFrame(view, fw, item.x, item.y);
+        // kept whole inside the frame: on a folded phone Genève was cut by the left edge (08/12/2026)
+        const halfName = item.el.offsetWidth / 2 + 4;
+        if (item.el.offsetWidth && fw > 2 * halfName) at.x = clamp(at.x, halfName, fw - halfName);
         const clear = Math.hypot(at.x - vevey.x, (at.y - vevey.y) * 2) > half + item.el.offsetWidth / 2;
         placeLabel(item.el, at, clear ? towns : 0);
     });

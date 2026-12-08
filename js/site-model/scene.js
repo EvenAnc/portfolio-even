@@ -11,7 +11,7 @@
  * wooden top and the wooden sides stay.
  */
 
-import { buildSheet } from './sheet.js';
+import { buildSheet } from './sheet.js?v=20261208';
 
 const ELEVATION_DEG = 40;
 const FIELD_DEG = 24;
