@@ -154,3 +154,102 @@
         gap: 30px;
     }
 }
+
+
+/* ---------- Full screen (Even, 10/12/2026): one view at a time, the line still slides ---------- */
+
+.ba-full-btn {
+    position: absolute;
+    z-index: 4;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 55%);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.ba-full-btn:hover,
+.ba-full-btn:focus-visible { background: var(--red); }
+
+.ba-full-close,
+.ba-full-arrow { display: none; }
+
+.ba-grid.is-full {
+    position: fixed;
+    z-index: 10000;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: #111;
+}
+
+.ba-grid.is-full .ba-item { display: none; }
+
+.ba-grid.is-full .ba-item.is-current {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ba-grid.is-full .ba-compare {
+    width: min(calc((100vh - 90px) * 3 / 4), calc(100vw - 130px));
+    transform: none;
+}
+
+.ba-grid.is-full .ba-full-btn { display: none; }
+
+.ba-grid.is-full .ba-full-close,
+.ba-grid.is-full .ba-full-arrow {
+    position: absolute;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: rgb(0 0 0 / 45%);
+    color: #fff;
+    cursor: pointer;
+}
+
+.ba-grid.is-full .ba-full-close {
+    top: 14px;
+    right: 18px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.ba-grid.is-full .ba-full-arrow {
+    top: 50%;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+}
+
+.ba-grid.is-full .ba-full-arrow--prev { left: 14px; }
+.ba-grid.is-full .ba-full-arrow--next { right: 14px; }
+
+.ba-grid.is-full .ba-full-close:hover,
+.ba-grid.is-full .ba-full-arrow:hover { background: var(--red); }
+
+@media (max-width: 600px) {
+    .ba-grid.is-full .ba-compare { width: min(calc((100vh - 150px) * 3 / 4), calc(100vw - 24px)); }
+    .ba-grid.is-full .ba-full-arrow { top: auto; bottom: 16px; transform: none; }
+}

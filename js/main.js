@@ -28,7 +28,7 @@ import { initFilmPlayer } from './film-player.js?v=20261208';
 import { initFilmPreviews } from './film-preview.js?v=20261208';
 import { initKeyboardActivation } from './keyboard-activation.js';
 import { initFloorDescent } from './floor-descent.js?v=20261203b';
-import { initBeforeAfter } from './before-after.js';
+import { initBeforeAfter } from './before-after.js?v=20261210';
 import { initPaterrMap } from './paterr-map.js?v=20261208';
 import { initPaterrZoning } from './paterr-zoning.js?v=20261203';
 import { initPaterrModels } from './paterr-models.js?v=20261203b';

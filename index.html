@@ -97,15 +97,15 @@
     <link rel="stylesheet" href="css/lightbox.css">
     <link rel="stylesheet" href="css/film.css?v=20261208">
     <link rel="stylesheet" href="css/floor-descent.css?v=20261203">
-    <link rel="stylesheet" href="css/before-after.css?v=20261203">
-    <link rel="stylesheet" href="css/paterr.css?v=20261210">
+    <link rel="stylesheet" href="css/before-after.css?v=20261210">
+    <link rel="stylesheet" href="css/paterr.css?v=20261210b">
     <link rel="stylesheet" href="css/reduced-motion.css">
 
     <!-- Deferred: the libraries run in document order, then the application module. -->
     <script defer src="vendor/gsap-3.12.5/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt"></script>
     <script defer src="vendor/gsap-3.12.5/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d"></script>
     <script defer src="vendor/lenis-1.0.42/lenis.min.js" integrity="sha384-li4UtcFCH6QeUqR4JyV58/VgTprMuz9aauj+oWtew7V4Y7ZVjnvz5px9Y3UCG0Ea"></script>
-    <script type="module" src="js/main.js?v=20261208"></script>
+    <script type="module" src="js/main.js?v=20261210"></script>
     <!-- Fetched in parallel rather than discovered one import level at a time. -->
     <link rel="modulepreload" href="js/core/state.js">
     <link rel="modulepreload" href="js/core/env.js">
@@ -722,6 +722,7 @@
                                     <span class="ba-tag ba-tag--before" data-i18n="paterr_ba_before" aria-hidden="true">AVANT</span>
                                     <span class="ba-tag ba-tag--after" data-i18n="paterr_ba_after" aria-hidden="true">APRÈS</span>
                                     <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Glisser entre la photo et le rendu" data-i18n-aria="aria_paterr_ba">
+                                    <button type="button" class="ba-full-btn" aria-label="Plein écran" data-i18n-aria="aria_fullscreen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor"/></svg></button>
                                 </div>
                             </div>
                             <div class="ba-item">
@@ -734,6 +735,7 @@
                                     <span class="ba-tag ba-tag--before" data-i18n="paterr_ba_before" aria-hidden="true">AVANT</span>
                                     <span class="ba-tag ba-tag--after" data-i18n="paterr_ba_after" aria-hidden="true">APRÈS</span>
                                     <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Glisser entre la photo et le rendu" data-i18n-aria="aria_paterr_ba">
+                                    <button type="button" class="ba-full-btn" aria-label="Plein écran" data-i18n-aria="aria_fullscreen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor"/></svg></button>
                                 </div>
                             </div>
                             <div class="ba-item">
@@ -746,8 +748,12 @@
                                     <span class="ba-tag ba-tag--before" data-i18n="paterr_ba_before" aria-hidden="true">AVANT</span>
                                     <span class="ba-tag ba-tag--after" data-i18n="paterr_ba_after" aria-hidden="true">APRÈS</span>
                                     <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Glisser entre la photo et le rendu" data-i18n-aria="aria_paterr_ba">
+                                    <button type="button" class="ba-full-btn" aria-label="Plein écran" data-i18n-aria="aria_fullscreen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor"/></svg></button>
                                 </div>
                             </div>
+                            <button type="button" class="ba-full-close" aria-label="Fermer" data-i18n-aria="aria_close">&times;</button>
+                            <button type="button" class="ba-full-arrow ba-full-arrow--prev" aria-label="Précédent" data-i18n-aria="aria_prev"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" fill="currentColor"/></svg></button>
+                            <button type="button" class="ba-full-arrow ba-full-arrow--next" aria-label="Suivant" data-i18n-aria="aria_next"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z" fill="currentColor"/></svg></button>
                         </div>
                     </div></div>
                     <div class="panel">
