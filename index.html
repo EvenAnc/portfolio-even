@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- Content Security Policy: own files, plus the three services the page talks to (fonts,
          audience measurement, form delivery). No inline script or style is allowed. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formsubmit.co https://cloudflareinsights.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action https://formsubmit.co">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://formsubmit.co https://cloudflareinsights.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action https://formsubmit.co">
     <title>Even ANICET | Architecte d'intérieur</title>
     <meta name="description" content="Portfolio d'Even ANICET, architecte d'intérieur diplômé de MJM Graphic Design Toulouse. Recherche un contrat en Suisse romande.">
 
@@ -73,9 +73,7 @@
     }
     </script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/fonts-google.css?v=20261210">
 
     <!-- Preload the site font: without it the text first shows in a fallback font, then jumps. -->
     <link rel="preload" href="fonts/SkribblughRegular-XGW02.woff2" as="font" type="font/woff2" crossorigin>
@@ -83,7 +81,7 @@
     <!-- Order matters: base, then shared pieces (layout, menu, frame), then one file per
          component, then the reduced-motion overrides last. -->
     <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/layout.css?v=20261210">
     <link rel="stylesheet" href="css/menu.css">
     <link rel="stylesheet" href="css/frame.css">
     <link rel="stylesheet" href="css/home.css?v=20261208">
@@ -474,7 +472,7 @@
                         <p data-i18n="legal_cert">Je certifie être l'auteur de l'ensemble des travaux et productions présentés sur ce portfolio. Les images et créations sont protégées par le droit d'auteur conformément au Code de la Propriété Intellectuelle français (articles L.111-1 et suivants).</p>
                     </div>
                     <div class="footer-bottom">
-                        <span data-i18n="legal_mentions">Mentions légales</span>
+                        <a class="footer-link" href="mentions-legales.html" data-i18n="legal_mentions">Mentions légales</a>
                         <span class="footer-sep" aria-hidden="true">|</span>
                         <span data-i18n="legal_rights">Tous droits réservés</span>
                         <span class="footer-sep" aria-hidden="true">|</span>
@@ -831,7 +829,7 @@
                             <p data-i18n="legal_cert">Je certifie être l'auteur de l'ensemble des travaux et productions présentés sur ce portfolio. Les images et créations sont protégées par le droit d'auteur conformément au Code de la Propriété Intellectuelle français (articles L.111-1 et suivants).</p>
                         </div>
                         <div class="footer-bottom">
-                            <span data-i18n="legal_mentions">Mentions légales</span>
+                            <a class="footer-link" href="mentions-legales.html" data-i18n="legal_mentions">Mentions légales</a>
                             <span class="footer-sep" aria-hidden="true">|</span>
                             <span data-i18n="legal_rights">Tous droits réservés</span>
                             <span class="footer-sep" aria-hidden="true">|</span>
@@ -1792,7 +1790,7 @@
                             <p data-i18n="legal_cert">Je certifie être l'auteur de l'ensemble des travaux et productions présentés sur ce portfolio. Les images et créations sont protégées par le droit d'auteur conformément au Code de la Propriété Intellectuelle français (articles L.111-1 et suivants).</p>
                         </div>
                         <div class="footer-bottom">
-                            <span data-i18n="legal_mentions">Mentions légales</span>
+                            <a class="footer-link" href="mentions-legales.html" data-i18n="legal_mentions">Mentions légales</a>
                             <span class="footer-sep" aria-hidden="true">|</span>
                             <span data-i18n="legal_rights">Tous droits réservés</span>
                             <span class="footer-sep" aria-hidden="true">|</span>
@@ -2490,7 +2488,7 @@
                             <p data-i18n="legal_cert">Je certifie être l'auteur de l'ensemble des travaux et productions présentés sur ce portfolio. Les images et créations sont protégées par le droit d'auteur conformément au Code de la Propriété Intellectuelle français (articles L.111-1 et suivants).</p>
                         </div>
                         <div class="footer-bottom">
-                            <span data-i18n="legal_mentions">Mentions légales</span>
+                            <a class="footer-link" href="mentions-legales.html" data-i18n="legal_mentions">Mentions légales</a>
                             <span class="footer-sep" aria-hidden="true">|</span>
                             <span data-i18n="legal_rights">Tous droits réservés</span>
                             <span class="footer-sep" aria-hidden="true">|</span>
@@ -2618,7 +2616,7 @@
                             <p data-i18n="legal_cert">Je certifie être l'auteur de l'ensemble des travaux et productions présentés sur ce portfolio. Les images et créations sont protégées par le droit d'auteur conformément au Code de la Propriété Intellectuelle français (articles L.111-1 et suivants).</p>
                         </div>
                         <div class="footer-bottom">
-                            <span data-i18n="legal_mentions">Mentions légales</span>
+                            <a class="footer-link" href="mentions-legales.html" data-i18n="legal_mentions">Mentions légales</a>
                             <span class="footer-sep" aria-hidden="true">|</span>
                             <span data-i18n="legal_rights">Tous droits réservés</span>
                             <span class="footer-sep" aria-hidden="true">|</span>
@@ -2702,7 +2700,7 @@
                             <p data-i18n="legal_cert">Je certifie être l'auteur de l'ensemble des travaux et productions présentés sur ce portfolio. Les images et créations sont protégées par le droit d'auteur conformément au Code de la Propriété Intellectuelle français (articles L.111-1 et suivants).</p>
                         </div>
                         <div class="footer-bottom">
-                            <span data-i18n="legal_mentions">Mentions légales</span>
+                            <a class="footer-link" href="mentions-legales.html" data-i18n="legal_mentions">Mentions légales</a>
                             <span class="footer-sep" aria-hidden="true">|</span>
                             <span data-i18n="legal_rights">Tous droits réservés</span>
                             <span class="footer-sep" aria-hidden="true">|</span>

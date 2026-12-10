@@ -440,6 +440,18 @@ body.has-back-button .header-back-btn { display: flex; }
 
 .footer-sep { opacity: 0.3; }
 
+/* Mentions légales : un lien qui garde l'aspect du pied de page, souligné en rouge au survol. */
+.footer-link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+
+.footer-link:hover,
+.footer-link:focus-visible {
+    border-bottom-color: var(--red, #ff364a);
+}
+
 @media (max-width: 768px) {
     .footer-inner {
         padding-top: 36px;
