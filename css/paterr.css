@@ -1861,3 +1861,28 @@
         transform: none;
     }
 }
+
+
+/* ---------- Texts centred (Even, 10/12/2026: "centrés pile poil au milieu") ---------- */
+
+.page--paterr .panel-lede,
+.page--paterr .pr-sub-text { text-align: center; }
+
+.page--paterr .pr-sub {
+    display: table;
+    margin: 64px auto 0;
+}
+
+.page--paterr .pr-sub-text { max-width: 46rem; }
+
+/* The models counter: bottom right, larger, so that one sees there are other pages (Even, 10/12/2026). */
+.page--paterr .pq-counter {
+    justify-self: end;
+    margin-top: 14px;
+    padding: 2px 10px;
+    font-size: 1.35rem;
+    color: var(--white);
+    background: var(--red);
+    box-shadow: 3px 3px 0 var(--black);
+    transform: rotate(-2deg);
+}
