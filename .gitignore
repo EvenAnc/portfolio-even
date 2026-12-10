@@ -10,6 +10,7 @@
 /*.html
 !/index.html
 !/404.html
+!/mentions-legales.html
 /*.css
 /*.js
 !/sw.js
@@ -43,6 +44,7 @@ photo/*
 fonts/*
 !fonts/*.woff
 !fonts/*.woff2
+!fonts/google/
 
 # Tooling
 node_modules/
