@@ -1531,8 +1531,10 @@
     }
 
     /* The project carousels send their arrows under the board on a phone (carousel.css): here they stay in their row. */
+    /* relative, not static: the arrow's enlarged hit zone (::after, inset -10px) must stay on the arrow; with static it
+       covered the whole panel and swallowed the before / after sliders (Even, 10/12/2026). */
     .pq-stage .pq-arrow-btn.carousel-arrow {
-        position: static;
+        position: relative;
         transform: none;
     }
 
