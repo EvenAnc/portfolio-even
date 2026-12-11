@@ -324,6 +324,50 @@ function breathe() {
     });
 }
 
+/** Starts the library download at once; starting it, a heavy moment, waits for the scroll to rest. */
+async function loadThree() {
+    const preload = document.createElement('link');
+    preload.rel = 'modulepreload';
+    preload.href = THREE_URL;
+    document.head.appendChild(preload);
+    await breathe();
+    return import(THREE_URL);
+}
+
+/** Keeps the drawing size, the sun arc and the arrow's travel in step with the stage. */
+function wireSize(stage, rail, handle, view, sun, redraw) {
+    const size = { width: 0, height: 0, travel: 0 };
+    const resize = () => {
+        size.width = stage.clientWidth;
+        size.height = stage.clientHeight;
+        size.travel = rail && handle ? railTravel(rail, handle) : 0;
+        view.resize(size.width, size.height);
+        sun.resize();
+        redraw.needed = true;
+    };
+    resize();
+    const resizer = new ResizeObserver(resize);
+    resizer.observe(stage);
+    // The arrow's travel also follows the small photo at the foot of the rail, which loads late.
+    [rail, handle, rail?.querySelector('.site-model-rail-photo')].forEach(el => el && resizer.observe(el));
+    return size;
+}
+
+/** Compiles the shaders, then sends the textures to the graphics card one per calm moment. */
+async function warmUp(view, model, advance) {
+    await breathe();
+    // Shaders compile in parallel where the browser can (KHR_parallel_shader_compile).
+    await view.renderer.compileAsync(view.scene, view.camera);
+    advance();
+    for (const texture of Object.values(model.textures)) {
+        if (!texture) continue;
+        await breathe();
+        view.renderer.initTexture(texture);
+        advance();
+    }
+    await breathe();
+}
+
 /**
  * Loads and prepares the model in small steps, behind a small bar: the textures go to the graphics
  * card one per frame and the shaders compile in the background, so the page keeps scrolling while
@@ -337,14 +381,7 @@ async function start(root, link) {
         if (fill) fill.style.transform = `scaleX(${Math.min(1, done / LOAD_STEPS).toFixed(3)})`;
     };
     root.classList.add('is-loading');
-    // Starting the library itself is a heavy moment: it waits for the scroll to rest too. Its
-    // download starts at once all the same.
-    const preload = document.createElement('link');
-    preload.rel = 'modulepreload';
-    preload.href = THREE_URL;
-    document.head.appendChild(preload);
-    await breathe();
-    const THREE = await import(THREE_URL);
+    const THREE = await loadThree();
     advance();
     const stage = root.querySelector('.site-model-stage');
     const canvas = root.querySelector('.site-model-canvas');
@@ -362,31 +399,8 @@ async function start(root, link) {
     });
     const handle = root.querySelector('.site-model-drop');
     const rail = root.querySelector('.site-model-rail');
-    const size = { width: 0, height: 0, travel: 0 };
-    const resize = () => {
-        size.width = stage.clientWidth;
-        size.height = stage.clientHeight;
-        size.travel = rail && handle ? railTravel(rail, handle) : 0;
-        view.resize(size.width, size.height);
-        sun.resize();
-        redraw.needed = true;
-    };
-    resize();
-    const resizer = new ResizeObserver(resize);
-    resizer.observe(stage);
-    // The arrow's travel also follows the small photo at the foot of the rail, which loads late.
-    [rail, handle, rail?.querySelector('.site-model-rail-photo')].forEach(el => el && resizer.observe(el));
-    await breathe();
-    // Shaders compile in parallel where the browser can (KHR_parallel_shader_compile).
-    await view.renderer.compileAsync(view.scene, view.camera);
-    advance();
-    for (const texture of Object.values(model.textures)) {
-        if (!texture) continue;
-        await breathe();
-        view.renderer.initTexture(texture);
-        advance();
-    }
-    await breathe();
+    const size = wireSize(stage, rail, handle, view, sun, redraw);
+    await warmUp(view, model, advance);
     const reduced = prefersReducedMotion();
     const parts = {
         stage,

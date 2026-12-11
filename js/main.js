@@ -20,7 +20,7 @@ import { resetActivePages, initPageLinks, showInitialPage, initHistory, refreshP
 import { initMenu } from './menu.js';
 import { initSafariPaperCache, initNotebookLines } from './notebook.js?v=20261211';
 import { initCarousels } from './carousel.js';
-import { initSiteModel } from './site-model/index.js?v=20261211';
+import { initSiteModel } from './site-model/index.js?v=20261211b';
 import { initSketchFrames } from './sketch-frames.js?v=20261211';
 import { initSketchIdle } from './sketch-idle.js?v=20261211b';
 import { initSketchbook } from './sketchbook.js';

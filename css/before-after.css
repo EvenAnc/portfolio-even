@@ -251,5 +251,10 @@
 
 @media (max-width: 600px) {
     .ba-grid.is-full .ba-compare { width: min(calc((100vh - 150px) * 3 / 4), calc(100vw - 24px)); }
-    .ba-grid.is-full .ba-full-arrow { top: auto; bottom: 16px; transform: none; }
+
+    .ba-grid.is-full .ba-full-arrow {
+        top: auto;
+        bottom: 16px;
+        transform: none;
+    }
 }
