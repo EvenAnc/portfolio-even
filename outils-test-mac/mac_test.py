@@ -1,0 +1,226 @@
+# -*- coding: utf-8 -*-
+"""Test Mac du portfolio (11/12/2026) : Safari et Chrome sur un vrai macOS (machine GitHub Actions).
+Deux versions servies côte à côte : « matin » (avant les optimisations) et « actuel ».
+Par navigateur, version et page : fluidité au repos et au défilement, temps d'affichage, erreurs, images non chargées,
+captures de haut en bas (hasard fixe, animations figées) comparées au pixel entre les deux versions.
+Puis la maquette 3D (chargement, glisser, rotation) et les gestes (cadre au survol, carrousel, visionneuse, film, langue).
+Usage : python mac_test.py <sortie> safari,chrome   (local : NAV=playwright pour une répétition sur Chromium)."""
+import json, math, os, sys, time, traceback
+from PIL import Image, ImageChops
+
+OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'resultats-mac'); os.makedirs(OUT, exist_ok=True)
+NAVS = (sys.argv[2] if len(sys.argv) > 2 else 'safari,chrome').split(',')
+TMP = os.path.join(OUT, '_captures'); os.makedirs(TMP, exist_ok=True)
+VERSIONS = {'matin': 'http://127.0.0.1:8001/', 'actuel': 'http://127.0.0.1:8002/'}
+PAGES = [('accueil', ''), ('projets', '#projets'), ('diplome', '#diplome'), ('projet-diplome', '#projet-diplome'),
+         ('paterr', '#projet-paterr-suisse'), ('synthese', '#synthese-etudes'), ('dessins', '#dessins'),
+         ('hobbies', '#hobbies'), ('contact', '#contact'), ('a-suivre', '#projet-a-suivre')]
+if os.environ.get('PAGES'): PAGES = [p for p in PAGES if p[0] in os.environ['PAGES'].split(',')]
+W, H = 1440, 900
+MAX_ECRANS = int(os.environ.get('MAX_ECRANS', '12'))
+JSONL = os.path.join(OUT, 'mac.jsonl')
+def ecrire(d):
+    with open(JSONL, 'a', encoding='utf-8') as f: f.write(json.dumps(d, ensure_ascii=False) + '\n')
+    print(json.dumps(d, ensure_ascii=False)[:600], flush=True)
+
+# ---------- scripts de page (fonctions, appelées avec des arguments ; une promesse est attendue) ----------
+IMAGES = """function (ms, defil) { return new Promise(function (res) {
+  var p = document.querySelector('.page.is-active'); var sc = (p && p.scrollHeight > p.clientHeight + 50) ? p : document.scrollingElement;
+  var d = [], last = performance.now(), end = last + ms;
+  function f(t) { d.push(t - last); last = t; if (defil) sc.scrollTop += 12; if (t < end) requestAnimationFrame(f); else res(d); }
+  requestAnimationFrame(f); }); }"""
+ETAT = """function () { var n = performance.getEntriesByType('navigation')[0] || {}; var fcp = performance.getEntriesByName('first-contentful-paint')[0];
+  var p = document.querySelector('.page.is-active');
+  return { load: Math.round(n.loadEventEnd || 0), fcp: fcp ? Math.round(fcp.startTime) : null, lcp: window.__p && window.__p.lcp != null ? Math.round(window.__p.lcp) : null,
+    cls: window.__p ? +window.__p.cls.toFixed(3) : null, anim: document.getAnimations ? document.getAnimations().filter(function (a) { return a.playState === 'running'; }).length : null,
+    hauteur: p ? p.scrollHeight : document.documentElement.scrollHeight, vh: innerHeight, vw: innerWidth, dpr: devicePixelRatio,
+    classes: document.documentElement.className, erreurs: (window.__errs || []).slice(0, 15) }; }"""
+DEFILER = """function (y) { var p = document.querySelector('.page.is-active'); var sc = (p && p.scrollHeight > p.clientHeight + 50) ? p : document.scrollingElement; sc.scrollTop = y; return sc.scrollTop; }"""
+TROUS = """function () { return [].slice.call(document.querySelectorAll('.page.is-active img')).filter(function (i) { var r = i.getBoundingClientRect();
+  return r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(i).visibility !== 'hidden' && getComputedStyle(i).opacity !== '0' && !(i.complete && i.naturalWidth); })
+  .map(function (i) { return (i.currentSrc || i.src).split('/').pop(); }).slice(0, 5); }"""
+FIGER = """function () { if (document.getAnimations) document.getAnimations().forEach(function (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} });
+  [].forEach.call(document.querySelectorAll('video'), function (v) { try { v.pause(); v.currentTime = 0; } catch (e) {} }); return 1; }"""
+GPU = """function () { var c = document.createElement('canvas'); var g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return 'aucun WebGL';
+  var x = g.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); }"""
+MAQ_PRETE = """function () { return new Promise(function (res) { var m = document.querySelector('[data-site-model]'); m.scrollIntoView({block: 'center'});
+  var t0 = performance.now(), last = t0, d = [];
+  function f(t) { d.push(t - last); last = t; if (!m.classList.contains('is-ready') && t - t0 < 60000) requestAnimationFrame(f);
+    else { var q = d.slice(1).filter(function (x) { return x > 0; }); var s = q.reduce(function (a, b) { return a + b; }, 0);
+      res({ pret: m.classList.contains('is-ready'), pret_s: +((t - t0) / 1000).toFixed(1), fps_pendant: +(1000 * q.length / Math.max(1, s)).toFixed(1), pire_image_ms: Math.round(Math.max.apply(null, q.concat([0]))) }); } }
+  requestAnimationFrame(f); }); }"""
+DEPART = """function () { window.__f = []; window.__run = true; var last = performance.now();
+  function f(t) { window.__f.push(t - last); last = t; if (window.__run) requestAnimationFrame(f); } requestAnimationFrame(f); return 1; }"""
+ARRET = """function () { window.__run = false; return window.__f; }"""
+
+def stats(d):
+    d = [x for x in (d or [])[1:] if x > 0] or [0]
+    s = sorted(d); p95 = s[max(0, int(len(s) * 0.95) - 1)]
+    return {'fps': round(1000 * len(d) / max(sum(d), 1), 1), 'p95_ms': round(p95, 1), 'pire_ms': round(max(d), 1), 'lentes': sum(1 for x in d if x > 50)}
+
+# ---------- pilotes : Selenium (Mac) ou Playwright (répétition locale) ----------
+class Selenium:
+    def __init__(self, nom):
+        from selenium import webdriver
+        if nom == 'safari': self.d = webdriver.Safari()
+        else:
+            o = webdriver.ChromeOptions(); o.add_argument('--mute-audio'); o.add_argument('--no-first-run'); o.add_argument('--autoplay-policy=no-user-gesture-required')
+            self.d = webdriver.Chrome(options=o)
+        self.d.set_script_timeout(120); self.d.set_page_load_timeout(120)
+        self.d.set_window_size(W, H + 120)
+        iw, ih = self.js('function () { return [innerWidth, innerHeight]; }'); self.d.set_window_size(W + (W - iw), H + 120 + (H - ih))
+    def version(self):
+        c = self.d.capabilities; return f"{c.get('browserName')} {c.get('browserVersion')} / {c.get('platformName')}"
+    def aller(self, url): self.d.get(url)
+    def js(self, fn, *a): return self.d.execute_script('return (' + fn + ').apply(null, arguments);', *a)
+    def capture(self, p): self.d.save_screenshot(p)
+    def capture_el(self, css, p): self.d.find_element('css selector', css).screenshot(p)
+    def _el(self, css): return self.d.find_element('css selector', css)
+    def survol(self, css):
+        from selenium.webdriver.common.action_chains import ActionChains
+        ActionChains(self.d).move_to_element(self._el(css)).perform()
+    def clic(self, css):
+        from selenium.webdriver.common.action_chains import ActionChains
+        try: ActionChains(self.d).move_to_element(self._el(css)).click().perform()
+        except Exception: self.d.execute_script('arguments[0].click()', self._el(css))
+    def glisser(self, css, pas):
+        from selenium.webdriver.common.action_chains import ActionChains
+        a = ActionChains(self.d).move_to_element(self._el(css)).click_and_hold()
+        for dx in pas: a = a.move_by_offset(dx, 0).pause(0.05)
+        a.release().perform()
+    def touche(self, k):
+        from selenium.webdriver.common.keys import Keys
+        from selenium.webdriver.common.action_chains import ActionChains
+        ActionChains(self.d).send_keys(getattr(Keys, k.upper())).perform()
+    def fin(self): self.d.quit()
+
+class Playwright:
+    def __init__(self, nom):
+        from playwright.sync_api import sync_playwright
+        self.p = sync_playwright().start(); self.b = getattr(self.p, os.environ.get('PW_MOTEUR', 'chromium')).launch()
+        self.pg = self.b.new_context(viewport={'width': W, 'height': H}).new_page()
+    def version(self): return 'playwright ' + self.b.version
+    def aller(self, url): self.pg.goto(url, wait_until='load')
+    def js(self, fn, *a): return self.pg.evaluate('a => (' + fn + ').apply(null, a)', list(a))
+    def capture(self, p): self.pg.screenshot(path=p)
+    def capture_el(self, css, p): self.pg.locator(css).first.screenshot(path=p)
+    def _c(self, css): b = self.pg.locator(css).first.bounding_box(); return b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+    def survol(self, css): self.pg.mouse.move(*self._c(css), steps=4)
+    def clic(self, css):
+        try: self.pg.locator(css).first.click(timeout=5000)
+        except Exception: self.pg.locator(css).first.evaluate('e => e.click()')
+    def glisser(self, css, pas):
+        x, y = self._c(css); self.pg.mouse.move(x, y); self.pg.mouse.down()
+        for dx in pas: x += dx; self.pg.mouse.move(x, y, steps=2); self.pg.wait_for_timeout(50)
+        self.pg.mouse.up()
+    def touche(self, k): self.pg.keyboard.press(k.capitalize() if k != 'escape' else 'Escape')
+    def fin(self): self.b.close(); self.p.stop()
+
+def pilote(nom): return Playwright(nom) if os.environ.get('NAV') == 'playwright' else Selenium(nom)
+n_url = [0]
+def ouvrir(nav, v, route):
+    n_url[0] += 1; nav.aller(f'{VERSIONS[v]}?n={n_url[0]}{route}'); time.sleep(2.5)
+
+# ---------- essais ----------
+def page(nav, navnom, v, nom, route):
+    ouvrir(nav, v, route)
+    e0 = nav.js(ETAT)   # temps d'affichage lus avant tout défilement (un défilement par script ne fige pas le LCP)
+    r = {'repos': stats(nav.js(IMAGES, 3000, False)), 'defil': stats(nav.js(IMAGES, 4000, True))}
+    nav.js(DEFILER, 0); time.sleep(1)
+    e = nav.js(ETAT); r.update(e); r.update(load=e0['load'], fcp=e0['fcp'], lcp=e0['lcp'])
+    n = max(1, min(MAX_ECRANS, math.ceil(e['hauteur'] / e['vh']))); trous = {}
+    for i in range(n):
+        nav.js(DEFILER, i * e['vh']); time.sleep(1.3)
+        t = nav.js(TROUS)
+        if t: trous[i] = t
+        nav.js(FIGER); time.sleep(0.15)
+        nav.capture(os.path.join(TMP, f'{navnom}_{nom}_{i:02d}_{v}.png'))
+    r['ecrans'] = n; r['trous'] = trous; r['erreurs'] = nav.js(ETAT)['erreurs']
+    return r
+
+def ecart(a, c):
+    A_, C_ = Image.open(a).convert('RGB'), Image.open(c).convert('RGB')
+    if A_.size != C_.size: return 100.0
+    h = ImageChops.difference(A_, C_).convert('L').histogram(); return round(100 * sum(h[25:]) / sum(h), 2)
+
+def maquette(nav, navnom, v):
+    ouvrir(nav, v, '#projet-diplome')
+    r = nav.js(MAQ_PRETE); time.sleep(1)
+    nav.js(DEPART); nav.glisser('.site-model-stage', [30, 30, 30, 30, -30, -30, -30, -30] * 4); r['glisser'] = stats(nav.js(ARRET))
+    nav.js(DEPART); time.sleep(4); r['rotation'] = stats(nav.js(ARRET))
+    try: nav.capture_el('.site-model-stage', os.path.join(OUT, f'maquette_{navnom}_{v}.png'))
+    except Exception as e: r['capture'] = str(e)[:100]
+    try:
+        nav.clic('.site-model-drop'); time.sleep(3.5)
+        r['descente_posee'] = nav.js("function () { var x = document.querySelector('.site-model-rail'); return !!x && x.classList.contains('is-landed'); }")
+        nav.capture_el('.site-model-stage', os.path.join(OUT, f'maquette_vue_site_{navnom}_{v}.png'))
+    except Exception as e: r['descente'] = 'échec ' + str(e)[:120]
+    r['erreurs'] = nav.js(ETAT)['erreurs']; return r
+
+def gestes(nav, navnom, v):
+    r = {}
+    def essai(nom, f):
+        try: r[nom] = f()
+        except Exception as e: r[nom] = 'échec ' + str(e).split('\n')[0][:150]
+    def cadre():
+        ouvrir(nav, v, '#projets')
+        nav.survol('.page.is-active .sketch-rect-svg'); time.sleep(1.5)
+        x = nav.js("function () { var s = document.querySelector('.page.is-active .sketch-rect-svg'); var p = s.querySelector('.sketch-rect-path') || s.querySelector('path'); return {svg: getComputedStyle(s).opacity, trait: p ? getComputedStyle(p).strokeDashoffset : null}; }")
+        nav.capture(os.path.join(OUT, f'geste_cadre_{navnom}_{v}.png')); return x
+    def carrousel():
+        ouvrir(nav, v, '#synthese-etudes')
+        a = nav.js("function () { var c = document.querySelector('.page.is-active .carousel'); c.scrollIntoView({block: 'center'}); return [].slice.call(c.querySelectorAll('.carousel-slide')).findIndex(function (s) { return s.classList.contains('is-active'); }); }")
+        time.sleep(0.8); nav.clic('.page.is-active .carousel .carousel-arrow:last-of-type'); time.sleep(1.2)
+        b = nav.js("function () { return [].slice.call(document.querySelector('.page.is-active .carousel').querySelectorAll('.carousel-slide')).findIndex(function (s) { return s.classList.contains('is-active'); }); }")
+        return [a, b]
+    def visionneuse():
+        ouvrir(nav, v, '#projet-diplome')
+        nav.js("function () { document.querySelector('.page.is-active .js-pdf-source').scrollIntoView({block: 'center'}); return 1; }"); time.sleep(1.5)
+        nav.clic('.page.is-active .js-pdf-source'); time.sleep(2.5)
+        x = nav.js("function () { var l = document.getElementById('lightbox'); var s = getComputedStyle(l); var i = l.querySelector('img'); return {visible: s.visibility, opacite: s.opacity, image: !!(i && i.complete && i.naturalWidth) || !!l.querySelector('canvas')}; }")
+        nav.capture(os.path.join(OUT, f'geste_visionneuse_{navnom}_{v}.png')); nav.touche('escape'); time.sleep(1); return x
+    def film():
+        ouvrir(nav, v, '')
+        nav.clic('.page.is-active .film-preview'); time.sleep(1.5)
+        if nav.js("function () { var s = document.querySelector('.film-player-start'); return !!s && s.offsetParent !== null; }"): nav.clic('.film-player-start')
+        time.sleep(3)
+        x = nav.js("function () { var p = document.querySelector('.film-player'); var v = p.querySelector('video'); return {ouvert: p.classList.contains('is-open'), en_lecture: v ? (!v.paused && v.currentTime > 0) : null, temps: v ? +v.currentTime.toFixed(1) : null}; }")
+        nav.capture(os.path.join(OUT, f'geste_film_{navnom}_{v}.png')); nav.touche('escape'); time.sleep(1); return x
+    def langue():
+        ouvrir(nav, v, ''); nav.clic('.lang-btn:last-of-type'); time.sleep(1)
+        return nav.js("function () { return document.documentElement.lang + ' | ' + ((document.querySelector('.page.is-active h2, .page.is-active h1') || {}).textContent || '').trim().slice(0, 40); }")
+    for nom, f in (('cadre_survol', cadre), ('carrousel', carrousel), ('visionneuse', visionneuse), ('film', film), ('langue', langue)): essai(nom, f)
+    try: r['erreurs'] = nav.js(ETAT)['erreurs']
+    except Exception: pass
+    return r
+
+if __name__ == '__main__':
+    for navnom in NAVS:
+        try: nav = pilote(navnom)
+        except Exception as e: ecrire({'nom': f'{navnom}-demarrage', 'echec': traceback.format_exc()[-800:]}); continue
+        try:
+            ouvrir(nav, 'actuel', '')
+            ecrire({'nom': f'{navnom}-machine', 'navigateur': nav.version(), 'webgl': nav.js(GPU), 'etat': nav.js(ETAT)})
+            for nom, route in PAGES:
+                res = {}
+                for v in VERSIONS:
+                    try: res[v] = page(nav, navnom, v, nom, route)
+                    except Exception as e: res[v] = {'echec': str(e).split('\n')[0][:300]}
+                n = min(res['matin'].get('ecrans', 0), res['actuel'].get('ecrans', 0)); ec = []
+                for i in range(n):
+                    a, c = (os.path.join(TMP, f'{navnom}_{nom}_{i:02d}_{x}.png') for x in ('matin', 'actuel'))
+                    pct = ecart(a, c); ec.append(pct)
+                    if pct > 0.5 or i == 0:
+                        A_ = Image.open(a); Wd = Image.new('RGB', (A_.width * 2 + 10, A_.height), 'red'); Wd.paste(A_, (0, 0)); Wd.paste(Image.open(c), (A_.width + 10, 0))
+                        Wd = Wd.resize((Wd.width // 2, Wd.height // 2)); Wd.save(os.path.join(OUT, f'{"ECART_" if pct > 0.5 else "debut_"}{navnom}_{nom}_{i:02d}.jpg'), quality=80)
+                ecrire({'nom': f'{navnom}-{nom}', 'ecart_pct': ec, **{v: res[v] for v in VERSIONS}})
+            for v in VERSIONS:
+                try: ecrire({'nom': f'{navnom}-maquette-{v}', **maquette(nav, navnom, v)})
+                except Exception as e: ecrire({'nom': f'{navnom}-maquette-{v}', 'echec': str(e).split(chr(10))[0][:300]})
+            for v in VERSIONS:
+                try: ecrire({'nom': f'{navnom}-gestes-{v}', **gestes(nav, navnom, v)})
+                except Exception as e: ecrire({'nom': f'{navnom}-gestes-{v}', 'echec': str(e).split(chr(10))[0][:300]})
+        except Exception: ecrire({'nom': f'{navnom}-echec', 'trace': traceback.format_exc()[-800:]})
+        finally:
+            try: nav.fin()
+            except Exception: pass
