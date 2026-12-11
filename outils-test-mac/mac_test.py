@@ -70,7 +70,8 @@ class Selenium:
         from selenium import webdriver
         if nom == 'safari': self.d = webdriver.Safari()
         else:
-            o = webdriver.ChromeOptions(); o.add_argument('--mute-audio'); o.add_argument('--no-first-run'); o.add_argument('--autoplay-policy=no-user-gesture-required')
+            o = webdriver.ChromeOptions(); o.add_argument('--mute-audio')
+            if nom == 'chrome2x': o.add_argument('--force-device-scale-factor=2')   # écran Retina, comme un MacBook; o.add_argument('--no-first-run'); o.add_argument('--autoplay-policy=no-user-gesture-required')
             self.d = webdriver.Chrome(options=o)
         self.d.set_script_timeout(120); self.d.set_page_load_timeout(120)
         self.d.set_window_size(W, H + 120)
@@ -103,7 +104,7 @@ class Selenium:
 class Playwright:
     def __init__(self, nom):
         from playwright.sync_api import sync_playwright
-        self.p = sync_playwright().start(); self.b = getattr(self.p, os.environ.get('PW_MOTEUR', 'chromium')).launch()
+        self.p = sync_playwright().start(); self.b = getattr(self.p, os.environ.get('PW_MOTEUR', 'chromium')).launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if os.environ.get('PW_GPU') else [])
         self.pg = self.b.new_context(viewport={'width': W, 'height': H}).new_page()
     def version(self): return 'playwright ' + self.b.version
     def aller(self, url): self.pg.goto(url, wait_until='load')
@@ -225,7 +226,9 @@ def gestes(nav, navnom, v):
     return r
 
 if __name__ == '__main__':
-    for navnom in NAVS:
+    for spec in NAVS:
+        navnom, _, seul = spec.partition(':')
+        if seul: os.environ['SEULEMENT'] = seul.replace('+', ',')
         try: nav = pilote(navnom)
         except Exception as e: ecrire({'nom': f'{navnom}-demarrage', 'echec': traceback.format_exc()[-800:]}); continue
         try:

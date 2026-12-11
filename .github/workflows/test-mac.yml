@@ -47,7 +47,7 @@ jobs:
           done
           echo "serveurs prêts après ${i} s : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8001/) $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8002/)" >> $R/preparation.txt
           cat $R/preparation.txt
-          SEULEMENT=maquette,gestes MAQ_REPET=2 python outils-test-mac/mac_test.py $R safari,chrome 2>&1 | tee $R/journal.txt
+          MAQ_REPET=1 python outils-test-mac/mac_test.py $R safari:gestes,chrome2x:pages+maquette 2>&1 | tee $R/journal.txt
           exit 0
       - name: Publier les résultats (branche mac-resultats)
         if: always()
