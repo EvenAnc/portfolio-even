@@ -274,26 +274,18 @@ body.has-back-button .header-back-btn { display: flex; }
 .page::-webkit-scrollbar { width: 4px; }
 .page::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 10%); }
 
-/* An inactive page never takes pointer events, whatever weight its children use to turn them
-   back on. */
-/* stylelint-disable-next-line declaration-no-important -- must hold against any descendant rule */
-.page:not(.is-active) * { pointer-events: none !important; }
-
-/* Inactive pages are really hidden, not just transparent. visibility:hidden removes them from the
-   tab order; content-visibility:hidden skips their rendering so lazy images do not load before the
-   page opens. Browsers without content-visibility fall back to visibility alone. contain-intrinsic-
-   size keeps the scrollbar from jumping when a page opens. */
+/* Inactive pages are out of the rendering altogether: display:none stops their animations and
+   their repaint, which content-visibility:hidden did not do in every browser (audit 11/12/2026:
+   ~310 animations kept running on every page, WebKit repainting them). Their lazy images wait
+   until the page opens, then load as the visitor nears them. Only one page carries is-active at a
+   time: the router swaps the class at the end of the fade-out. */
 .page:not(.is-active) {
-    visibility: hidden;
-    content-visibility: hidden;
-    contain-intrinsic-size: auto 100vh;
+    display: none;
 }
 
 .page.is-active {
     opacity: 1;
     pointer-events: auto;
-    visibility: visible;
-    content-visibility: visible;
 }
 
 .page-inner {

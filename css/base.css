@@ -17,7 +17,7 @@
     --viewer-bg: #121212;
     --black: #000;
     --white: #fff;
-    --muted: rgb(255 255 255 / 45%);
+    --muted: rgb(255 255 255 / 46%); /* 46 %: contrast 4.5:1 on the page background (Lighthouse, 11/12/2026), unchanged to the eye */
     --red: #ff364a;
     --red-rgb: 255 54 74;
     --red-light: #ff4a5c;

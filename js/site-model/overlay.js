@@ -46,13 +46,19 @@ export function createCompass(container, lang) {
     container.appendChild(svg);
     drawStrip(svg, lang);
     let lastOffset = null;
+    // Width kept by an observer: read at every frame it forced a layout of the page.
+    let width = container.clientWidth;
+    new ResizeObserver(() => {
+        width = container.clientWidth;
+        lastOffset = null;
+    }).observe(container);
     return {
         setLanguage(next) {
             drawStrip(svg, next);
             lastOffset = null;
         },
         update(heading) {
-            const offset = container.clientWidth / 2 - (heading + 360) * PX_PER_DEG;
+            const offset = width / 2 - (heading + 360) * PX_PER_DEG;
             if (lastOffset !== null && Math.abs(offset - lastOffset) < 0.05) return;
             svg.style.transform = `translate3d(${offset.toFixed(2)}px, 0, 0)`;
             lastOffset = offset;

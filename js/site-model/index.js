@@ -23,7 +23,7 @@ import { createSun } from './sun.js';
 import { createPolaroid } from './polaroid.js';
 import { openGallery } from '../lightbox/lightbox.js';
 
-const THREE_URL = new URL('../../vendor/three-0.186.1/three.module.js', import.meta.url).href;
+const THREE_URL = new URL('../../vendor/three-0.186.1/three.site.min.js', import.meta.url).href;
 const LOAD_MARGIN = '700px 0px';
 // Closer than this, the wooden top gives way to the site view. No extra darkening of the wood on
 // the way down: the real shadow of the site view is enough, and the darkened wood showed as a
@@ -140,19 +140,27 @@ function railTravel(rail, handle) {
     return rail.clientHeight - handle.offsetHeight - reserve;
 }
 
-/** Compass, pin, arrow position and the values read by screen readers. */
+/**
+ * Compass, pin, arrow position and the values read by screen readers. Sizes come from the resize
+ * observers, never read here: a size read after the writes of the previous frame forced a layout
+ * of the whole page at every frame, and the page stuttered while scrolling past the model (audit
+ * 11/12/2026).
+ */
 function drawOverlay(view, model, parts, frame, now) {
-    const { compass, pin, stage, handle, rail, descent, turn } = parts;
+    const { compass, pin, size, handle, rail, descent, turn } = parts;
     const heading = headingOf(turn.angle, model.desc.north);
     compass.update(heading);
     parts.pinPoint.set(...model.desc.pin);
     view.pivot.localToWorld(parts.pinPoint).project(view.camera);
     const showPin = frame.settled && (descent.value === 0 || frame.touching);
-    pin.update((parts.pinPoint.x + 1) / 2 * stage.clientWidth, (1 - parts.pinPoint.y) / 2 * stage.clientHeight, showPin);
+    pin.update((parts.pinPoint.x + 1) / 2 * size.width, (1 - parts.pinPoint.y) / 2 * size.height, showPin);
     rail.classList.toggle('is-down', descent.value > 0.02);
     rail.classList.toggle('is-landed', frame.touching);
-    const travel = railTravel(rail, handle);
-    handle.style.transform = `translate3d(0, ${(descent.value * travel).toFixed(1)}px, 0)`;
+    const shift = `translate3d(0, ${(descent.value * size.travel).toFixed(1)}px, 0)`;
+    if (shift !== parts.handleShift) {
+        parts.handleShift = shift;
+        handle.style.transform = shift;
+    }
     if (now - parts.ariaTime > ARIA_EVERY_MS) {
         parts.ariaTime = now;
         stage.setAttribute('aria-valuenow', String(Math.round(heading)));
@@ -247,12 +255,21 @@ async function start(root, link) {
     const view = buildScene(THREE, canvas, model);
     advance();
     const sun = createSun(stage, root.querySelector('.site-model-sun'), root.querySelector('.site-model-sun-arc path'), view.setSun);
+    const handle = root.querySelector('.site-model-drop');
+    const rail = root.querySelector('.site-model-rail');
+    const size = { width: 0, height: 0, travel: 0 };
     const resize = () => {
-        view.resize(stage.clientWidth, stage.clientHeight);
+        size.width = stage.clientWidth;
+        size.height = stage.clientHeight;
+        size.travel = rail && handle ? railTravel(rail, handle) : 0;
+        view.resize(size.width, size.height);
         sun.resize();
     };
     resize();
-    new ResizeObserver(resize).observe(stage);
+    const resizer = new ResizeObserver(resize);
+    resizer.observe(stage);
+    // The arrow's travel also follows the small photo at the foot of the rail, which loads late.
+    [rail, handle, rail?.querySelector('.site-model-rail-photo')].forEach(el => el && resizer.observe(el));
     await breathe();
     // Shaders compile in parallel where the browser can (KHR_parallel_shader_compile).
     await view.renderer.compileAsync(view.scene, view.camera);
@@ -267,8 +284,10 @@ async function start(root, link) {
     const reduced = prefersReducedMotion();
     const parts = {
         stage,
-        handle: root.querySelector('.site-model-drop'),
-        rail: root.querySelector('.site-model-rail'),
+        size,
+        handle,
+        rail,
+        handleShift: '',
         turn: createTurn(reduced),
         descent: createDescent(reduced),
         compass: createCompass(root.querySelector('.site-model-compass'), state.lang),

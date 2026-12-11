@@ -8,10 +8,15 @@
  * stacked, shown in turn by a CSS animation of their opacity (frame.css).
  * They used to come from three SVG displacement filters swapped on every
  * frame, which slowed small machines down while a frame was drawn; the
- * same bending is now computed once here, from the same noise.
+ * same bending is computed from the same noise. Computed at start it took
+ * 4 s of a slowed phone processor (audit 11/12/2026): the takes of the six
+ * lines of the site come ready in sketch-frames-takes.js, written by
+ * AUDIT FUZZING SITE/outils/cadres_precalcul/precalcul.py from computeTakes
+ * below. A line missing from that file is still bent here, at start.
  */
 
 import { fractalNoise } from './sketch-noise.js?v=20261211';
+import { BOILED_TAKES } from './sketch-frames-takes.js?v=20261211';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -25,7 +30,7 @@ const SAMPLE_STEP = 1;
 // Drawn in the 400 x 300 box of the frames, which stretches to each frame
 // (preserveAspectRatio none). Every take stays shorter than the 1800-unit
 // dash that draws it on hover (frame.css), and inside the box.
-const FRAME_PATHS = [
+export const FRAME_PATHS = [
     // The original: straight sides, bevelled corners.
     'M12 8 L388 5 L395 12 L392 288 L385 295 L14 292 L6 286 L9 14 Z',
     // Softened corners; the stroke runs a little past its start.
@@ -57,20 +62,28 @@ function bendPath(probe, noise, scale) {
     return `M${points.join(' L')}${closed ? ' Z' : ''}`;
 }
 
-/** Stores the three bent versions of a line once, in the shared defs, and returns their ids. */
-function boiledTakes(d, defs, cache) {
-    if (cache.has(d)) return cache.get(d);
+/** The three bent versions of a line, computed (used by the precomputing script and as a fallback). */
+export function computeTakes(d, defs) {
     const probe = document.createElementNS(SVG_NS, 'path');
     probe.setAttribute('d', d);
     defs.appendChild(probe);
-    const ids = BOIL_FILTERS.map(([seed, scale], k) => {
+    const takes = BOIL_FILTERS.map(([seed, scale]) =>
+        bendPath(probe, fractalNoise(seed, BOIL_FREQUENCY, BOIL_OCTAVES), scale));
+    probe.remove();
+    return takes;
+}
+
+/** Stores the three bent versions of a line once, in the shared defs, and returns their ids. */
+function boiledTakes(d, defs, cache) {
+    if (cache.has(d)) return cache.get(d);
+    const takes = BOILED_TAKES[d] || computeTakes(d, defs);
+    const ids = takes.map((bent, k) => {
         const take = document.createElementNS(SVG_NS, 'path');
         take.id = `sketch-take-${cache.size}-${k + 1}`;
-        take.setAttribute('d', bendPath(probe, fractalNoise(seed, BOIL_FREQUENCY, BOIL_OCTAVES), scale));
+        take.setAttribute('d', bent);
         defs.appendChild(take);
         return take.id;
     });
-    probe.remove();
     cache.set(d, ids);
     return ids;
 }
