@@ -153,10 +153,13 @@ def maquette(nav, navnom, v):
     ouvrir(nav, v, '#projet-diplome')
     r = nav.js(MAQ_PRETE); time.sleep(1)
     nav.js(DEPART); nav.glisser('.site-model-stage', [30, 30, 30, 30, -30, -30, -30, -30] * 4); r['glisser'] = stats(nav.js(ARRET))
-    d0 = nav.js("function () { return [window.__dessins, performance.now()]; }")
-    nav.glisser('.site-model-stage', [12] * 40 + [-12] * 40)
-    d1 = nav.js("function () { return [window.__dessins, performance.now()]; }")
-    r['images_3d_par_s_en_glissant'] = round(1000 * (d1[0] - d0[0]) / max(1, d1[1] - d0[1]), 1)
+    try:
+        d0 = nav.js("function () { var s = document.querySelector('.site-model-stage'); window.__pm = 0; if (!window.__pmOk) { s.addEventListener('pointermove', function () { window.__pm++; }); window.__pmOk = 1; } return [window.__dessins, performance.now(), s.getAttribute('aria-valuenow')]; }")
+        nav.glisser('.site-model-stage', [12] * 40 + [-12] * 20)
+        d1 = nav.js("function () { return [window.__dessins, performance.now(), document.querySelector('.site-model-stage').getAttribute('aria-valuenow'), window.__pm, document.querySelector('[data-site-model]').className]; }")
+        r['images_3d_par_s_en_glissant'] = round(1000 * (d1[0] - d0[0]) / max(1, d1[1] - d0[1]), 1)
+        r['cap_avant_apres'] = [d0[2], d1[2]]; r['mouvements_recus'] = d1[3]; r['classes_maquette'] = d1[4]
+    except Exception as e: r['glisser_fin'] = 'échec ' + str(e).split(chr(10))[0][:150]
     nav.js(DEPART); time.sleep(4); r['rotation'] = stats(nav.js(ARRET))
     try: nav.capture_el('.site-model-stage', os.path.join(OUT, f'maquette_{navnom}_{v}.png'))
     except Exception as e: r['capture'] = str(e)[:100]

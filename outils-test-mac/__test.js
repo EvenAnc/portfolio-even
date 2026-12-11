@@ -13,7 +13,7 @@
   window.__errs = [];
   addEventListener('error', function (e) { __errs.push('erreur: ' + (e.message || (e.target && (e.target.currentSrc || e.target.src || e.target.href)) || '?')); }, true);
   addEventListener('unhandledrejection', function (e) { __errs.push('promesse: ' + String(e.reason && e.reason.message || e.reason).slice(0, 150)); });
-  var ce = console.error; console.error = function () { __errs.push('console: ' + [].slice.call(arguments).join(' ').slice(0, 150)); return ce.apply(console, arguments); };
+  var ce = console.error; console.error = function () { __errs.push('console: ' + [].slice.call(arguments).map(function (x) { return x && x.stack ? x + ' | pile: ' + String(x.stack).slice(0, 600) : String(x); }).join(' ').slice(0, 900)); return ce.apply(console, arguments); };
   window.__p = { lcp: null, cls: 0 };
   try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { __p.lcp = e.startTime; }); }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
   try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (!e.hadRecentInput) __p.cls += e.value; }); }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
