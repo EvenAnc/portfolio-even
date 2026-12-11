@@ -353,6 +353,13 @@
     transform: none;
 }
 
+/* Firefox redrew the rotated polaroids of this block at every frame of its fade-in
+   (home page 49 instead of 55 images/s while scrolling): a layer of its own lets it
+   move the block as a whole. */
+@supports (-moz-appearance: none) {
+    .projects-preview { will-change: transform, opacity; }
+}
+
 .projects-preview-window {
     position: relative;
     height: clamp(340px, 46vw, 620px);

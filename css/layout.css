@@ -40,6 +40,12 @@
     /* stylelint-enable color-function-notation, color-function-alias-notation, alpha-value-notation */
 }
 
+/* In Firefox this blur changes no pixel (measured with and without the veils, 12/12/2026)
+   but is recomputed at every scrolled frame: projects page 29 instead of 79 images/s. */
+@supports (-moz-appearance: none) {
+    .site-header::before { backdrop-filter: none; }
+}
+
 /* Drawn by the processor alone (js/low-power.js): no blur, a darker veil keeps the logo readable. */
 .is-software-render .site-header::before {
     background: rgb(0 0 0 / 55%);
