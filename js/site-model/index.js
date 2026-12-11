@@ -155,7 +155,7 @@ function railTravel(rail, handle) {
  * 11/12/2026).
  */
 function drawOverlay(view, model, parts, frame, now) {
-    const { compass, pin, size, handle, rail, descent, turn } = parts;
+    const { compass, pin, size, stage, handle, rail, descent, turn } = parts;
     const heading = headingOf(turn.angle, model.desc.north);
     compass.update(heading);
     parts.pinPoint.set(...model.desc.pin);
