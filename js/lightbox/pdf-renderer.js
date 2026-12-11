@@ -80,7 +80,14 @@ export async function renderPdfPage(url, canvas, { signal } = {}) {
     const pdfLib = await loadPdfJs();
     if (isAborted()) return false;
 
-    const loadingTask = pdfLib.getDocument(encodeURI(url));
+    // Safari 27 (real Mac, 11/12/2026): images the PDF.js worker decodes into
+    // bitmaps make drawImage throw « TypeError: Type error », so the sheet
+    // never showed. On WebKit the worker sends plain pixels instead.
+    // -webkit-hyphens is only recognised by WebKit.
+    const loadingTask = pdfLib.getDocument({
+        url: encodeURI(url),
+        isOffscreenCanvasSupported: !CSS.supports('-webkit-hyphens', 'none'),
+    });
     let renderTask = null;
 
     // Destroying the loading task also destroys the document it produced.
