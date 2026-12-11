@@ -40,6 +40,13 @@
     /* stylelint-enable color-function-notation, color-function-alias-notation, alpha-value-notation */
 }
 
+/* Drawn by the processor alone (js/low-power.js): no blur, a darker veil keeps the logo readable. */
+.is-software-render .site-header::before {
+    background: rgb(0 0 0 / 55%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
 .header-inner {
     display: flex;
     align-items: center;
@@ -232,6 +239,13 @@ body.has-back-button .header-back-btn { display: flex; }
     }
 }
 
+@media (max-width: 420px) {
+    /* Small phones: at full size the centred logo ran into the language switcher (12 px over it at
+       360 px wide; blind review, 27/10/2026). A little smaller, a little to the left. */
+    .header-logo { left: calc(50% - 20px); }
+    .header-logo-text { font-size: 1.8rem; }
+}
+
 @media (max-width: 303px) {
     /* Narrowest phones (Galaxy Fold closed): shrink the logo onto one line and nudge it left to
        clear the language switcher. */
@@ -267,26 +281,18 @@ body.has-back-button .header-back-btn { display: flex; }
 .page::-webkit-scrollbar { width: 4px; }
 .page::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 10%); }
 
-/* An inactive page never takes pointer events, whatever weight its children use to turn them
-   back on. */
-/* stylelint-disable-next-line declaration-no-important -- must hold against any descendant rule */
-.page:not(.is-active) * { pointer-events: none !important; }
-
-/* Inactive pages are really hidden, not just transparent. visibility:hidden removes them from the
-   tab order; content-visibility:hidden skips their rendering so lazy images do not load before the
-   page opens. Browsers without content-visibility fall back to visibility alone. contain-intrinsic-
-   size keeps the scrollbar from jumping when a page opens. */
+/* Inactive pages are out of the rendering altogether: display:none stops their animations and
+   their repaint, which content-visibility:hidden did not do in every browser (audit 11/12/2026:
+   ~310 animations kept running on every page, WebKit repainting them). Their lazy images wait
+   until the page opens, then load as the visitor nears them. Only one page carries is-active at a
+   time: the router swaps the class at the end of the fade-out. */
 .page:not(.is-active) {
-    visibility: hidden;
-    content-visibility: hidden;
-    contain-intrinsic-size: auto 100vh;
+    display: none;
 }
 
 .page.is-active {
     opacity: 1;
     pointer-events: auto;
-    visibility: visible;
-    content-visibility: visible;
 }
 
 .page-inner {
@@ -433,6 +439,18 @@ body.has-back-button .header-back-btn { display: flex; }
 
 .footer-sep { opacity: 0.3; }
 
+/* Mentions légales : un lien qui garde l'aspect du pied de page, souligné en rouge au survol. */
+.footer-link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+
+.footer-link:hover,
+.footer-link:focus-visible {
+    border-bottom-color: var(--red, #ff364a);
+}
+
 @media (max-width: 768px) {
     .footer-inner {
         padding-top: 36px;
@@ -463,12 +481,18 @@ body.has-back-button .header-back-btn { display: flex; }
 
 /* Next-page link */
 
+/* Always at the right edge of the screen, whatever the width of the page around it: the margin
+   reaches out of the content column to stop --next-edge short of the screen edge (Even,
+   21/10/2026). 100% is the width of that column; --scrollbar-width is set by script. */
 .page-next {
+    --next-edge: 60px;
+
     display: flex;
     align-items: center;
     gap: 16px;
     margin-top: 80px;
     margin-bottom: 40px;
+    margin-right: calc(var(--next-edge) - (100vw - var(--scrollbar-width, 0px) - 100%) / 2);
     float: right;
     clear: both;
     padding: 10px 0;
@@ -495,12 +519,8 @@ body.has-back-button .header-back-btn { display: flex; }
 }
 
 .page-next-arrow path { stroke: var(--red); }
-.project-detail-page .page-next { margin-right: 60px; }
 
 @media (max-width: 768px) {
-    /* Content outside the panels keeps its breathing room. */
-    .project-detail-page .page-next {
-        padding-left: 20px;
-        padding-right: 20px;
-    }
+    /* Phones: the same edge as the page margins. */
+    .page-next { --next-edge: 20px; }
 }

@@ -12,6 +12,7 @@ import { resolveInitialLanguage, applyLanguage, initLanguageSwitcher } from './i
 import { initLightbox } from './lightbox/lightbox.js';
 import { initLightboxTriggers } from './lightbox/triggers.js';
 import { initFavicon } from './favicon.js';
+import { initLowPower } from './low-power.js';
 import { startBackgroundPreload } from './preload.js';
 import { watchScrollbarWidth } from './page-scroll.js';
 import { playHeroIntro } from './hero.js';
@@ -24,7 +25,15 @@ import { initSketchFrames } from './sketch-frames.js?v=20261211';
 import { initSketchIdle } from './sketch-idle.js?v=20261211b';
 import { initSketchbook } from './sketchbook.js';
 import { initTouchReveal } from './touch-reveal.js';
+import { initProjectsPreview } from './projects-preview.js';
+import { initFilmPlayer } from './film-player.js?v=20261208';
+import { initFilmPreviews } from './film-preview.js?v=20261208';
 import { initKeyboardActivation } from './keyboard-activation.js';
+import { initFloorDescent } from './floor-descent.js?v=20261203b';
+import { initBeforeAfter } from './before-after.js?v=20261210';
+import { initPaterrMap } from './paterr-map.js?v=20261208';
+import { initPaterrZoning } from './paterr-zoning.js?v=20261203';
+import { initPaterrModels } from './paterr-models.js?v=20261203b';
 import { initCopyEmail, initContactReveal, initContactForm } from './contact.js';
 
 // Delayed so that the preload does not compete with the first display.
@@ -50,7 +59,11 @@ function init() {
     // iOS Safari only applies :active styles on a page that listens to touches.
     document.addEventListener('touchstart', () => {}, { passive: true });
     initFavicon();
+    initLowPower();
 
+    // Copies the project cards before the language is applied, so that the
+    // copies are translated with everything else.
+    initProjectsPreview();
     applyLanguage(resolveInitialLanguage());
     initLanguageSwitcher();
     initMenu();
@@ -61,9 +74,21 @@ function init() {
     initContactReveal();
     initContactForm();
     initCarousels();
+    initSiteModel();
+    initSketchFrames();
+    // After the frames: it watches the boiling lines they create.
+    initSketchIdle();
+    initSketchbook();
 
     initLightbox();
     initLightboxTriggers();
+    initFilmPlayer();
+    initFilmPreviews();
+    initFloorDescent();
+    initBeforeAfter();
+    initPaterrMap();
+    initPaterrZoning();
+    initPaterrModels();
     initCopyEmail();
     initKeyboardActivation();
 

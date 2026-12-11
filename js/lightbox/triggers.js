@@ -1,6 +1,6 @@
 /**
- * Lightbox triggers: wires the drawings, plan sheets, section cuts and lone
- * images of the pages to the viewer.
+ * Lightbox triggers: wires the drawings, plan sheets, section cuts, study
+ * overview sheets and lone images of the pages to the viewer.
  */
 
 import { isTouch, prefersReducedMotion } from '../core/env.js';
@@ -145,6 +145,41 @@ function bindProjectSheets() {
     });
 }
 
+// Study overview: each carousel is a gallery of its own, read from its
+// slides. data-full names the large file; the alt key follows the language
+// in use when the viewer opens.
+function bindStudySheets() {
+    document.querySelectorAll('[data-study-gallery]').forEach(carousel => {
+        const images = Array.from(carousel.querySelectorAll('.carousel-slide img[data-full]'));
+        const gallery = images.map(img => ({ url: img.dataset.full, altKey: img.dataset.i18nAlt }));
+
+        images.forEach((img, index) => {
+            const sheet = img.closest('.drawing-sheet-wrap');
+            if (!sheet) return;
+            sheet.addEventListener('click', () => {
+                if (isOnHiddenSlide(sheet) || !isOnActivePage(sheet)) return;
+                traceFrameThen(sheet, () => openGallery(gallery, index));
+            });
+        });
+    });
+}
+
+// PATERR boards (prints, tracing paper, sketch variants): every [data-full] item of a
+// [data-gallery-group] opens that group as one gallery, in page order.
+function bindGalleryGroups() {
+    document.querySelectorAll('[data-gallery-group]').forEach(group => {
+        // Carousel slides inside a group keep their own gallery.
+        const items = Array.from(group.querySelectorAll('[data-full]')).filter(item => !item.closest('.carousel'));
+        const gallery = items.map(item => ({ url: item.dataset.full, altKey: item.dataset.altKey }));
+        items.forEach((item, index) => {
+            item.addEventListener('click', () => {
+                if (!isOnActivePage(item)) return;
+                traceFrameThen(item, () => openGallery(gallery, index));
+            });
+        });
+    });
+}
+
 function bindSingleImages() {
     document.querySelectorAll('.lightbox-trigger').forEach(trigger => {
         trigger.addEventListener('click', () => {
@@ -171,5 +206,7 @@ export function initLightboxTriggers() {
     bindSections();
     bindDrawings();
     bindProjectSheets();
+    bindStudySheets();
+    bindGalleryGroups();
     bindSingleImages();
 }

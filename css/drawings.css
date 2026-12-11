@@ -1,4 +1,4 @@
-/* Drawings: gallery of single drawings with their pinned extras. */
+/* Drawings: gallery of single drawings with their pinned extras, and the sketches grid. */
 
 
 /* Gallery */
@@ -309,4 +309,183 @@
     .drawing-item:not(.is-in-view):hover .map-pin-text {
         opacity: 0;
     }
+}
+
+
+/* Sketches */
+
+/* Freehand sketches from the school years, small, many to a row, read row by row in the order
+   of the viewer: the whole set fits in a few screens. Upright sheets take one column, wide ones
+   two, and every sheet has the same height, so the rows stay level. Under the mouse a sheet
+   grows, with its caption and its red frame; the zoom is a transform alone, which the browser
+   composites without repainting, and no blur on the neighbours: it would weigh on every move
+   from sheet to sheet. The layer that grows lets the mouse through, so the cell under the
+   pointer decides: a neighbour stays within reach under a grown sheet. sketchbook.js follows
+   the pointer, marks the sheet that grows and picks the corner it grows from. */
+.sketchbook { margin-top: 120px; }
+
+.sketchbook-heading {
+    text-align: center;
+    margin-bottom: 48px;
+}
+
+.sketchbook-kicker {
+    display: inline-block;
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    color: var(--white);
+    transform: rotate(-4deg);
+}
+
+.sketchbook-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 9vw, 6.5rem);
+    font-weight: bold;
+    line-height: 0.85;
+    color: var(--red);
+}
+
+.sketchbook-intro {
+    max-width: 38rem;
+    margin: 18px auto 0;
+    font-weight: 300;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+.sketchbook-grid {
+    --sketch-cols: 8;
+    --sketch-gap: 14px;
+    --sketch-zoom: 2.15;
+    --sketch-zoom-wide: 1.6;
+
+    display: grid;
+    grid-template-columns: repeat(var(--sketch-cols), minmax(0, 1fr));
+    gap: 14px var(--sketch-gap);
+
+    /* The script measures the sheets from the grid. */
+    position: relative;
+}
+
+.sketch-item { gap: 0; }
+
+/* The sheet and its red frame grow as one: the layer is always their containing block. */
+.sketch-zoom { position: relative; }
+
+/* A wide sheet already spans two cells: it grows less, and leaves its neighbours in view. */
+.sketch-item--wide {
+    --sketch-zoom: var(--sketch-zoom-wide);
+
+    grid-column: span 2;
+}
+
+/* .plan-img shows the whole sheet on white (frame.css): nothing of the drawing is cropped. */
+.sketch-item .media-frame-inner { aspect-ratio: 4 / 5; }
+.sketch-item--wide .media-frame-inner { aspect-ratio: 8 / 5; }
+
+/* At those ratios a wide sheet still comes out a little taller, since its width takes in the
+   column gap. Where container units exist, every sheet gets the height of an upright one,
+   measured on the grid itself. */
+@supports (height: 1cqw) {
+    .sketchbook-grid { container-type: inline-size; }
+
+    .sketch-item .media-frame-inner,
+    .sketch-item--wide .media-frame-inner {
+        aspect-ratio: auto;
+        height: calc((100cqw - (var(--sketch-cols) - 1) * var(--sketch-gap)) / var(--sketch-cols) * 1.25);
+    }
+}
+
+/* The caption hangs under its sheet and only shows on the grown sheet: it is set small, and the
+   zoom brings it to a readable size. Screen readers have it all along. */
+.sketch-caption {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 3px;
+    padding: 3px 4px;
+    border-radius: 3px;
+    background: rgb(17 17 17 / 88%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s var(--ease-out);
+}
+
+.sketch-caption-title {
+    font-size: 0.43rem;
+    line-height: 1.35;
+    color: var(--white);
+}
+
+.sketch-caption-date {
+    flex-shrink: 0;
+    font-size: 0.55rem;
+    color: var(--red);
+}
+
+/* The zoom, for a mouse on a screen wide enough to leave it room. The sheet grows in 0.45s and
+   shrinks back a little faster, so that crossing the grid never leaves two sheets large. The
+   caption grows from the same point as its sheet (both set by sketchbook.js). */
+@media (hover: hover) and (min-width: 769px) {
+    .sketch-zoom,
+    .sketch-caption {
+        pointer-events: none;
+        transition: transform 0.38s var(--ease-out), opacity 0.25s var(--ease-out);
+    }
+
+    .sketch-zoom { transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); }
+    .sketch-caption { transform-origin: var(--zoom-x, 50%) var(--zoom-cap-y, 0); }
+
+    .sketch-item.is-zoomed .sketch-zoom,
+    .sketch-item.is-zoomed .sketch-caption {
+        transform: scale(var(--sketch-zoom));
+        transition-duration: 0.45s, 0.25s;
+    }
+
+    .sketch-item.is-zoomed .sketch-caption {
+        opacity: 1;
+        transition-delay: 0s, 0.15s;
+    }
+
+    /* The red frame draws around the grown sheet only. */
+    .sketch-item.is-zoomed .sketch-rect-svg { opacity: 1; }
+    .sketch-item.is-zoomed .sketch-rect-path { stroke-dashoffset: 0; }
+}
+
+/* Between a tablet and a small laptop, eight columns would be too small: four, and a smaller
+   zoom. */
+@media (min-width: 769px) and (max-width: 1100px) {
+    .sketchbook-grid {
+        --sketch-cols: 4;
+        --sketch-gap: 22px;
+        --sketch-zoom: 1.6;
+        --sketch-zoom-wide: 1.3;
+    }
+
+    .sketch-caption-title { font-size: 0.6rem; }
+    .sketch-caption-date { font-size: 0.72rem; }
+}
+
+@media (max-width: 768px) {
+    .sketchbook { margin-top: 80px; }
+
+    /* Phones: four small columns, like the rows of the larger grid, and no zoom; a tap opens the
+       sheet in the viewer. The grid breaks out of the page margins, like the gallery above. */
+    .sketchbook-grid {
+        --sketch-cols: 4;
+        --sketch-gap: 8px;
+
+        row-gap: 8px;
+        margin-left: -28px;
+        margin-right: -28px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sketch-zoom,
+    .sketch-caption { transition: none; }
 }

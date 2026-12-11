@@ -1,54 +1,74 @@
-/* Quote band: closing quote whose neighbours part as it scrolls through the viewport. */
+/* Closing quote: the last moment of the drawings page and of the diploma project.
 
-/* The gap opens by translating the blocks above and below, never by resizing the layout: a page
-   height that changes mid-scroll would break the maximum scroll the smooth-scroll library
-   caches. The quote itself does not move, so the scroll timeline anchors on it. The footer does
-   not move either: if the animation stopped short, part of it would stay out of reach.
+   The quote sits in a stage as tall as the screen. Scrolling down, it shows faint and soft at the
+   bottom of the screen while the last sheets above are still in view, then rises at half the
+   speed of the page, all the way, never stopping: the sheets pull away from it, it passes the
+   middle sharp and alone between two bands of the page colour, and keeps rising slowly while the
+   footer comes in with the "next" arrow right above it; the arrow eases onto its place at the
+   bottom right, and the quote ends centred in what is left of the screen (Even, 21/10/2026).
+   No pause in the middle (Even, 21/10/2026: a quote held still while the page scrolls feels like
+   a freeze, scrolling must stay fluid).
 
-   .page--with-quote marks the page, .quote-band-before the block just above the quote. */
+   Everything is driven by view timelines, natively, with no script: the entry and exit of the
+   stage for the quote, the entry of the footer for the arrow. Without scroll timelines, or under
+   reduced motion, the quote simply scrolls with the page and the arrow sits above the footer.
+   Only transforms, opacity and a small blur are animated. */
 
-/* The timeline is scoped to the page, so that two pages never share it. */
-.page--with-quote .page-inner { timeline-scope: --quote-timeline; }
+/* The footer timeline must reach the arrow, which comes before the footer. */
+.page--with-quote .page-inner { timeline-scope: --page-footer; }
 
-/* No background: a gradient this dark has only a dozen 8-bit values over 600px, so banding
-   would show whatever the curve. */
-.quote-band {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+.page--with-quote .site-footer {
+    view-timeline-name: --page-footer;
+    view-timeline-axis: block;
+}
 
+.quote-stage {
     /* Full-bleed inside the padded page, like the footer: --scrollbar-width (set by script)
        keeps the scrollbar of .page from causing an overflow. */
     width: calc(100vw - var(--scrollbar-width, 0px));
     margin-left: calc(-50vw + var(--scrollbar-width, 0px) / 2 + 50%);
     margin-right: calc(-50vw + var(--scrollbar-width, 0px) / 2 + 50%);
 
-    /* Symmetric padding: the text is centred between its neighbours only if their own margins
-       are equal, which the two rules below see to. */
-    padding-top: 14vh;
-    padding-bottom: 14vh;
-}
-
-/* Block above: a tight 40px. The amplitude of the animation is fixed, so the larger the starting
-   gap, the less visible the movement. */
-.quote-band-before { padding-bottom: 40px; }
-
-/* Block below: the reserve gives the quote air and supplies the scroll travel the animation
-   needs to settle, since the quote is the last block of the page. */
-.page--with-quote .page-next {
-    margin-top: 32vh;
-    margin-bottom: 40px;
-}
-
-/* Fixed size and position: this is the subject of the view timeline. One line on desktop. */
-.quote-band-body {
-    view-timeline-name: --quote-timeline;
+    /* One screen: the end of its entry is the start of its exit, so the quote never stops. */
+    height: 100vh;
+    height: 100dvh;
+    view-timeline-name: --quote-stage;
     view-timeline-axis: block;
+
+    /* How far the quote lags behind the page over one screen of scrolling: half a screen, it
+       moves at half the speed of the page. */
+    --quote-drift: 50vh;
+}
+
+.quote-stage-pin {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+/* The quote, alone in the middle. One line on desktop. */
+.quote-band-body {
     padding: 0 40px;
     max-width: 80rem;
     text-align: center;
 }
+
+/* The arrow right above the footer, at the right edge of the screen like every "next" arrow. The
+   padding below is the little air it keeps from the footer once the page is at its end. */
+.quote-next {
+    display: flow-root;
+    padding-bottom: 34px;
+}
+
+.quote-next .page-next {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* The footer follows the arrow directly: they come in together. */
+.quote-next + .site-footer { margin-top: 0; }
 
 /* A single line needs restraint: small, light body. The guillemets are drawn here. */
 .quote-band-text {
@@ -76,11 +96,6 @@
 }
 
 @media (max-width: 768px) {
-    .quote-band {
-        padding-top: 12vh;
-        padding-bottom: 12vh;
-    }
-
     .quote-band-body {
         padding: 0 26px;
         max-width: 30rem;
@@ -92,86 +107,67 @@
     }
 
     .quote-band-author { margin-top: 15px; }
+    .quote-next { padding-bottom: 24px; }
+
+    /* Phones: the footer, with its legal text, takes most of the screen. Half a screen of lag
+       would leave the quote under the header at the end: a quarter, at three quarters of the
+       speed of the page, the same from start to end. */
+    .quote-stage { --quote-drift: 25vh; }
 }
 
-/* Scroll-driven, native, no script. Only where scroll timelines exist: elsewhere the animations
-   would run on the document timeline and leave their first keyframe applied (a dimmed quote),
-   so those browsers keep the resting state above and simply show the quote. */
+/* Scroll-driven, native, no script. Only where view timelines exist: elsewhere the animations
+   would run on the document timeline and leave their first keyframe applied (a faint quote out
+   of place), so those browsers keep the resting state above. */
 @supports (animation-timeline: view()) and (timeline-scope: --x) {
     @media (prefers-reduced-motion: no-preference) {
-        /* Range: 21% to 79% of the crossing rather than 0 to 100, so the peak stays centred and
-           the end stays reachable (almost nothing is left to scroll below the quote). */
-        .quote-band-before {
-            animation: quote-gap-up linear both;
-            animation-timeline: --quote-timeline;
-            animation-range: cover 21% cover 79%;
-        }
-
+        /* The rise: the quote starts --quote-drift above its place in the box, at the bottom of
+           the screen just under the sheets, and comes down to it while the box climbs the
+           screen: on screen it rises slower than the page, faint and soft at first, sharp in the
+           middle. */
         .quote-band-body {
-            animation: quote-fade linear both;
-            animation-timeline: --quote-timeline;
-            animation-range: cover 21% cover 79%;
+            animation: quote-arrive linear both;
+            animation-timeline: --quote-stage;
+            animation-range: entry 0% entry 100%;
         }
 
-        .page--with-quote .page-next {
-            animation: quote-gap-down linear both;
-            animation-timeline: --quote-timeline;
-            animation-range: cover 21% cover 79%;
+        /* Then, as the footer comes in, the box moves down by the same lag, at the same pace: the
+           quote goes on rising at the same speed and ends centred above the footer. */
+        .quote-stage-pin {
+            animation: quote-settle linear both;
+            animation-timeline: --quote-stage;
+            animation-range: exit 0% exit 100%;
+        }
+
+        /* The arrow comes in hugging the footer, then eases up onto its place as the footer
+           finishes coming in: a little more air at the very end. */
+        .quote-next {
+            animation: quote-next-land cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation-timeline: --page-footer;
+            animation-range: entry 0% entry 100%;
         }
     }
 }
 
-/* The three curves follow sin^2(pi * t), flat at both ends. */
-@keyframes quote-gap-up {
-    0% { transform: translateY(0); }
-    7.1% { transform: translateY(-0.99vh); }
-    14.3% { transform: translateY(-3.765vh); }
-    21.4% { transform: translateY(-7.775vh); }
-    28.6% { transform: translateY(-12.225vh); }
-    35.7% { transform: translateY(-16.235vh); }
-    42.9% { transform: translateY(-19.01vh); }
-    50% { transform: translateY(-20vh); }
-    57.1% { transform: translateY(-19.01vh); }
-    64.3% { transform: translateY(-16.235vh); }
-    71.4% { transform: translateY(-12.225vh); }
-    78.6% { transform: translateY(-7.775vh); }
-    85.7% { transform: translateY(-3.765vh); }
-    92.9% { transform: translateY(-0.99vh); }
-    100% { transform: translateY(0); }
+@keyframes quote-arrive {
+    0% {
+        opacity: 0.22;
+        filter: blur(5px);
+        transform: translateY(calc(-1 * var(--quote-drift)));
+    }
+
+    100% {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+    }
 }
 
-@keyframes quote-gap-down {
-    0% { transform: translateY(0); }
-    7.1% { transform: translateY(0.99vh); }
-    14.3% { transform: translateY(3.765vh); }
-    21.4% { transform: translateY(7.775vh); }
-    28.6% { transform: translateY(12.225vh); }
-    35.7% { transform: translateY(16.235vh); }
-    42.9% { transform: translateY(19.01vh); }
-    50% { transform: translateY(20vh); }
-    57.1% { transform: translateY(19.01vh); }
-    64.3% { transform: translateY(16.235vh); }
-    71.4% { transform: translateY(12.225vh); }
-    78.6% { transform: translateY(7.775vh); }
-    85.7% { transform: translateY(3.765vh); }
-    92.9% { transform: translateY(0.99vh); }
-    100% { transform: translateY(0); }
+@keyframes quote-settle {
+    from { transform: translateY(0); }
+    to { transform: translateY(var(--quote-drift)); }
 }
 
-@keyframes quote-fade {
-    0% { opacity: 0.32; }
-    7.1% { opacity: 0.354; }
-    14.3% { opacity: 0.448; }
-    21.4% { opacity: 0.584; }
-    28.6% { opacity: 0.736; }
-    35.7% { opacity: 0.872; }
-    42.9% { opacity: 0.966; }
-    50% { opacity: 1; }
-    57.1% { opacity: 0.966; }
-    64.3% { opacity: 0.872; }
-    71.4% { opacity: 0.736; }
-    78.6% { opacity: 0.584; }
-    85.7% { opacity: 0.448; }
-    92.9% { opacity: 0.354; }
-    100% { opacity: 0.32; }
+@keyframes quote-next-land {
+    from { transform: translateY(26px); }
+    to { transform: translateY(0); }
 }

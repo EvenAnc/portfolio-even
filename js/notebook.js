@@ -1,6 +1,6 @@
 /**
  * Notebook section: hand-ruled lines, and a cached rendering of the
- * torn-paper sheet for Safari.
+ * torn-paper sheet.
  */
 
 const DEFAULT_PAPER_COLOR = '#f2f0eb';
@@ -58,7 +58,6 @@ function paperSvg(width, height, background, margins, filterMarkup) {
  * laid over the sheet stretched less smoothly in Firefox on Windows).
  */
 export function initSafariPaperCache() {
-    if (!CSS.supports('-webkit-hyphens', 'none')) return;
     const sheet = document.querySelector('#notebook-section .notebook-sheet');
     const filterEl = document.getElementById('paper-tear');
     if (!sheet || !filterEl) return;

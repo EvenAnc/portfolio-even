@@ -108,6 +108,41 @@
 }
 
 
+/* Film of the project, under the title: the frame of the home film (home.css, film.css).
+   The board is a flex column: with auto side margins the block would shrink to its content. */
+.project-film {
+    width: 100%;
+    max-width: 1160px;
+    margin: 0 auto 60px;
+    padding: 0 30px;
+}
+
+.project-film .frame-wrap {
+    display: block;
+    width: 100%;
+}
+
+/* Name of a sheet, written on it top left (PATERR sketches: the sheets look alike). */
+.slide-label {
+    position: absolute;
+    top: clamp(8px, 1.6vw, 18px);
+    left: clamp(10px, 2vw, 22px);
+    z-index: 1;
+    max-width: 80%;
+    font-size: clamp(1rem, 1.9vw, 1.5rem);
+    line-height: 1.15;
+    color: var(--red);
+    text-align: left;
+}
+
+@media (max-width: 768px) {
+    .project-film {
+        margin-bottom: 36px;
+        padding: 0 16px;
+    }
+}
+
+
 /* Panels */
 
 /* Full-width band with a torn top edge. The generous top padding leaves room for the sticker
@@ -366,6 +401,28 @@
     transform: translateY(-5px) scale(1.02);
     box-shadow: 15px 15px 40px rgb(0 0 0 / 70%);
 }
+
+/* Each column is a small carousel of renders (study carousel, without arrows: a click opens
+   them large in the viewer, a swipe changes them on a phone). Its footer sits close under it. */
+.render-item .carousel-footer {
+    margin-top: 14px;
+    padding: 0 4px;
+}
+
+.render-item .carousel-footer .carousel-counter { font-size: 1.15rem; }
+.render-item .carousel-progress { margin-left: 12px; }
+
+/* PATERR: room between the photos and the survey carousel under them. */
+.panel-gap { height: 56px; }
+
+/* PATERR: two columns (the two built-in units). */
+.render-grid--two {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 1100px;
+}
+
+/* PATERR: on-site photos, upright 3:4 instead of the 16:10 of the renders. */
+.render-grid .carousel--photo.carousel--landscape.carousel--study .carousel-row .frame-wrap { aspect-ratio: 3 / 4; }
 
 @media (max-width: 768px) {
     .render-grid {
