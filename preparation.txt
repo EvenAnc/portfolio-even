@@ -1,0 +1,7 @@
+safaridriver: 0
+pip: 0
+Preparing worktree (detached HEAD 9d7d0cf)
+Updating files:  81% (839/1024)Updating files:  82% (840/1024)Updating files:  83% (850/1024)Updating files:  84% (861/1024)Updating files:  85% (871/1024)Updating files:  86% (881/1024)Updating files:  87% (891/1024)Updating files:  88% (902/1024)Updating files:  89% (912/1024)Updating files:  90% (922/1024)Updating files:  91% (932/1024)Updating files:  92% (943/1024)Updating files:  93% (953/1024)Updating files:  94% (963/1024)Updating files:  95% (973/1024)Updating files:  96% (984/1024)Updating files:  97% (994/1024)Updating files:  98% (1004/1024)Updating files:  99% (1014/1024)Updating files: 100% (1024/1024)Updating files: 100% (1024/1024), done.
+HEAD is now at 9d7d0cf perf(home): the torn-paper sheet becomes a PNG drawn once, not an SVG image redrawn by the browser
+matin: 0
+serveurs prêts après 2 s : 200 200
