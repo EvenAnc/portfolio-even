@@ -34,9 +34,9 @@ function topHeights(desc, geometry) {
     return { heights, rows, cols };
 }
 
-/** The surface: relief of the model plus the vegetation, normals computed from both. */
-function surfaceGeometry(THREE, model, cols) {
-    const { desc, geometry, vegetation } = model;
+/** The surface computed on the page (fallback of surface-worker.js): relief plus vegetation, normals from both. */
+function surfaceOnPage(THREE, model, vegetation, cols) {
+    const { desc, geometry } = model;
     const top = topHeights(desc, geometry);
     const [x0, , z0] = desc.boundsMin;
     const [x1, , z1] = desc.boundsMax;
@@ -87,6 +87,58 @@ function surfaceGeometry(THREE, model, cols) {
     return { surface, positions, rows, cols };
 }
 
+/** The surface from the arrays computed by surface-worker.js. */
+function surfaceFromWorker(THREE, data, cols) {
+    const surface = new THREE.BufferGeometry();
+    surface.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
+    surface.setAttribute('uv1', new THREE.BufferAttribute(data.uvs, 2));
+    surface.setAttribute('normal', new THREE.BufferAttribute(data.normals, 3));
+    surface.setIndex(new THREE.BufferAttribute(data.index, 1));
+    surface.boundingSphere = new THREE.Sphere(new THREE.Vector3(...data.sphere.centre), data.sphere.radius);
+    return { surface, positions: data.positions, rows: data.rows, cols };
+}
+
+const WORKER_URL = new URL('./surface-worker.js?v=20261211', import.meta.url);
+
+function computeInWorker(model, cols, vegetationUrl) {
+    return new Promise((resolve, reject) => {
+        const { desc, geometry } = model;
+        const [rows, gridCols] = desc.grid;
+        const position = geometry.getAttribute('position').array;
+        const topY = new Uint16Array(rows * gridCols);
+        for (let i = 0; i < topY.length; i++) topY[i] = position[i * 3 + 1];
+        const worker = new Worker(WORKER_URL, { type: 'module' });
+        const done = () => worker.terminate();
+        worker.onmessage = ({ data }) => {
+            done();
+            if (data.error) reject(new Error(data.error));
+            else resolve(data);
+        };
+        worker.onerror = event => {
+            done();
+            reject(new Error(event.message || 'surface worker'));
+        };
+        worker.postMessage({ desc: { grid: desc.grid, boundsMin: desc.boundsMin, boundsMax: desc.boundsMax, vegetation: desc.vegetation }, topY, vegetationUrl, cols }, [topY.buffer]);
+    });
+}
+
+/**
+ * Prepares the site view's surface away from the page when the browser can (worker with
+ * OffscreenCanvas): computed here it stopped the page for a third of a second (audit 11/12/2026).
+ * Otherwise, or if the worker fails, the vegetation map is read and the grid built on the page.
+ */
+export async function prepareSurface(model, cols, vegetationUrl, readVegetation) {
+    if (typeof Worker === 'function' && typeof OffscreenCanvas === 'function') {
+        try {
+            return { fromWorker: await computeInWorker(model, cols, vegetationUrl) };
+        } catch (error) {
+            console.warn('Site view computed on the page:', error);
+        }
+    }
+    const vegetation = vegetationUrl ? await readVegetation(vegetationUrl).catch(() => null) : null;
+    return { vegetation };
+}
+
 /** Boundary of a grid, in order around it: row 0, last column, last row, column 0. */
 function gridBoundary(rows, cols) {
     const loop = [];
@@ -131,9 +183,11 @@ function skirtGeometry(THREE, positions, rows, cols, width) {
 }
 
 /** The site view, hidden until the arrow brings it down. */
-export function buildSheet(THREE, model, cols, skirtColour) {
+export function buildSheet(THREE, model, prepared, cols, skirtColour) {
     const width = model.desc.boundsMax[0] - model.desc.boundsMin[0];
-    const { surface, positions, rows } = surfaceGeometry(THREE, model, cols);
+    const { surface, positions, rows } = prepared.fromWorker
+        ? surfaceFromWorker(THREE, prepared.fromWorker, cols)
+        : surfaceOnPage(THREE, model, prepared.vegetation, cols);
     const material = new THREE.MeshStandardMaterial({
         map: model.textures.site, roughness: 0.97, metalness: 0, side: THREE.DoubleSide,
         emissive: 0xffffff, emissiveMap: model.textures.site, emissiveIntensity: 0.32,

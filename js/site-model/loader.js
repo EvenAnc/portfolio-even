@@ -66,7 +66,7 @@ function loadTexture(THREE, loader, url, isColour, anisotropy) {
 }
 
 /** Reads a grey image (heights of the vegetation) as bytes, through a canvas. */
-function loadGreyLevels(url) {
+export function loadGreyLevels(url) {
     if (!url) return Promise.resolve(null);
     return new Promise((resolve, reject) => {
         const image = new Image();
@@ -114,14 +114,15 @@ export async function loadModel(THREE, url, anisotropy, onStep = () => {}) {
         onStep();
         return value;
     });
-    const [wood, woodNormal, woodRoughness, woodSide, site, vegetation] = await Promise.all([
+    const [wood, woodNormal, woodRoughness, woodSide, site] = await Promise.all([
         step(loadTexture(THREE, loader, urlOf(names.wood), true, anisotropy)),
         step(loadTexture(THREE, loader, urlOf(names.woodNormal), false, anisotropy)),
         step(loadTexture(THREE, loader, urlOf(names.woodRoughness), false, anisotropy)),
         step(loadTexture(THREE, loader, urlOf(names.woodSide), true, anisotropy)),
         step(loadTexture(THREE, loader, urlOf(siteName), true, anisotropy)),
-        step(desc.vegetation ? loadGreyLevels(urlOf(desc.vegetation.file)).catch(() => null) : Promise.resolve(null)),
     ]);
     if (site) site.channel = 1;
-    return { desc, geometry, index, vegetation, textures: { wood, woodNormal, woodRoughness, woodSide, site } };
+    // The vegetation map is read with the site view's surface (sheet.js), away from the page.
+    const vegetationUrl = desc.vegetation ? urlOf(desc.vegetation.file) : null;
+    return { desc, geometry, index, vegetationUrl, textures: { wood, woodNormal, woodRoughness, woodSide, site } };
 }

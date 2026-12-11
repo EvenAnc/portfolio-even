@@ -11,7 +11,7 @@
  * wooden top and the wooden sides stay.
  */
 
-import { buildSheet } from './sheet.js?v=20261208';
+import { buildSheet } from './sheet.js?v=20261211';
 
 const ELEVATION_DEG = 40;
 const FIELD_DEG = 24;
@@ -20,7 +20,7 @@ const FIELD_DEG = 24;
 const FRAME_MARGIN = window.matchMedia('(max-width: 768px)').matches ? 1.36 : 1.22;
 const SKIRT_COLOUR = 0x8f5f49; // the edge of the site view while it comes down: the brown of the sawn sides
 // The site view's grid: finer than the wooden top, lighter on phones.
-const SHEET_COLUMNS = window.matchMedia('(max-width: 768px)').matches ? 360 : 600;
+export const SHEET_COLUMNS = window.matchMedia('(max-width: 768px)').matches ? 360 : 600;
 
 function makeRenderer(THREE, canvas) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -60,6 +60,15 @@ function addLights(THREE, scene, span) {
     const high = new THREE.Color(SUN_HIGH);
     const low = new THREE.Color(SUN_LOW);
     return {
+        /** Halves the shadow map (lighter for a weak graphics card); false once at 1024. */
+        lowerShadows() {
+            const size = sun.shadow.mapSize.x;
+            if (size <= 1024) return false;
+            sun.shadow.mapSize.set(size / 2, size / 2);
+            sun.shadow.map?.dispose();
+            sun.shadow.map = null;
+            return true;
+        },
         /** Sun on its arc: 0 degrees at the right horizon, 90 overhead, 180 at the left horizon. */
         setSun(arcDeg) {
             const a = radians(arcDeg);
@@ -174,7 +183,7 @@ function radians(degrees) {
 }
 
 /** Builds everything the viewer draws. */
-export function buildScene(THREE, canvas, model) {
+export function buildScene(THREE, canvas, model, preparedSheet) {
     const renderer = makeRenderer(THREE, canvas);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(FIELD_DEG, 1, 0.01, 100);
@@ -191,13 +200,14 @@ export function buildScene(THREE, canvas, model) {
     scene.add(table);
     const wood = buildWood(THREE, model);
     pivot.add(wood.mesh);
-    const sheet = buildSheet(THREE, model, SHEET_COLUMNS, SKIRT_COLOUR);
+    const sheet = buildSheet(THREE, model, preparedSheet, SHEET_COLUMNS, SKIRT_COLOUR);
     pivot.add(sheet);
     const realPin = buildRealPin(THREE, model.desc);
     pivot.add(realPin);
     return {
         renderer, scene, camera, pivot, wood, sheet, realPin,
         setSun: lights.setSun,
+        lowerShadows: lights.lowerShadows,
         liftMax: modelWidth * 0.75, // starts inside the view, no longer cut by its top edge
         resize(width, height) {
             renderer.setSize(width, height, false);

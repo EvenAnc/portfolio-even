@@ -15,8 +15,9 @@
 
 import { on, EVENTS, state } from '../core/state.js';
 import { prefersReducedMotion } from '../core/env.js';
-import { loadModel } from './loader.js?v=20261208';
-import { buildScene } from './scene.js?v=20261208';
+import { loadModel, loadGreyLevels } from './loader.js?v=20261211';
+import { buildScene, SHEET_COLUMNS } from './scene.js?v=20261211';
+import { prepareSurface } from './sheet.js?v=20261211';
 import { createTurn, createDescent } from './motion.js';
 import { createCompass, createPin, headingOf } from './overlay.js';
 import { createSun } from './sun.js';
@@ -108,8 +109,15 @@ function drawFrame(THREE, view, model, parts, now, dt) {
     view.wood.top.visible = !touching;
     const fade = Math.min(1, Math.max(0, (descent.value - SHEET_FADE_FROM) / (SHEET_FADE_TO - SHEET_FADE_FROM)));
     fadeSheet(view.sheet, fade * fade * (3 - 2 * fade), touching);
-    view.renderer.render(view.scene, view.camera);
-    return { touching, settled: !descent.moving && (descent.value === 0 || descent.value === 1) };
+    // Drawn only when something changed: a model at rest no longer redraws 60 times a second.
+    const key = `${turn.angle.toFixed(3)}|${descent.value.toFixed(4)}`;
+    const drawn = parts.redraw.needed || key !== parts.lastKey;
+    if (drawn) {
+        parts.lastKey = key;
+        parts.redraw.needed = false;
+        view.renderer.render(view.scene, view.camera);
+    }
+    return { drawn, touching, settled: !descent.moving && (descent.value === 0 || descent.value === 1) };
 }
 
 /**
@@ -169,7 +177,7 @@ function drawOverlay(view, model, parts, frame, now) {
 }
 
 /** The eye: hides the name and the drawn marker, and shows the real pin of the model in 3D. */
-function wireEye(root, view) {
+function wireEye(root, view, redraw) {
     const eye = root.querySelector('.site-model-eye');
     if (!eye) return;
     eye.addEventListener('click', () => {
@@ -177,6 +185,7 @@ function wireEye(root, view) {
         eye.setAttribute('aria-pressed', String(showReal));
         root.classList.toggle('is-real-pin', showReal);
         view.realPin.visible = showReal;
+        redraw.needed = true;
     });
 }
 
@@ -191,8 +200,71 @@ function wireAutoTurn(root, turn) {
     });
 }
 
+// A computer whose graphics card cannot keep up gets a lighter model rather than a stuttering
+// page (Even, 11/12/2026: no lag at all): over SLOW_FRAMES drawn frames, or one second, averaging
+// more than SLOW_MS, the drawing resolution goes down a step, then the shadow map. Still slow at
+// the lightest, the slow turn stops: the model then only draws when the visitor turns it, and the
+// page stays fluid (measured without graphics card: 5 images a second while turning, 60 at rest).
+const SLOW_FRAMES = 45;
+const SLOW_WINDOW_S = 1;
+const SLOW_MS = 22;
+const PIXEL_RATIOS = [1.5, 1.25, 1];
+
+// Drawn by the processor (no graphics card, or one the browser refuses): starts at the lightest.
+function isSoftwareRenderer(renderer) {
+    const gl = renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
+function createQuality(view, parts, onTooSlow) {
+    let count = 0;
+    let total = 0;
+    let ratioStep = PIXEL_RATIOS.findIndex(ratio => ratio < view.renderer.getPixelRatio());
+    if (ratioStep < 0) ratioStep = PIXEL_RATIOS.length;
+    const lower = () => {
+        if (ratioStep < PIXEL_RATIOS.length) {
+            view.renderer.setPixelRatio(PIXEL_RATIOS[ratioStep++]);
+            view.renderer.setSize(parts.size.width, parts.size.height, false);
+            return true;
+        }
+        return view.lowerShadows();
+    };
+    let exhausted = false;
+    if (isSoftwareRenderer(view.renderer)) {
+        while (lower()) { /* down to the lightest */ }
+        exhausted = true;
+        onTooSlow();
+    }
+    return {
+        sample(dt) {
+            if (exhausted) return;
+            count += 1;
+            total += dt;
+            if (count < SLOW_FRAMES && (total < SLOW_WINDOW_S || count < 4)) return;
+            if (total / count * 1000 > SLOW_MS) {
+                exhausted = !lower();
+                parts.redraw.needed = true;
+                if (exhausted) onTooSlow();
+            }
+            count = 0;
+            total = 0;
+        },
+        reset() {
+            count = 0;
+            total = 0;
+        },
+    };
+}
+
 /** Runs the drawing loop while the model is on screen and the tab is visible. */
 function runLoop(THREE, view, model, parts, root) {
+    const quality = createQuality(view, parts, () => {
+        if (!parts.turn.turning) return;
+        parts.turn.setTurning(false);
+        root.querySelector('.site-model-autoturn')?.setAttribute('aria-pressed', 'false');
+    });
     let frameId = 0;
     let last = 0;
     let onScreen = false;
@@ -202,6 +274,8 @@ function runLoop(THREE, view, model, parts, root) {
         last = now;
         const frame = drawFrame(THREE, view, model, parts, now, dt);
         drawOverlay(view, model, parts, frame, now);
+        if (frame.drawn && dt > 0) quality.sample(dt);
+        else quality.reset();
         if (!root.classList.contains('is-ready')) root.classList.add('is-ready');
     };
     const update = () => {
@@ -225,10 +299,28 @@ function runLoop(THREE, view, model, parts, root) {
 // scene, the shaders, five uploads to the graphics card and the first image.
 const LOAD_STEPS = 16;
 
+// The heavy steps wait for the visitor to stop scrolling for this long, then for idle time: the
+// 3D takes a little longer to appear, the page never stutters (Even, 11/12/2026: loading slowly
+// behind a bar is fine, lag is not).
+const QUIET_MS = 300;
+const IDLE_TIMEOUT_MS = 1500;
+let lastScrollAt = 0;
+['wheel', 'touchmove', 'scroll', 'keydown'].forEach(name =>
+    window.addEventListener(name, () => { lastScrollAt = performance.now(); }, { passive: true, capture: true }));
+
 /** Gives the browser a frame to draw and answer the visitor between two heavy steps. */
 function breathe() {
     return new Promise(resolve => {
-        requestAnimationFrame(() => setTimeout(resolve, 0));
+        const go = () => requestAnimationFrame(() => {
+            const wait = QUIET_MS - (performance.now() - lastScrollAt);
+            if (wait > 0) {
+                setTimeout(go, wait);
+                return;
+            }
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: IDLE_TIMEOUT_MS });
+            else setTimeout(resolve, 0);
+        });
+        go();
     });
 }
 
@@ -245,16 +337,29 @@ async function start(root, link) {
         if (fill) fill.style.transform = `scaleX(${Math.min(1, done / LOAD_STEPS).toFixed(3)})`;
     };
     root.classList.add('is-loading');
+    // Starting the library itself is a heavy moment: it waits for the scroll to rest too. Its
+    // download starts at once all the same.
+    const preload = document.createElement('link');
+    preload.rel = 'modulepreload';
+    preload.href = THREE_URL;
+    document.head.appendChild(preload);
+    await breathe();
     const THREE = await import(THREE_URL);
     advance();
     const stage = root.querySelector('.site-model-stage');
     const canvas = root.querySelector('.site-model-canvas');
     const anisotropy = 8;
     const model = await loadModel(THREE, root.dataset.siteModel, anisotropy, advance);
-    await breathe();
-    const view = buildScene(THREE, canvas, model);
+    const preparedSheet = await prepareSurface(model, SHEET_COLUMNS, model.vegetationUrl, loadGreyLevels);
     advance();
-    const sun = createSun(stage, root.querySelector('.site-model-sun'), root.querySelector('.site-model-sun-arc path'), view.setSun);
+    await breathe();
+    const view = buildScene(THREE, canvas, model, preparedSheet);
+    advance();
+    const redraw = { needed: true };
+    const sun = createSun(stage, root.querySelector('.site-model-sun'), root.querySelector('.site-model-sun-arc path'), arcDeg => {
+        view.setSun(arcDeg);
+        redraw.needed = true;
+    });
     const handle = root.querySelector('.site-model-drop');
     const rail = root.querySelector('.site-model-rail');
     const size = { width: 0, height: 0, travel: 0 };
@@ -264,6 +369,7 @@ async function start(root, link) {
         size.travel = rail && handle ? railTravel(rail, handle) : 0;
         view.resize(size.width, size.height);
         sun.resize();
+        redraw.needed = true;
     };
     resize();
     const resizer = new ResizeObserver(resize);
@@ -285,6 +391,8 @@ async function start(root, link) {
     const parts = {
         stage,
         size,
+        redraw,
+        lastKey: '',
         handle,
         rail,
         handleShift: '',
@@ -299,7 +407,7 @@ async function start(root, link) {
     wireTurn(stage, parts.turn, root);
     link.turn = parts.turn;
     wireDescent(parts.handle, parts.rail, parts.descent);
-    wireEye(root, view);
+    wireEye(root, view, redraw);
     wireAutoTurn(root, parts.turn);
     canvas.addEventListener('webglcontextlost', () => root.classList.add('is-unavailable'));
     if (fill) fill.style.transform = 'scaleX(1)';
