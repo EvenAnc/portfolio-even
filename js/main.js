@@ -12,6 +12,7 @@ import { resolveInitialLanguage, applyLanguage, initLanguageSwitcher } from './i
 import { initLightbox } from './lightbox/lightbox.js';
 import { initLightboxTriggers } from './lightbox/triggers.js';
 import { initFavicon } from './favicon.js';
+import { initLowPower } from './low-power.js';
 import { startBackgroundPreload } from './preload.js';
 import { watchScrollbarWidth } from './page-scroll.js';
 import { playHeroIntro } from './hero.js';
@@ -21,7 +22,7 @@ import { initSafariPaperCache, initNotebookLines } from './notebook.js';
 import { initCarousels } from './carousel.js';
 import { initSiteModel } from './site-model/index.js?v=20261211';
 import { initSketchFrames } from './sketch-frames.js?v=20261211';
-import { initSketchIdle } from './sketch-idle.js?v=20261211';
+import { initSketchIdle } from './sketch-idle.js?v=20261211b';
 import { initSketchbook } from './sketchbook.js';
 import { initTouchReveal } from './touch-reveal.js';
 import { initProjectsPreview } from './projects-preview.js';
@@ -58,6 +59,7 @@ function init() {
     // iOS Safari only applies :active styles on a page that listens to touches.
     document.addEventListener('touchstart', () => {}, { passive: true });
     initFavicon();
+    initLowPower();
 
     // Copies the project cards before the language is applied, so that the
     // copies are translated with everything else.

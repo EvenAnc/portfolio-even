@@ -203,6 +203,9 @@
     animation: film-spin 1.1s linear infinite;
 }
 
+/* The ring turns only while the player is open (it kept turning, hidden, on every page). */
+.film-player:not(.is-open) .film-player-loader-ring { animation-play-state: paused; }
+
 .film-player-loader-text { font-size: clamp(1.8rem, 3vw, 2.6rem); }
 
 .film-player-loader-percent {

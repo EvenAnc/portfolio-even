@@ -5,7 +5,10 @@
  * is while it is away from the screen, and starts again before it comes
  * back into view. Nothing changes on screen.
  *
- * A new element given sketch-wobble belongs in this list.
+ * A new element given sketch-wobble belongs in this list, and so does any
+ * element animated for ever (audit 11/12/2026: 45 arrow strokes, 8 stickers,
+ * chevrons and the map's ping kept running off screen on PATERR). The pause
+ * is the class is-idle (base.css), which also reaches ::before and ::after.
  */
 
 const BOILING = [
@@ -24,6 +27,13 @@ const BOILING = [
     '.projects-shortcut-hint-text',
     '.projects-shortcut-hint-arrow path:first-child',
     '.signature-arrow path:first-child',
+    '.sketch-frame-1',
+    '.sketch-frame-2',
+    '.sketch-frame-3',
+    '.sticker-title',
+    '.floor-chevrons svg',
+    '.floor-hint svg',
+    '.pm-pin-dot',
 ].join(', ');
 
 // Starts again a little before the element shows, so that it is never seen still.
@@ -42,8 +52,7 @@ export function initSketchIdle() {
     if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
-            const state = entry.isIntersecting ? '' : 'paused';
-            boilingParts(entry.target).forEach(part => { part.style.animationPlayState = state; });
+            boilingParts(entry.target).forEach(part => part.classList.toggle('is-idle', !entry.isIntersecting));
         });
     }, { rootMargin: MARGIN });
     document.querySelectorAll(`${BOILING}, .sketch-rect-svg`).forEach(element => observer.observe(element));

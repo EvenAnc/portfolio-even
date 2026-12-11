@@ -40,6 +40,13 @@
     /* stylelint-enable color-function-notation, color-function-alias-notation, alpha-value-notation */
 }
 
+/* Drawn by the processor alone (js/low-power.js): no blur, a darker veil keeps the logo readable. */
+.is-software-render .site-header::before {
+    background: rgb(0 0 0 / 55%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
 .header-inner {
     display: flex;
     align-items: center;

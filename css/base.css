@@ -241,3 +241,8 @@ textarea:focus-visible,
     34%, 66% { filter: url("#sketch-2"); }
     67%, 100% { filter: url("#sketch-3"); }
 }
+
+/* Animations that run for ever stop while their element is off screen (js/sketch-idle.js), or
+   while the window that holds them is closed (spinners of the film and of the image viewer). */
+/* stylelint-disable-next-line declaration-no-important -- must hold against each element's own animation */
+.is-idle, .is-idle::before, .is-idle::after { animation-play-state: paused !important; }
