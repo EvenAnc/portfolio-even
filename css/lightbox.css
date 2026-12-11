@@ -218,9 +218,6 @@
     animation: lightbox-spin 0.9s linear infinite;
 }
 
-/* The spinner turns only while the loader shows (it kept turning, hidden, on every page). */
-.lightbox-loader:not(.is-active) .lightbox-spinner { animation-play-state: paused; }
-
 .lightbox-dots {
     position: absolute;
     bottom: 28px;

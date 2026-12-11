@@ -20,25 +20,17 @@ const PAGE_SLUGS = {
     'projects': 'projets',
     'project-diploma': 'projet-diplome',
     'project-2': 'projet-paterr-suisse',
-    'project-3': 'synthese-etudes',
-    'project-4': 'projet-a-suivre',
+    'project-3': 'projet-03',
     'drawings': 'dessins',
     'diploma': 'diplome',
     'hobbies': 'hobbies',
 };
 
-// Former addresses that may still be shared: they open their page, and the
-// address bar then shows the current one.
-const LEGACY_SLUGS = {
-    'projet-03': 'project-3',
-};
-
 // A Map, not a plain object: fragments such as #constructor would otherwise
 // resolve to members inherited from Object.prototype.
-const SLUG_TO_PAGE = new Map([
-    ...Object.entries(LEGACY_SLUGS),
-    ...Object.entries(PAGE_SLUGS).filter(([, slug]) => slug).map(([id, slug]) => [slug, id]),
-]);
+const SLUG_TO_PAGE = new Map(
+    Object.entries(PAGE_SLUGS).filter(([, slug]) => slug).map(([id, slug]) => [slug, id]),
+);
 
 const FADE_OUT_S = 0.35;
 const FADE_IN_S = 0.55;
@@ -66,20 +58,9 @@ let contactTimers = [];
 // Fade of the page that is leaving, while it runs.
 let fadeOut = null;
 
-// Entry the display was last synchronised with by a history event (address
-// plus contact mark). Reset whenever this module writes an entry itself.
-let syncedEntry = null;
-
-// Contact keeps the home address: the block belongs to the home page, and a
-// link copied from there must be the home link. The entry is told apart by
-// its state, { contact: true }, which Back and Forward give back.
-function isContactEntry() {
-    return Boolean(history.state && history.state.contact);
-}
-
-function entryKey() {
-    return `${location.href}|${isContactEntry() ? 'contact' : ''}`;
-}
+// Address the display was last synchronised with by a history event. Reset
+// whenever this module writes an entry itself.
+let syncedUrl = null;
 
 /**
  * Reads the current fragment.
@@ -144,7 +125,7 @@ function revealContact(outerDelay = 0) {
     const wasOnHome = state.page === 'home';
     contactTimers.push(setTimeout(() => {
         // The visitor may have gone back while the menu was closing.
-        if (!isContactEntry()) return;
+        if (pageFromHash() !== 'contact') return;
         if (state.page !== 'home') showPage('home', { updateHistory: false });
         const scrollDelay = wasOnHome ? CONTACT_SCROLL_DELAY_MS : CONTACT_SCROLL_DELAY_AFTER_TRANSITION_MS;
         contactTimers.push(setTimeout(scrollToContact, scrollDelay));
@@ -165,33 +146,16 @@ function scrollHomeToTop() {
 
 /**
  * Navigates to the contact block. One navigation, one history entry: the
- * contact entry, at the home address, stands for the whole move, including
- * the switch to the home page.
+ * #contact entry stands for the whole move, including the switch to the
+ * home page.
  * @param {number} [outerDelay] milliseconds to wait before moving
  */
 export function goToContact(outerDelay) {
-    if (!isContactEntry()) {
-        history.pushState({ page: 'home', contact: true }, '', baseUrl());
-        hasHistoryEntry = true;
-        syncedEntry = null;
-    }
     revealContact(outerDelay);
-}
-
-/**
- * The header logo and the home item of the menu. From another page they open
- * home; on home they bring it back to the top, leaving the contact entry.
- */
-export function goHome() {
-    if (state.page !== 'home') {
-        showPage('home');
-        return;
-    }
-    scrollHomeToTop();
-    if (isContactEntry()) {
-        history.pushState({ page: 'home' }, '', baseUrl());
+    if (location.hash !== '#contact') {
+        history.pushState({ page: 'contact' }, '', `${baseUrl()}#contact`);
         hasHistoryEntry = true;
-        syncedEntry = null;
+        syncedUrl = null;
     }
 }
 
@@ -208,7 +172,7 @@ function recordHistoryEntry(pageId) {
     const method = hasHistoryEntry ? 'pushState' : 'replaceState';
     history[method]({ page: pageId }, '', urlForPage(pageId));
     hasHistoryEntry = true;
-    syncedEntry = null;
+    syncedUrl = null;
 }
 
 function swapActivePage(outEl, inEl, pageId) {
@@ -239,10 +203,26 @@ export function refreshPageScroll() {
     startPageScroll(pageEl, state.page);
 }
 
+// Inactive pages are in content-visibility: hidden, which skips their
+// rendering and keeps the first load light. Lazy loading relies on an
+// intersection that is never computed in a skipped subtree, so the images
+// of a page are switched to eager loading when that page opens.
+function loadPageImages(pageEl) {
+    pageEl.querySelectorAll('img[loading="lazy"]').forEach(img => {
+        img.loading = 'eager';
+        // Setting src again restarts a download the browser had deferred.
+        if (!img.complete || img.naturalWidth === 0) {
+            const src = img.getAttribute('src');
+            if (src) img.setAttribute('src', src);
+        }
+    });
+}
+
 function settlePage(inEl, pageId) {
     startPageScroll(inEl, pageId);
     if (hasScrollTrigger) ScrollTrigger.refresh();
     updateHeaderLogo(pageId);
+    loadPageImages(inEl);
     updateScrollbarWidth();
 }
 
@@ -331,9 +311,9 @@ export function resetActivePages() {
     });
 }
 
-/** Wires the "next page" arrows, the home shortcut, the project cards and the study overview links. */
+/** Wires the "next page" arrows, the home shortcut and the project cards. */
 export function initPageLinks() {
-    document.querySelectorAll('.page-next, .projects-shortcut, .projects-preview, .patchwork-item[data-target], .study-link[data-target], .study-cover[data-target]').forEach(link => {
+    document.querySelectorAll('.page-next, .projects-shortcut, .patchwork-item[data-target]').forEach(link => {
         link.addEventListener('click', event => {
             event.preventDefault();
             const targetPage = link.dataset.target;
@@ -346,17 +326,16 @@ export function initPageLinks() {
     });
 }
 
-/**
- * Displays the page the address asks for; an unknown fragment falls back to
- * home. A #contact link shared before contact kept the home address still
- * leads to the contact block, and the address bar then shows the home one.
- */
+/** Displays the page the address asks for; an unknown fragment falls back to home. */
 export function showInitialPage() {
     const requestedPage = pageFromHash();
     const initialPage = (requestedPage && requestedPage !== 'contact') ? requestedPage : 'home';
+    // For #contact the history is left alone: showPage would write the home
+    // address and drop the fragment, so a reload would no longer come back
+    // to the contact block.
     showPage(initialPage, { animate: false, updateHistory: requestedPage !== 'contact' });
     if (requestedPage === 'contact') {
-        history.replaceState({ page: 'home', contact: true }, '', baseUrl());
+        history.replaceState({ page: 'contact' }, '', '#contact');
     }
     // The landing entry now exists whichever branch ran: the next
     // navigation must add an entry, not overwrite this one.
@@ -374,13 +353,9 @@ export function showInitialPage() {
 
 // Brings the display in line with the address, without adding an entry.
 function showAddress(targetPage) {
-    // A #contact typed by hand becomes the contact entry at the home address.
-    if (targetPage === 'contact') {
-        history.replaceState({ page: 'home', contact: true }, '', baseUrl());
-    }
     // An unknown fragment shows home and leaves the address bar.
-    const pageId = targetPage === 'contact' ? 'home' : (targetPage || 'home');
-    if (pageId === 'home' && isContactEntry()) {
+    const pageId = targetPage || 'home';
+    if (targetPage === 'contact') {
         revealContact();
     } else if (pageId === 'home' && state.page === 'home') {
         scrollHomeToTop();
@@ -394,11 +369,11 @@ function showAddress(targetPage) {
 // change fires popstate and then hashchange for the same address: the
 // second event finds the address already synchronised and does nothing.
 function syncWithAddress() {
-    if (entryKey() === syncedEntry) return;
+    if (location.href === syncedUrl) return;
     const targetPage = pageFromHash();
     emit(EVENTS.HISTORY_NAVIGATION, { from: state.page, to: targetPage });
     showAddress(targetPage);
-    syncedEntry = entryKey();
+    syncedUrl = location.href;
 }
 
 /** Follows the browser history: Back and Forward, and fragments typed by hand. */

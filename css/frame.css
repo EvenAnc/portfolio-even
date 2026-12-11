@@ -93,20 +93,7 @@
     stroke-dasharray: 1800;
     stroke-dashoffset: 1800;
     transition: stroke-dashoffset 1.5s var(--ease-out);
-}
-
-/* Boiling line: sketch-frames.js stacks three bent versions of the line, shown in turn every
-   0.1s like the three sketch-wobble filters, with no filter to compute on each frame. */
-.sketch-rect-take {
-    animation: sketch-take var(--sketch-timing);
-}
-
-.sketch-rect-take--2 { animation-delay: -0.2s; }
-.sketch-rect-take--3 { animation-delay: -0.1s; }
-
-@keyframes sketch-take {
-    0% { opacity: 1; }
-    33.333%, 100% { opacity: 0; }
+    animation: sketch-wobble var(--sketch-timing);
 }
 
 .frame-wrap:hover > .sketch-rect-svg {
