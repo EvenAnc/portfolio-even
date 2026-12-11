@@ -158,6 +158,11 @@
     position: relative;
 }
 
+/* A torn sheet: its clip path already hides the shadow in Chrome and Safari,
+   but Firefox kept painting it at every scrolled frame (39 sheets on the
+   drawings page, 40 instead of 59 images/s) and showed a sliver of it. */
+.drawing-sheet-wrap.torn-frame { box-shadow: none; }
+
 .drawing-sheet-wrap .media-frame-inner { background: var(--white); }
 
 /* Scans carry a white border: an 18% zoom crops it. */
