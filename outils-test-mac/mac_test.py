@@ -92,7 +92,7 @@ class Selenium:
     def glisser(self, css, pas):
         from selenium.webdriver.common.action_chains import ActionChains
         a = ActionChains(self.d).move_to_element(self._el(css)).click_and_hold()
-        for dx in pas: a = a.move_by_offset(dx, 0).pause(0.05)
+        for dx in pas: a = a.move_by_offset(dx, 0).pause(0.05 if abs(dx) > 20 else 0.016)
         a.release().perform()
     def touche(self, k):
         from selenium.webdriver.common.keys import Keys
@@ -153,6 +153,10 @@ def maquette(nav, navnom, v):
     ouvrir(nav, v, '#projet-diplome')
     r = nav.js(MAQ_PRETE); time.sleep(1)
     nav.js(DEPART); nav.glisser('.site-model-stage', [30, 30, 30, 30, -30, -30, -30, -30] * 4); r['glisser'] = stats(nav.js(ARRET))
+    d0 = nav.js("function () { return [window.__dessins, performance.now()]; }")
+    nav.glisser('.site-model-stage', [12] * 40 + [-12] * 40)
+    d1 = nav.js("function () { return [window.__dessins, performance.now()]; }")
+    r['images_3d_par_s_en_glissant'] = round(1000 * (d1[0] - d0[0]) / max(1, d1[1] - d0[1]), 1)
     nav.js(DEPART); time.sleep(4); r['rotation'] = stats(nav.js(ARRET))
     try: nav.capture_el('.site-model-stage', os.path.join(OUT, f'maquette_{navnom}_{v}.png'))
     except Exception as e: r['capture'] = str(e)[:100]
@@ -194,7 +198,9 @@ def gestes(nav, navnom, v):
             time.sleep(0.5)
             if nav.js("function () { var i = document.querySelector('#lightbox img'); return !!(i && i.complete && i.naturalWidth); }"): break
         time.sleep(0.8)
+        x0 = nav.js("function () { var l = document.getElementById('lightbox'); return [].slice.call(l.querySelectorAll('img, canvas, iframe, object, embed, picture, .lightbox-image, [class*=stage]')).slice(0, 8).map(function (e) { var r = e.getBoundingClientRect(); return e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0] + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (e.src ? ' ' + String(e.currentSrc || e.src).split('/').pop().slice(0, 40) : '') + (e.tagName === 'IMG' ? ' ok=' + (e.complete && e.naturalWidth > 0) : ''); }); }")
         x = nav.js("function () { var l = document.getElementById('lightbox'); var s = getComputedStyle(l); var i = l.querySelector('img'); return {visible: s.visibility, opacite: s.opacity, image: !!(i && i.complete && i.naturalWidth) || !!l.querySelector('canvas'), src: i ? (i.currentSrc || i.src).split('/').pop() : null, taille: i ? i.naturalWidth + 'x' + i.naturalHeight : null}; }")
+        x['contenu'] = x0; x['erreurs'] = nav.js(ETAT)['erreurs']
         nav.capture(os.path.join(OUT, f'geste_visionneuse_{navnom}_{v}.png')); nav.touche('escape'); time.sleep(1); return x
     def film():
         ouvrir(nav, v, '')
