@@ -1,6 +1,6 @@
 /**
  * Notebook section: hand-ruled lines, and a cached rendering of the
- * torn-paper sheet for Safari.
+ * torn-paper sheet.
  */
 
 const DEFAULT_PAPER_COLOR = '#f2f0eb';
@@ -36,15 +36,13 @@ function paperSvg(width, height, background, margins, filterMarkup) {
 /**
  * The sheet carries an feTurbulence filter over the whole section. Safari
  * recomputes it on the CPU on every frame as soon as anything animates
- * elsewhere on the page, which makes the home page crawl. On WebKit only,
- * the same sheet is painted once into an SVG image (same filter, same
- * coordinates, same seed), which the browser caches like any other image.
- *
- * -webkit-hyphens is only recognised by WebKit: other engines return here
- * and keep the live filter.
+ * elsewhere on the page, and so does any browser drawing without graphics
+ * card: home scrolled at 48 images a second on a 1920 x 1080 screen, 60
+ * without the live filter (audit 11/12/2026). In every browser, the same
+ * sheet is painted once into an SVG image (same filter, same coordinates,
+ * same seed), which the browser caches like any other image.
  */
 export function initSafariPaperCache() {
-    if (!CSS.supports('-webkit-hyphens', 'none')) return;
     const sheet = document.querySelector('#notebook-section .notebook-sheet');
     const filterEl = document.getElementById('paper-tear');
     if (!sheet || !filterEl) return;

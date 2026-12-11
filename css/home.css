@@ -493,8 +493,9 @@
     clip-path: polygon(0% 3.5%, 10% 2.2%, 25% 3.8%, 40% 2%, 55% 4.2%, 70% 2.2%, 85% 3.8%, 100% 2.2%, 100% 96.2%, 85% 97.5%, 70% 96.2%, 55% 97.8%, 40% 96.2%, 25% 97.5%, 10% 96.2%, 0% 97.5%);
 }
 
-/* Safari recomputes the torn-paper filter on every frame, so the script draws the sheet once
-   into an image and sets this class. The red margin lines are part of the image. */
+/* The torn-paper filter was recomputed on every frame (Safari, machines without graphics card), so
+   the script draws the sheet once into an image and sets this class. The red margin lines are
+   part of the image. */
 .notebook-sheet.is-prerendered {
     filter: none;
     background-color: transparent;

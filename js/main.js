@@ -18,7 +18,7 @@ import { watchScrollbarWidth } from './page-scroll.js';
 import { playHeroIntro } from './hero.js';
 import { resetActivePages, initPageLinks, showInitialPage, initHistory, refreshPageScroll } from './router.js';
 import { initMenu } from './menu.js';
-import { initSafariPaperCache, initNotebookLines } from './notebook.js';
+import { initSafariPaperCache, initNotebookLines } from './notebook.js?v=20261211';
 import { initCarousels } from './carousel.js';
 import { initSiteModel } from './site-model/index.js?v=20261211';
 import { initSketchFrames } from './sketch-frames.js?v=20261211';
