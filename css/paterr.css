@@ -1494,7 +1494,13 @@
 
     .page--paterr .ba-grid--three .ba-item:nth-of-type(3) { grid-area: 2 / 1; }
     .page--paterr .ba-grid--three .ba-label { font-size: 1.05rem; }
-    .page--paterr .ba-grid--three .ba-full-btn { width: 34px; height: 34px; top: 6px; right: 6px; }
+
+    .page--paterr .ba-grid--three .ba-full-btn {
+        width: 34px;
+        height: 34px;
+        top: 6px;
+        right: 6px;
+    }
 }
 
 @media (max-width: 600px) {
@@ -1509,7 +1515,10 @@
         box-shadow: 3px 3px 0 var(--black);
     }
 
-    .page--paterr .ba-grid--three:not(.is-full) .ba-handle svg { width: 20px; height: 20px; }
+    .page--paterr .ba-grid--three:not(.is-full) .ba-handle svg {
+        width: 20px;
+        height: 20px;
+    }
 
     .page--paterr .ba-grid--three:not(.is-full) .ba-tag {
         bottom: 6px;
@@ -1577,6 +1586,7 @@
     }
 
     /* The project carousels send their arrows under the board on a phone (carousel.css): here they stay in their row. */
+
     /* relative, not static: the arrow's enlarged hit zone (::after, inset -10px) must stay on the arrow; with static it
        covered the whole panel and swallowed the before / after sliders (Even, 10/12/2026). */
     .pq-stage .pq-arrow-btn.carousel-arrow {

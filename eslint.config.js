@@ -56,7 +56,8 @@ const styleRules = {
 };
 
 export default [
-    { ignores: ['vendor/**'] },
+    // sketch-frames-takes.js: data written by a script (precomputed frame lines), not code.
+    { ignores: ['vendor/**', 'js/sketch-frames-takes.js'] },
     js.configs.recommended,
     {
         linterOptions: { reportUnusedDisableDirectives: 'error' },

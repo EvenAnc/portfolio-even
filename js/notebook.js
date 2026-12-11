@@ -16,6 +16,16 @@ const LINE_LEFT_PX = { base: 4, spread: 20 };
 const LINE_RIGHT_PX = { base: 6, spread: 35 };
 const LINE_OPACITY = { base: 0.18, spread: 0.12 };
 const FALLBACK_DRAW_DELAY_MS = 200;
+// The paper bitmap: sharp on a Retina screen, never larger (memory).
+const MAX_PAPER_RATIO = 2;
+const CALM_TIMEOUT_MS = 2000;
+
+// Runs a heavy one-off job when the browser is idle (Safari has no
+// requestIdleCallback: a short delay instead).
+function whenCalm(job) {
+    if ('requestIdleCallback' in window) requestIdleCallback(job, { timeout: CALM_TIMEOUT_MS });
+    else setTimeout(job, CALM_TIMEOUT_MS / 2);
+}
 
 // The two rules of the red margin (::before and ::after) are read back
 // from the stylesheet: they move on small screens.
@@ -36,12 +46,16 @@ function paperSvg(width, height, background, margins, filterMarkup) {
 /**
  * The sheet carries an feTurbulence filter over the whole section. Safari
  * recomputes it on the CPU on every frame as soon as anything animates
- * elsewhere on the page, which makes the home page crawl. On WebKit only,
- * the same sheet is painted once into an SVG image (same filter, same
- * coordinates, same seed), which the browser caches like any other image.
- *
- * -webkit-hyphens is only recognised by WebKit: other engines return here
- * and keep the live filter.
+ * elsewhere on the page, and so does any browser drawing without graphics
+ * card: home scrolled at 48 images a second on a 1920 x 1080 screen, 60
+ * without the live filter (audit 11/12/2026). In every browser, the same
+ * sheet is painted once into an SVG image (same filter, same coordinates,
+ * same seed). Firefox does not keep that image drawn: it recomputed the
+ * filter on every paint, up to 600 ms each while the sheet stretched on
+ * hover (Firefox profile from a Mac M1, 11/12/2026). So once the page is
+ * calm, the SVG is drawn a single time into a PNG image that replaces it:
+ * a plain bitmap that every browser keeps decoded and only scales (a canvas
+ * laid over the sheet stretched less smoothly in Firefox on Windows).
  */
 export function initSafariPaperCache() {
     if (!CSS.supports('-webkit-hyphens', 'none')) return;
@@ -51,6 +65,7 @@ export function initSafariPaperCache() {
 
     const filterMarkup = new XMLSerializer().serializeToString(filterEl);
     let lastSignature = '';
+    let lastBitmapUrl = '';
 
     function paint() {
         const width = sheet.offsetWidth;
@@ -62,8 +77,48 @@ export function initSafariPaperCache() {
         if (signature === lastSignature) return;
         lastSignature = signature;
         const svg = paperSvg(width, height, background, margins, filterMarkup);
-        sheet.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+        const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        sheet.style.backgroundImage = `url("${url}")`;
         sheet.classList.add('is-prerendered');
+        whenCalm(() => rasterize(url, width, height, signature));
+    }
+
+    // The SVG drawn once into a bitmap. Kept as the background only if the
+    // browser cannot decode it into a canvas.
+    async function rasterize(url, width, height, signature) {
+        const image = new Image();
+        image.src = url;
+        try {
+            await image.decode();
+        } catch {
+            return;
+        }
+        if (signature !== lastSignature) return;
+        const ratio = Math.min(window.devicePixelRatio || 1, MAX_PAPER_RATIO);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(resolve => {
+            canvas.toBlob(resolve, 'image/png');
+        });
+        if (!blob || signature !== lastSignature) return;
+        const bitmapUrl = URL.createObjectURL(blob);
+        const bitmap = new Image();
+        bitmap.src = bitmapUrl;
+        try {
+            await bitmap.decode();
+        } catch {
+            URL.revokeObjectURL(bitmapUrl);
+            return;
+        }
+        if (signature !== lastSignature) {
+            URL.revokeObjectURL(bitmapUrl);
+            return;
+        }
+        sheet.style.backgroundImage = `url("${bitmapUrl}")`;
+        if (lastBitmapUrl) URL.revokeObjectURL(lastBitmapUrl);
+        lastBitmapUrl = bitmapUrl;
     }
 
     // Repainted when the sheet changes size (rotation, a language switch
