@@ -51,6 +51,12 @@ MAQ_PRETE = """function () { return new Promise(function (res) { var m = documen
   requestAnimationFrame(f); }); }"""
 DEPART = """function () { window.__f = []; window.__run = true; var last = performance.now();
   function f(t) { window.__f.push(t - last); last = t; if (window.__run) requestAnimationFrame(f); } requestAnimationFrame(f); return 1; }"""
+TOILE = """function () { var c = document.querySelector('[data-site-model] canvas'); if (!c) return {canvas: false};
+  var s = document.createElement('canvas'); s.width = 160; s.height = Math.round(160 * c.height / c.width); var g = s.getContext('2d'); g.drawImage(c, 0, 0, s.width, s.height);
+  var d = g.getImageData(0, 0, s.width, s.height).data, n = 0; for (var i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && (d[i] + d[i + 1] + d[i + 2]) > 90) n++;
+  var b = document.querySelector('[data-site-model] [aria-pressed]');
+  return {pixels_dessines_pct: +(100 * n / (d.length / 4)).toFixed(1), rapport_pixels: +(c.width / c.clientWidth).toFixed(2), taille: c.width + 'x' + c.height,
+    rotation_active: b ? b.getAttribute('aria-pressed') : null, classes: document.documentElement.className, png: c.toDataURL('image/png')}; }"""
 ARRET = """function () { window.__run = false; return window.__f; }"""
 
 def stats(d):
@@ -151,6 +157,12 @@ def maquette(nav, navnom, v):
     try: nav.capture_el('.site-model-stage', os.path.join(OUT, f'maquette_{navnom}_{v}.png'))
     except Exception as e: r['capture'] = str(e)[:100]
     try:
+        x = nav.js(TOILE)
+        if x.get('png'):
+            import base64; open(os.path.join(OUT, f'maquette_toile_{navnom}_{v}.png'), 'wb').write(base64.b64decode(x.pop('png').split(',', 1)[1]))
+        r['toile'] = x
+    except Exception as e: r['toile'] = 'échec ' + str(e).split(chr(10))[0][:150]
+    try:
         nav.clic('.site-model-drop'); time.sleep(3.5)
         r['descente_posee'] = nav.js("function () { var x = document.querySelector('.site-model-rail'); return !!x && x.classList.contains('is-landed'); }")
         nav.capture_el('.site-model-stage', os.path.join(OUT, f'maquette_vue_site_{navnom}_{v}.png'))
@@ -164,7 +176,8 @@ def gestes(nav, navnom, v):
         except Exception as e: r[nom] = 'échec ' + str(e).split('\n')[0][:150]
     def cadre():
         ouvrir(nav, v, '#projets')
-        nav.survol('.page.is-active .sketch-rect-svg'); time.sleep(1.5)
+        nav.js("function () { var s = document.querySelector('.page.is-active .sketch-rect-svg'); var c = s.closest('a, button, figure, article, li') || s.parentElement; c.setAttribute('data-test-cible', ''); c.scrollIntoView({block: 'center'}); return 1; }"); time.sleep(0.8)
+        nav.survol('[data-test-cible]'); time.sleep(1.5)
         x = nav.js("function () { var s = document.querySelector('.page.is-active .sketch-rect-svg'); var p = s.querySelector('.sketch-rect-path') || s.querySelector('path'); return {svg: getComputedStyle(s).opacity, trait: p ? getComputedStyle(p).strokeDashoffset : null}; }")
         nav.capture(os.path.join(OUT, f'geste_cadre_{navnom}_{v}.png')); return x
     def carrousel():
@@ -176,15 +189,23 @@ def gestes(nav, navnom, v):
     def visionneuse():
         ouvrir(nav, v, '#projet-diplome')
         nav.js("function () { document.querySelector('.page.is-active .js-pdf-source').scrollIntoView({block: 'center'}); return 1; }"); time.sleep(1.5)
-        nav.clic('.page.is-active .js-pdf-source'); time.sleep(2.5)
-        x = nav.js("function () { var l = document.getElementById('lightbox'); var s = getComputedStyle(l); var i = l.querySelector('img'); return {visible: s.visibility, opacite: s.opacity, image: !!(i && i.complete && i.naturalWidth) || !!l.querySelector('canvas')}; }")
+        nav.clic('.page.is-active .js-pdf-source')
+        for _ in range(20):
+            time.sleep(0.5)
+            if nav.js("function () { var i = document.querySelector('#lightbox img'); return !!(i && i.complete && i.naturalWidth); }"): break
+        time.sleep(0.8)
+        x = nav.js("function () { var l = document.getElementById('lightbox'); var s = getComputedStyle(l); var i = l.querySelector('img'); return {visible: s.visibility, opacite: s.opacity, image: !!(i && i.complete && i.naturalWidth) || !!l.querySelector('canvas'), src: i ? (i.currentSrc || i.src).split('/').pop() : null, taille: i ? i.naturalWidth + 'x' + i.naturalHeight : null}; }")
         nav.capture(os.path.join(OUT, f'geste_visionneuse_{navnom}_{v}.png')); nav.touche('escape'); time.sleep(1); return x
     def film():
         ouvrir(nav, v, '')
         nav.clic('.page.is-active .film-preview'); time.sleep(1.5)
         if nav.js("function () { var s = document.querySelector('.film-player-start'); return !!s && s.offsetParent !== null; }"): nav.clic('.film-player-start')
         time.sleep(3)
-        x = nav.js("function () { var p = document.querySelector('.film-player'); var v = p.querySelector('video'); return {ouvert: p.classList.contains('is-open'), en_lecture: v ? (!v.paused && v.currentTime > 0) : null, temps: v ? +v.currentTime.toFixed(1) : null}; }")
+        x = nav.js("""function () { var p = document.querySelector('.film-player'); var v = p.querySelector('video'); return {ouvert: p.classList.contains('is-open'), en_lecture: v ? (!v.paused && v.currentTime > 0) : null, temps: v ? +v.currentTime.toFixed(1) : null,
+          pret: v ? v.readyState : null, reseau: v ? v.networkState : null, erreur: v && v.error ? v.error.code + ' ' + v.error.message : null, source: v ? (v.currentSrc || '').split('/').pop() : null,
+          largeur: v ? v.videoWidth : null}; }""")
+        if not x.get('en_lecture'):
+            x['essai_lecture'] = nav.js("function () { var v = document.querySelector('.film-player video'); if (!v) return 'pas de vidéo'; v.muted = true; return v.play().then(function () { return new Promise(function (r) { setTimeout(function () { r('lecture muette ok, temps ' + v.currentTime.toFixed(1)); }, 2000); }); }, function (e) { return 'refus : ' + e.name + ' ' + e.message; }); }")
         nav.capture(os.path.join(OUT, f'geste_film_{navnom}_{v}.png')); nav.touche('escape'); time.sleep(1); return x
     def langue():
         ouvrir(nav, v, ''); nav.clic('.lang-btn:last-of-type'); time.sleep(1)
@@ -201,7 +222,8 @@ if __name__ == '__main__':
         try:
             ouvrir(nav, 'actuel', '')
             ecrire({'nom': f'{navnom}-machine', 'navigateur': nav.version(), 'webgl': nav.js(GPU), 'etat': nav.js(ETAT)})
-            for nom, route in PAGES:
+            SEULEMENT = os.environ.get('SEULEMENT', 'pages,maquette,gestes').split(',')
+            for nom, route in (PAGES if 'pages' in SEULEMENT else []):
                 res = {}
                 for v in VERSIONS:
                     try: res[v] = page(nav, navnom, v, nom, route)
@@ -214,10 +236,11 @@ if __name__ == '__main__':
                         A_ = Image.open(a); Wd = Image.new('RGB', (A_.width * 2 + 10, A_.height), 'red'); Wd.paste(A_, (0, 0)); Wd.paste(Image.open(c), (A_.width + 10, 0))
                         Wd = Wd.resize((Wd.width // 2, Wd.height // 2)); Wd.save(os.path.join(OUT, f'{"ECART_" if pct > 0.5 else "debut_"}{navnom}_{nom}_{i:02d}.jpg'), quality=80)
                 ecrire({'nom': f'{navnom}-{nom}', 'ecart_pct': ec, **{v: res[v] for v in VERSIONS}})
-            for v in VERSIONS:
-                try: ecrire({'nom': f'{navnom}-maquette-{v}', **maquette(nav, navnom, v)})
-                except Exception as e: ecrire({'nom': f'{navnom}-maquette-{v}', 'echec': str(e).split(chr(10))[0][:300]})
-            for v in VERSIONS:
+            for k in (range(int(os.environ.get('MAQ_REPET', '1'))) if 'maquette' in SEULEMENT else []):
+              for v in VERSIONS:
+                try: ecrire({'nom': f'{navnom}-maquette-{v}-{k}', **maquette(nav, navnom, v)})
+                except Exception as e: ecrire({'nom': f'{navnom}-maquette-{v}-{k}', 'echec': str(e).split(chr(10))[0][:300]})
+            for v in (VERSIONS if 'gestes' in SEULEMENT else []):
                 try: ecrire({'nom': f'{navnom}-gestes-{v}', **gestes(nav, navnom, v)})
                 except Exception as e: ecrire({'nom': f'{navnom}-gestes-{v}', 'echec': str(e).split(chr(10))[0][:300]})
         except Exception: ecrire({'nom': f'{navnom}-echec', 'trace': traceback.format_exc()[-800:]})

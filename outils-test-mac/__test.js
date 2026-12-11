@@ -1,6 +1,9 @@
 (function () {
   var s = 12345;
   Math.random = function () { s |= 0; s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // Test seulement : garde l'image WebGL lisible après affichage, pour vérifier que la 3D est bien dessinée.
+  var gc = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, opts) { if (/webgl/.test(type)) { opts = Object.assign({}, opts || {}, { preserveDrawingBuffer: true }); } return gc.call(this, type, opts); };
   window.__errs = [];
   addEventListener('error', function (e) { __errs.push('erreur: ' + (e.message || (e.target && (e.target.currentSrc || e.target.src || e.target.href)) || '?')); }, true);
   addEventListener('unhandledrejection', function (e) { __errs.push('promesse: ' + String(e.reason && e.reason.message || e.reason).slice(0, 150)); });
