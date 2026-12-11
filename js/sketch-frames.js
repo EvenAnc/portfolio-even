@@ -2,8 +2,25 @@
  * Red sketch frames: five hand-drawn takes of the same rectangle, dealt out
  * across the site in document order, so that two neighbouring frames never
  * draw the same line. The frames stay hidden until hovered or touched, and
- * the paths are dealt once at start: nothing runs afterwards.
+ * the paths are dealt once at start.
+ *
+ * The line boils as if redrawn by hand: three bent versions of each take,
+ * stacked, shown in turn by a CSS animation of their opacity (frame.css).
+ * They used to come from three SVG displacement filters swapped on every
+ * frame, which slowed small machines down while a frame was drawn; the
+ * same bending is now computed once here, from the same noise.
  */
+
+import { fractalNoise } from './sketch-noise.js?v=20261211';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// The three #sketch-1..3 filters of index.html: seed, displacement scale.
+const BOIL_FILTERS = [[1, 5], [8, 6], [15, 4]];
+const BOIL_FREQUENCY = 0.015;
+const BOIL_OCTAVES = 2;
+// One point per unit of the 400 x 300 box keeps every corner and chip.
+const SAMPLE_STEP = 1;
 
 // Drawn in the 400 x 300 box of the frames, which stretches to each frame
 // (preserveAspectRatio none). Every take stays shorter than the 1800-unit
@@ -21,9 +38,68 @@ const FRAME_PATHS = [
     'M26 6 C150 11, 300 3, 380 8 C391 9, 395 15, 394 27 C390 120, 396 210, 391 278 C390 289, 384 293, 371 293 C260 290, 140 297, 25 291 C13 290, 7 285, 7 272 C9 190, 5 100, 9 25 C10 14, 16 8, 32 6',
 ];
 
-/** Gives each frame of the document its take of the red rectangle. */
+/**
+ * Bends a path as feDisplacementMap bent it: the filter moves every pixel by
+ * scale x (noise / 2) read at that pixel, so a point of the line lands at
+ * itself minus that offset. The filters worked in the units of the box, so
+ * the result holds for a frame of any size.
+ */
+function bendPath(probe, noise, scale) {
+    const length = probe.getTotalLength();
+    const points = [];
+    for (let s = 0; s <= length; s += SAMPLE_STEP) {
+        const { x, y } = probe.getPointAtLength(s);
+        const bx = x - scale / 2 * noise(0, x, y);
+        const by = y - scale / 2 * noise(1, x, y);
+        points.push(`${bx.toFixed(1)} ${by.toFixed(1)}`);
+    }
+    const closed = /z\s*$/i.test(probe.getAttribute('d'));
+    return `M${points.join(' L')}${closed ? ' Z' : ''}`;
+}
+
+/** Stores the three bent versions of a line once, in the shared defs, and returns their ids. */
+function boiledTakes(d, defs, cache) {
+    if (cache.has(d)) return cache.get(d);
+    const probe = document.createElementNS(SVG_NS, 'path');
+    probe.setAttribute('d', d);
+    defs.appendChild(probe);
+    const ids = BOIL_FILTERS.map(([seed, scale], k) => {
+        const take = document.createElementNS(SVG_NS, 'path');
+        take.id = `sketch-take-${cache.size}-${k + 1}`;
+        take.setAttribute('d', bendPath(probe, fractalNoise(seed, BOIL_FREQUENCY, BOIL_OCTAVES), scale));
+        defs.appendChild(take);
+        return take.id;
+    });
+    probe.remove();
+    cache.set(d, ids);
+    return ids;
+}
+
+/**
+ * Replaces a frame's path with three <use> of its bent versions. Each keeps
+ * the class sketch-rect-path, so every rule that draws the frame on hover or
+ * touch reaches it, and the stroke settings pass down to the shared path.
+ */
+function boilFrame(path, defs, cache) {
+    const ids = boiledTakes(path.getAttribute('d'), defs, cache);
+    ids.forEach((id, k) => {
+        const use = document.createElementNS(SVG_NS, 'use');
+        use.setAttribute('href', `#${id}`);
+        use.setAttribute('class', `sketch-rect-path sketch-rect-take sketch-rect-take--${k + 1}`);
+        path.before(use);
+    });
+    path.remove();
+}
+
+/** Gives each frame of the document its take of the red rectangle, boiling. */
 export function initSketchFrames() {
     document.querySelectorAll('svg.sketch-rect-svg[viewBox="0 0 400 300"] .sketch-rect-path').forEach((path, index) => {
         path.setAttribute('d', FRAME_PATHS[index % FRAME_PATHS.length]);
+    });
+    const defs = document.querySelector('svg.svg-filters defs');
+    if (!defs) return;
+    const cache = new Map();
+    document.querySelectorAll('svg.sketch-rect-svg path.sketch-rect-path').forEach(path => {
+        boilFrame(path, defs, cache);
     });
 }

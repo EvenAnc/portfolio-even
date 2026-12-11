@@ -20,7 +20,8 @@ import { initMenu } from './menu.js';
 import { initSafariPaperCache, initNotebookLines } from './notebook.js';
 import { initCarousels } from './carousel.js';
 import { initSiteModel } from './site-model/index.js?v=20261208';
-import { initSketchFrames } from './sketch-frames.js';
+import { initSketchFrames } from './sketch-frames.js?v=20261211';
+import { initSketchIdle } from './sketch-idle.js?v=20261211';
 import { initSketchbook } from './sketchbook.js';
 import { initTouchReveal } from './touch-reveal.js';
 import { initProjectsPreview } from './projects-preview.js';
@@ -73,6 +74,8 @@ function init() {
     initCarousels();
     initSiteModel();
     initSketchFrames();
+    // After the frames: it watches the boiling lines they create.
+    initSketchIdle();
     initSketchbook();
 
     initLightbox();
