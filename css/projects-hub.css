@@ -154,6 +154,13 @@
     border: 1px solid rgb(255 255 255 / 5%);
 }
 
+/* Firefox draws this blur inside the rotated card only, where it changes no pixel,
+   yet recomputes it at every scrolled frame (projects page 28 instead of 77 images/s
+   with the header blur off). */
+@supports (-moz-appearance: none) {
+    .polaroid-tape { backdrop-filter: none; }
+}
+
 .patchwork-item:nth-child(even) .polaroid-tape {
     transform: translateX(-50%) rotate(3deg);
     top: -10px;
