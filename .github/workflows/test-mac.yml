@@ -38,7 +38,7 @@ jobs:
           R=resultats-mac
           sudo safaridriver --enable > $R/preparation.txt 2>&1; echo "safaridriver: $?" >> $R/preparation.txt
           python -m pip install --quiet selenium pillow >> $R/preparation.txt 2>&1; echo "pip: $?" >> $R/preparation.txt
-          git worktree add ../matin 68bcd61 >> $R/preparation.txt 2>&1; echo "matin: $?" >> $R/preparation.txt
+          git worktree add ../matin 23c5acc >> $R/preparation.txt 2>&1; echo "matin: $?" >> $R/preparation.txt
           python outils-test-mac/serveur.py 8001 ../matin > $R/serveur_matin.txt 2>&1 &
           python outils-test-mac/serveur.py 8002 . > $R/serveur_actuel.txt 2>&1 &
           for i in $(seq 1 60); do
@@ -47,7 +47,7 @@ jobs:
           done
           echo "serveurs prêts après ${i} s : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8001/) $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8002/)" >> $R/preparation.txt
           cat $R/preparation.txt
-          MAQ_REPET=1 python outils-test-mac/mac_test.py $R safari:gestes,chrome2x:pages+maquette 2>&1 | tee $R/journal.txt
+          MAQ_REPET=1 python outils-test-mac/mac_test.py $R safari:carnet,firefox:carnet,chrome2x:carnet 2>&1 | tee $R/journal.txt
           exit 0
       - name: Publier les résultats (branche mac-resultats)
         if: always()

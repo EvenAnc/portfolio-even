@@ -69,6 +69,7 @@ class Selenium:
     def __init__(self, nom):
         from selenium import webdriver
         if nom == 'safari': self.d = webdriver.Safari()
+        elif nom == 'firefox': self.d = webdriver.Firefox()
         else:
             o = webdriver.ChromeOptions(); o.add_argument('--mute-audio')
             if nom == 'chrome2x': o.add_argument('--force-device-scale-factor=2')   # écran Retina, comme un MacBook; o.add_argument('--no-first-run'); o.add_argument('--autoplay-policy=no-user-gesture-required')
@@ -177,6 +178,17 @@ def maquette(nav, navnom, v):
     except Exception as e: r['descente'] = 'échec ' + str(e)[:120]
     r['erreurs'] = nav.js(ETAT)['erreurs']; return r
 
+def carnet(nav, navnom, v):
+    ouvrir(nav, v, '')
+    nav.js("function () { document.querySelector('#notebook-section').scrollIntoView({block: 'center'}); return 1; }"); time.sleep(4)
+    r = {'image': nav.js("function () { var f = getComputedStyle(document.querySelector('.notebook-sheet')).backgroundImage; return f.indexOf('blob:') >= 0 ? 'png' : (f.indexOf('svg') >= 0 ? 'svg' : f.slice(0, 30)); }")}
+    nav.js(DEPART)
+    for _ in range(4):
+        nav.survol('#notebook-section .notebook-inner'); time.sleep(1.2); nav.survol('.site-header'); time.sleep(1.2)
+    r['survol'] = stats(nav.js(ARRET))
+    r['defil'] = stats(nav.js(IMAGES, 3000, True)); r['erreurs'] = nav.js(ETAT)['erreurs']
+    return r
+
 def gestes(nav, navnom, v):
     r = {}
     def essai(nom, f):
@@ -252,6 +264,10 @@ if __name__ == '__main__':
               for v in VERSIONS:
                 try: ecrire({'nom': f'{navnom}-maquette-{v}-{k}', **maquette(nav, navnom, v)})
                 except Exception as e: ecrire({'nom': f'{navnom}-maquette-{v}-{k}', 'echec': str(e).split(chr(10))[0][:300]})
+            for k in (range(2) if 'carnet' in SEULEMENT else []):
+                for v in VERSIONS:
+                    try: ecrire({'nom': f'{navnom}-carnet-{v}-{k}', **carnet(nav, navnom, v)})
+                    except Exception as e: ecrire({'nom': f'{navnom}-carnet-{v}-{k}', 'echec': str(e).split(chr(10))[0][:300]})
             for v in (VERSIONS if 'gestes' in SEULEMENT else []):
                 try: ecrire({'nom': f'{navnom}-gestes-{v}', **gestes(nav, navnom, v)})
                 except Exception as e: ecrire({'nom': f'{navnom}-gestes-{v}', 'echec': str(e).split(chr(10))[0][:300]})
