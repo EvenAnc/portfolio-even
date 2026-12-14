@@ -59,8 +59,39 @@ TOILE = """function () { var c = document.querySelector('[data-site-model] canva
     rotation_active: b ? b.getAttribute('aria-pressed') : null, classes: document.documentElement.className, png: c.toDataURL('image/png')}; }"""
 ARRET = """function () { window.__run = false; return window.__f; }"""
 
+APPAR = """function (ms) { return new Promise(function (res) {
+  var p = document.querySelector('.page.is-active'); var sc = (p && p.scrollHeight > p.clientHeight + 50) ? p : document.scrollingElement;
+  var imgs = Array.prototype.slice.call((p || document).querySelectorAll('img')), info = imgs.map(function () { return null; });
+  var d = [], rev = [], last = performance.now(), t0 = last, end = last + ms, tw = 0, y0 = sc.scrollTop, lenis = true;
+  function visible(i) { var r = i.getBoundingClientRect(); return r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }
+  function f(t) {
+    var dt = t - last; d.push(dt); last = t;
+    if (t - tw > 50) { tw = t; var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2) || sc;
+      el.dispatchEvent(new WheelEvent('wheel', {deltaY: 80, deltaMode: 0, bubbles: true, cancelable: true, clientX: innerWidth / 2, clientY: innerHeight / 2})); }
+    if (t - t0 > 400 && sc.scrollTop === y0) lenis = false;
+    if (!lenis) sc.scrollTop += dt * 1.6;
+    var anim = document.getAnimations().some(function (a) { return a.playState === 'running' && (a instanceof CSSTransition) && /opacity|transform/.test(a.transitionProperty); });
+    if (anim) rev.push(dt);
+    imgs.forEach(function (i, k) { if (info[k] || !visible(i)) return; var o = info[k] = {e: t, pret: null};
+      var go = function () { (i.decode ? i.decode() : Promise.resolve()).then(function () { o.pret = performance.now(); }, function () { o.pret = -1; }); };
+      if (i.complete) go(); else { i.addEventListener('load', go, {once: true}); i.addEventListener('error', function () { o.pret = -1; }, {once: true}); } });
+    if (t < end && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2) requestAnimationFrame(f);
+    else setTimeout(function () { var del = info.filter(function (o) { return o && o.pret !== -1; }).map(function (o) { return o.pret === null ? 9999 : Math.max(0, o.pret - o.e); });
+      res({d: d, rev: rev, del: del, lenis: lenis, parcouru: sc.scrollTop - y0}); }, 1500);
+  }
+  requestAnimationFrame(f); }); }"""
+
+def resume_delais(v):
+    s = sorted(v) or [0]; q = lambda x: round(s[min(len(s) - 1, int(len(s) * x))])
+    return {'images': len(v), 'med_ms': q(0.5), 'p90_ms': q(0.9), 'max_ms': round(s[-1]), 'plus_100ms': sum(1 for x in v if x > 100), 'plus_300ms': sum(1 for x in v if x > 300)}
+
+def apparitions(nav, navnom, v, route):
+    ouvrir(nav, v, route); r = nav.js(APPAR, 6000)
+    return {'defil': stats(r['d']), 'pendant_apparitions': stats(r['rev']), 'images': resume_delais(r['del']), 'lenis': r['lenis'], 'parcouru': round(r['parcouru']), 'erreurs': nav.js(ETAT)['erreurs']}
+
 def stats(d):
-    d = [x for x in (d or [])[1:] if x > 0] or [0]
+    d = [x for x in (d or [])[1:] if x > 0]
+    if not d: return None
     s = sorted(d); p95 = s[max(0, int(len(s) * 0.95) - 1)]
     return {'fps': round(1000 * len(d) / max(sum(d), 1), 1), 'p95_ms': round(p95, 1), 'pire_ms': round(max(d), 1), 'lentes': sum(1 for x in d if x > 50)}
 
@@ -268,6 +299,13 @@ if __name__ == '__main__':
                 for v in VERSIONS:
                     try: ecrire({'nom': f'{navnom}-carnet-{v}-{k}', **carnet(nav, navnom, v)})
                     except Exception as e: ecrire({'nom': f'{navnom}-carnet-{v}-{k}', 'echec': str(e).split(chr(10))[0][:300]})
+            for k in (range(int(os.environ.get('REPET', '2'))) if 'apparitions' in SEULEMENT else []):
+                for nom, route in PAGES:
+                    res = {}
+                    for v in VERSIONS:
+                        try: res[v] = apparitions(nav, navnom, v, route)
+                        except Exception as e: res[v] = {'echec': str(e).split(chr(10))[0][:300]}
+                    ecrire({'nom': f'{navnom}-apparitions-{nom}-{k}', **res})
             for v in (VERSIONS if 'gestes' in SEULEMENT else []):
                 try: ecrire({'nom': f'{navnom}-gestes-{v}', **gestes(nav, navnom, v)})
                 except Exception as e: ecrire({'nom': f'{navnom}-gestes-{v}', 'echec': str(e).split(chr(10))[0][:300]})
