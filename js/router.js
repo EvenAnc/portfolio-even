@@ -245,9 +245,11 @@ export function refreshPageScroll() {
 // 14/12/2026). Each page now fetches its lazy images two screens ahead, and once
 // the page is calm the rest one at a time, at low priority, so that they are
 // ready before the visitor gets there without flooding the opening of the page.
-// data-stay-lazy marks the hidden slides of the study carousels, which sit beside
-// the screen, not below it: they come last, once the page has loaded.
+// data-stay-lazy marks the hidden slides of the carousels, which sit beside the
+// screen, clipped by their carousel: when a carousel nears, its next two slides
+// come at once (it may start playing), the others last, with the slow fetching.
 const IMAGE_LEAD = '200% 0px';
+const SLIDES_AHEAD = 2;
 const CALM_TIMEOUT_MS = 3000;
 let imageWatcher = null;
 let trickleRun = 0;
@@ -292,10 +294,12 @@ function watchPageImages(pageEl) {
         entries.forEach(entry => {
             if (!entry.isIntersecting) return;
             imageWatcher.unobserve(entry.target);
-            fetchNow(entry.target);
+            if (entry.target.tagName === 'IMG') fetchNow(entry.target);
+            else [...entry.target.querySelectorAll('img[loading="lazy"][data-stay-lazy]')].slice(0, SLIDES_AHEAD).forEach(fetchNow);
         });
     }, { root: pageEl, rootMargin: IMAGE_LEAD });
     images.forEach(img => imageWatcher.observe(img));
+    new Set(slides.map(img => img.closest('.carousel')).filter(Boolean)).forEach(carousel => imageWatcher.observe(carousel));
     // After the load event: an image switched to eager before it would hold that event back.
     const start = () => trickle([...images, ...slides], run);
     const whenCalm = () => {
