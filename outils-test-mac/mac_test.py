@@ -79,13 +79,14 @@ APPAR = """function (ms) { return new Promise(function (res) {
     if (!lenis) sc.scrollTop += dt * 1.6;
     var anim = document.getAnimations().some(function (a) { return a.playState === 'running' && (a instanceof CSSTransition) && /opacity|transform/.test(a.transitionProperty); });
     if (anim) rev.push(dt);
-    imgs.forEach(function (i, k) { if (info[k] || !visible(i)) return; var o = info[k] = {e: t, pret: null}; ev.push([t, 'entre ' + String(i.currentSrc || i.src).split('/').pop().slice(0, 30)]);
+    imgs.forEach(function (i, k) { if (info[k] || !visible(i)) return; var o = info[k] = {e: t, pret: null, n: String(i.currentSrc || i.src).split('/').pop().slice(0, 40) + (i.hasAttribute('data-stay-lazy') ? ' (stay)' : '') + ' ' + i.loading}; ev.push([t, 'entre ' + String(i.currentSrc || i.src).split('/').pop().slice(0, 30)]);
       var go = function () { (i.decode ? i.decode() : Promise.resolve()).then(function () { o.pret = performance.now(); }, function () { o.pret = -1; }); };
       if (i.complete) go(); else { i.addEventListener('load', go, {once: true}); i.addEventListener('error', function () { o.pret = -1; }, {once: true}); } });
     if (t < end && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2) requestAnimationFrame(f);
     else setTimeout(function () { var del = info.filter(function (o) { return o && o.pret !== -1; }).map(function (o) { return o.pret === null ? 9999 : Math.max(0, o.pret - o.e); });
       mo.disconnect(); var cause = lentes.map(function (l) { return [l[2], ev.filter(function (e) { return e[0] >= l[0] - 20 && e[0] <= l[1]; }).map(function (e) { return e[1]; }).slice(0, 8)]; });
-      res({d: d, rev: rev, del: del, lenis: lenis, parcouru: sc.scrollTop - y0, causes: cause}); }, 1500);
+      var tard = info.filter(function (o) { return o && (o.pret === null || o.pret - o.e > 300); }).map(function (o) { return o.n + ' ' + (o.pret === null ? 'jamais' : Math.round(o.pret - o.e)); }).slice(0, 12);
+      res({tard: tard, d: d, rev: rev, del: del, lenis: lenis, parcouru: sc.scrollTop - y0, causes: cause}); }, 1500);
   }
   requestAnimationFrame(f); }); }"""
 
@@ -95,7 +96,7 @@ def resume_delais(v):
 
 def apparitions(nav, navnom, v, route):
     ouvrir(nav, v, route); r = nav.js(APPAR, 6000)
-    return {'defil': stats(r['d']), 'pendant_apparitions': stats(r['rev']), 'images': resume_delais(r['del']), 'lenis': r['lenis'], 'parcouru': round(r['parcouru']), 'causes': r.get('causes', [])[:25], 'erreurs': nav.js(ETAT)['erreurs']}
+    return {'defil': stats(r['d']), 'pendant_apparitions': stats(r['rev']), 'images': resume_delais(r['del']), 'lenis': r['lenis'], 'parcouru': round(r['parcouru']), 'causes': r.get('causes', [])[:25], 'tard': r.get('tard', []), 'erreurs': nav.js(ETAT)['erreurs']}
 
 def stats(d):
     d = [x for x in (d or [])[1:] if x > 0]

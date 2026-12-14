@@ -242,14 +242,20 @@ export function refreshPageScroll() {
 // Native lazy loading waits until an image is about to show, and inside the
 // page box, which scrolls on its own, Firefox and Safari only start it when the
 // image reaches the screen: online, it then appeared late (Firefox on a Mac,
-// 14/12/2026). Each page watches its own lazy images and fetches them a screen
-// and a half ahead. data-stay-lazy keeps native loading for the hidden slides of
-// the study carousels, which sit beside the screen, not below it.
-const IMAGE_LEAD = '150% 0px';
+// 14/12/2026). Each page now fetches its lazy images two screens ahead, and once
+// the page is calm the rest one at a time, at low priority, so that they are
+// ready before the visitor gets there without flooding the opening of the page.
+// data-stay-lazy marks the hidden slides of the study carousels, which sit beside
+// the screen, not below it: they come last, once the page has loaded.
+const IMAGE_LEAD = '200% 0px';
+const CALM_TIMEOUT_MS = 3000;
 let imageWatcher = null;
+let trickleRun = 0;
 
 /** Fetches an image now, restarting a download the browser had deferred. */
 function fetchNow(img) {
+    // Once only: setting src again on an image already downloading would start it over.
+    if (img.loading === 'eager') return;
     img.loading = 'eager';
     if (!img.complete || img.naturalWidth === 0) {
         const src = img.getAttribute('src');
@@ -257,9 +263,27 @@ function fetchNow(img) {
     }
 }
 
+/** Fetches the images still lazy, one after the other, until the page changes. */
+function trickle(images, run) {
+    if (run !== trickleRun) return;
+    const next = images.find(img => img.loading === 'lazy');
+    if (!next) return;
+    next.fetchPriority = 'low';
+    fetchNow(next);
+    const go = () => trickle(images, run);
+    if (next.complete) {
+        setTimeout(go, 0);
+        return;
+    }
+    next.addEventListener('load', go, { once: true });
+    next.addEventListener('error', go, { once: true });
+}
+
 function watchPageImages(pageEl) {
     if (imageWatcher) imageWatcher.disconnect();
-    const images = pageEl.querySelectorAll('img[loading="lazy"]:not([data-stay-lazy])');
+    const run = ++trickleRun;
+    const images = [...pageEl.querySelectorAll('img[loading="lazy"]:not([data-stay-lazy])')];
+    const slides = [...pageEl.querySelectorAll('img[loading="lazy"][data-stay-lazy]')];
     if (!('IntersectionObserver' in window)) {
         images.forEach(fetchNow);
         return;
@@ -272,6 +296,14 @@ function watchPageImages(pageEl) {
         });
     }, { root: pageEl, rootMargin: IMAGE_LEAD });
     images.forEach(img => imageWatcher.observe(img));
+    // After the load event: an image switched to eager before it would hold that event back.
+    const start = () => trickle([...images, ...slides], run);
+    const whenCalm = () => {
+        if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: CALM_TIMEOUT_MS });
+        else setTimeout(start, CALM_TIMEOUT_MS);
+    };
+    if (document.readyState === 'complete') whenCalm();
+    else window.addEventListener('load', whenCalm, { once: true });
 }
 
 function settlePage(inEl, pageId) {
