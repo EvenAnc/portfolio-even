@@ -239,10 +239,46 @@ export function refreshPageScroll() {
     startPageScroll(pageEl, state.page);
 }
 
+// Native lazy loading waits until an image is about to show, and inside the
+// page box, which scrolls on its own, Firefox and Safari only start it when the
+// image reaches the screen: online, it then appeared late (Firefox on a Mac,
+// 14/12/2026). Each page watches its own lazy images and fetches them a screen
+// and a half ahead. data-stay-lazy keeps native loading for the hidden slides of
+// the study carousels, which sit beside the screen, not below it.
+const IMAGE_LEAD = '150% 0px';
+let imageWatcher = null;
+
+/** Fetches an image now, restarting a download the browser had deferred. */
+function fetchNow(img) {
+    img.loading = 'eager';
+    if (!img.complete || img.naturalWidth === 0) {
+        const src = img.getAttribute('src');
+        if (src) img.setAttribute('src', src);
+    }
+}
+
+function watchPageImages(pageEl) {
+    if (imageWatcher) imageWatcher.disconnect();
+    const images = pageEl.querySelectorAll('img[loading="lazy"]:not([data-stay-lazy])');
+    if (!('IntersectionObserver' in window)) {
+        images.forEach(fetchNow);
+        return;
+    }
+    imageWatcher = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            imageWatcher.unobserve(entry.target);
+            fetchNow(entry.target);
+        });
+    }, { root: pageEl, rootMargin: IMAGE_LEAD });
+    images.forEach(img => imageWatcher.observe(img));
+}
+
 function settlePage(inEl, pageId) {
     startPageScroll(inEl, pageId);
     if (hasScrollTrigger) ScrollTrigger.refresh();
     updateHeaderLogo(pageId);
+    watchPageImages(inEl);
     updateScrollbarWidth();
 }
 

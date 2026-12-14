@@ -62,22 +62,30 @@ ARRET = """function () { window.__run = false; return window.__f; }"""
 APPAR = """function (ms) { return new Promise(function (res) {
   var p = document.querySelector('.page.is-active'); var sc = (p && p.scrollHeight > p.clientHeight + 50) ? p : document.scrollingElement;
   var imgs = Array.prototype.slice.call((p || document).querySelectorAll('img')), info = imgs.map(function () { return null; });
-  var d = [], rev = [], last = performance.now(), t0 = last, end = last + ms, tw = 0, y0 = sc.scrollTop, lenis = true;
-  function visible(i) { var r = i.getBoundingClientRect(); return r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; }
+  var d = [], rev = [], last = performance.now(), t0 = last, end = last + ms, tw = 0, y0 = sc.scrollTop, lenis = true, ev = [], lentes = [];
+  function nm(e) { return e.tagName.toLowerCase() + '.' + String(e.className.baseVal != null ? e.className.baseVal : e.className).trim().split(/\s+/).filter(function (c) { return c !== 'is-idle'; }).slice(0, 2).join('.'); }
+  var mo = new MutationObserver(function (l) { var n = performance.now(); l.forEach(function (m) { var on = m.target.classList.contains('is-idle'); if (!on !== !(m.oldValue || '').match(/\bis-idle\b/)) ev.push([n, (on ? 'pause ' : 'reprise ') + nm(m.target)]);
+    else ev.push([n, 'classe ' + nm(m.target) + ' ' + (m.target.className.baseVal != null ? m.target.className.baseVal : m.target.className).replace(m.oldValue || '', '').trim().slice(0, 30)]); }); });
+  mo.observe(p || document.body, {subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true});
+  ['play', 'playing', 'loadeddata', 'load'].forEach(function (k) { document.addEventListener(k, function (e) { if (e.target && e.target.tagName) ev.push([performance.now(), k + ' ' + nm(e.target) + ' ' + String(e.target.currentSrc || '').split('/').pop().slice(0, 30)]); }, true); });
+  function visible(i) { var r = i.getBoundingClientRect(); if (!(r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)) return false;
+    var x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1), e = document.elementFromPoint(x, y);
+    return !!e && (e === i || i.contains(e) || (e.contains(i) && getComputedStyle(i).opacity !== '0' && getComputedStyle(i).visibility !== 'hidden')); }
   function f(t) {
-    var dt = t - last; d.push(dt); last = t;
+    var dt = t - last; d.push(dt); if (dt > 50) lentes.push([t - dt, t, Math.round(dt)]); last = t;
     if (t - tw > 50) { tw = t; var el = document.elementFromPoint(innerWidth / 2, innerHeight / 2) || sc;
       el.dispatchEvent(new WheelEvent('wheel', {deltaY: 80, deltaMode: 0, bubbles: true, cancelable: true, clientX: innerWidth / 2, clientY: innerHeight / 2})); }
     if (t - t0 > 400 && sc.scrollTop === y0) lenis = false;
     if (!lenis) sc.scrollTop += dt * 1.6;
     var anim = document.getAnimations().some(function (a) { return a.playState === 'running' && (a instanceof CSSTransition) && /opacity|transform/.test(a.transitionProperty); });
     if (anim) rev.push(dt);
-    imgs.forEach(function (i, k) { if (info[k] || !visible(i)) return; var o = info[k] = {e: t, pret: null};
+    imgs.forEach(function (i, k) { if (info[k] || !visible(i)) return; var o = info[k] = {e: t, pret: null}; ev.push([t, 'entre ' + String(i.currentSrc || i.src).split('/').pop().slice(0, 30)]);
       var go = function () { (i.decode ? i.decode() : Promise.resolve()).then(function () { o.pret = performance.now(); }, function () { o.pret = -1; }); };
       if (i.complete) go(); else { i.addEventListener('load', go, {once: true}); i.addEventListener('error', function () { o.pret = -1; }, {once: true}); } });
     if (t < end && sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2) requestAnimationFrame(f);
     else setTimeout(function () { var del = info.filter(function (o) { return o && o.pret !== -1; }).map(function (o) { return o.pret === null ? 9999 : Math.max(0, o.pret - o.e); });
-      res({d: d, rev: rev, del: del, lenis: lenis, parcouru: sc.scrollTop - y0}); }, 1500);
+      mo.disconnect(); var cause = lentes.map(function (l) { return [l[2], ev.filter(function (e) { return e[0] >= l[0] - 20 && e[0] <= l[1]; }).map(function (e) { return e[1]; }).slice(0, 8)]; });
+      res({d: d, rev: rev, del: del, lenis: lenis, parcouru: sc.scrollTop - y0, causes: cause}); }, 1500);
   }
   requestAnimationFrame(f); }); }"""
 
@@ -87,7 +95,7 @@ def resume_delais(v):
 
 def apparitions(nav, navnom, v, route):
     ouvrir(nav, v, route); r = nav.js(APPAR, 6000)
-    return {'defil': stats(r['d']), 'pendant_apparitions': stats(r['rev']), 'images': resume_delais(r['del']), 'lenis': r['lenis'], 'parcouru': round(r['parcouru']), 'erreurs': nav.js(ETAT)['erreurs']}
+    return {'defil': stats(r['d']), 'pendant_apparitions': stats(r['rev']), 'images': resume_delais(r['del']), 'lenis': r['lenis'], 'parcouru': round(r['parcouru']), 'causes': r.get('causes', [])[:25], 'erreurs': nav.js(ETAT)['erreurs']}
 
 def stats(d):
     d = [x for x in (d or [])[1:] if x > 0]
@@ -299,7 +307,7 @@ if __name__ == '__main__':
                 for v in VERSIONS:
                     try: ecrire({'nom': f'{navnom}-carnet-{v}-{k}', **carnet(nav, navnom, v)})
                     except Exception as e: ecrire({'nom': f'{navnom}-carnet-{v}-{k}', 'echec': str(e).split(chr(10))[0][:300]})
-            for k in (range(int(os.environ.get('REPET', '2'))) if 'apparitions' in SEULEMENT else []):
+            for k in (range(int(os.environ.get('REPET_DEBUT', '0')), int(os.environ.get('REPET_DEBUT', '0')) + int(os.environ.get('REPET', '2'))) if 'apparitions' in SEULEMENT else []):
                 for nom, route in PAGES:
                     res = {}
                     for v in VERSIONS:

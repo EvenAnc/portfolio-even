@@ -38,16 +38,16 @@ jobs:
           R=resultats-mac
           sudo safaridriver --enable > $R/preparation.txt 2>&1; echo "safaridriver: $?" >> $R/preparation.txt
           python -m pip install --quiet selenium pillow >> $R/preparation.txt 2>&1; echo "pip: $?" >> $R/preparation.txt
-          git worktree add ../matin 68bcd61 >> $R/preparation.txt 2>&1; echo "matin: $?" >> $R/preparation.txt
-          python outils-test-mac/serveur.py 8001 ../matin > $R/serveur_matin.txt 2>&1 &
-          python outils-test-mac/serveur.py 8002 . > $R/serveur_actuel.txt 2>&1 &
+          git worktree add ../matin 9568775 >> $R/preparation.txt 2>&1; echo "matin: $?" >> $R/preparation.txt
+          LENT=1 python outils-test-mac/serveur.py 8001 ../matin > $R/serveur_matin.txt 2>&1 &
+          LENT=1 python outils-test-mac/serveur.py 8002 . > $R/serveur_actuel.txt 2>&1 &
           for i in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:8001/ && curl -s -o /dev/null http://127.0.0.1:8002/ && break
             sleep 1
           done
           echo "serveurs prêts après ${i} s : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8001/) $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8002/)" >> $R/preparation.txt
           cat $R/preparation.txt
-          REPET=2 PAGES=accueil,projets,diplome,projet-diplome,paterr,synthese,dessins,hobbies python outils-test-mac/mac_test.py $R firefox:apparitions,safari:apparitions,chrome2x:apparitions 2>&1 | tee $R/journal.txt
+          LENT=1 REPET=2 PAGES=accueil,projet-diplome,paterr,synthese,dessins python outils-test-mac/mac_test.py $R firefox:apparitions,safari:apparitions,chrome2x:apparitions 2>&1 | tee $R/journal.txt
           exit 0
       - name: Publier les résultats (branche mac-resultats)
         if: always()
