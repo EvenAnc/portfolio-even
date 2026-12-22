@@ -12,6 +12,8 @@
  * hand-drawn style. A browser that still refuses gets a "play" button.
  */
 
+import { trapFocus, restoreFocus, MODAL_FADE_MS } from './core/dialog.js';
+import { clamp } from './core/math.js';
 import { state, on, EVENTS } from './core/state.js';
 
 // Seconds of film loaded ahead before playback starts.
@@ -20,16 +22,13 @@ const BUFFER_AHEAD_S = 12;
 const BUFFER_TIMEOUT_MS = 20000;
 // Below this measured connection speed (Mbit/s) the lighter film is chosen.
 const SD_BELOW_MBPS = 8;
-// Matches the closing fade of the stylesheet.
-const CLOSING_FADE_MS = 350;
 // Seconds moved by an arrow key, as on YouTube.
 const KEY_STEP_S = 5;
 
 let player = null;
 let video = null;
 let loader = null;
-let percent = null;
-let startBtn = null;
+let percentLabel = null;
 let focusBeforeOpen = null;
 let onCloseCallback = null;
 let waitTimer = null;
@@ -73,23 +72,34 @@ function bufferTarget() {
     return Math.min(BUFFER_AHEAD_S, duration - video.currentTime);
 }
 
+/** @param {'hidden'|'loading'|'start'|'failed'} mode */
 function showLoader(mode) {
     loader.classList.toggle('is-visible', mode !== 'hidden');
     loader.classList.toggle('is-start', mode === 'start');
+    loader.classList.toggle('is-failed', mode === 'failed');
 }
 
 function updatePercent() {
     const value = Math.min(100, Math.round((bufferedAhead() / Math.max(bufferTarget(), 0.1)) * 100));
-    percent.textContent = `${value} %`;
+    percentLabel.textContent = `${value} %`;
     return value;
+}
+
+// A browser that refuses to play gets the "play" button; a film that cannot be loaded, a message.
+function onPlayRefused() {
+    showLoader(video.error ? 'failed' : 'start');
+}
+
+function playFilm() {
+    showLoader('hidden');
+    video.play().catch(onPlayRefused);
 }
 
 function releaseFilm() {
     if (!isBuffering) return;
     isBuffering = false;
     clearTimeout(waitTimer);
-    showLoader('hidden');
-    video.play().catch(() => showLoader('start'));
+    playFilm();
 }
 
 function onProgress() {
@@ -111,30 +121,18 @@ function onFirstPlaying() {
     waitTimer = setTimeout(releaseFilm, BUFFER_TIMEOUT_MS);
 }
 
+function onFilmError() {
+    isBuffering = false;
+    clearTimeout(waitTimer);
+    showLoader('failed');
+}
+
 function onWaiting() {
     if (!isBuffering) showLoader('loading');
 }
 
 function onPlaying() {
     if (!isBuffering) showLoader('hidden');
-}
-
-function trapFocus(event) {
-    const focusables = [...player.querySelectorAll('button, video')]
-        .filter(element => element.offsetParent !== null);
-    if (!focusables.length) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (!player.contains(document.activeElement)) {
-        event.preventDefault();
-        first.focus();
-    } else if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-    }
 }
 
 function formatTime(seconds) {
@@ -167,7 +165,7 @@ function updateBar() {
 function seekTo(seconds) {
     const duration = filmDuration();
     if (!duration) return;
-    video.currentTime = Math.min(Math.max(0, seconds), Math.max(0, duration - 0.05));
+    video.currentTime = clamp(seconds, 0, Math.max(0, duration - 0.05));
     updateBar();
 }
 
@@ -176,12 +174,8 @@ function togglePlay() {
         releaseFilm();
         return;
     }
-    if (video.paused) {
-        showLoader('hidden');
-        video.play().catch(() => showLoader('start'));
-    } else {
-        video.pause();
-    }
+    if (video.paused) playFilm();
+    else video.pause();
 }
 
 function toggleFullscreen() {
@@ -190,14 +184,14 @@ function toggleFullscreen() {
     } else if (player.requestFullscreen) {
         player.requestFullscreen().catch(() => {});
     } else if (video.webkitEnterFullscreen) {
-        // iPhone: only the video itself can fill the screen, with the system's own bar.
-        video.webkitEnterFullscreen();
+        // iPhone: only the video itself can fill the screen, with the system's own bar, once it knows its size.
+        if (video.readyState > 0) video.webkitEnterFullscreen();
     }
 }
 
 function seekFromPointer(event) {
     const rect = timeline.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    const ratio = clamp((event.clientX - rect.left) / rect.width, 0, 1);
     seekTo(ratio * filmDuration());
 }
 
@@ -206,7 +200,7 @@ function onKeydown(event) {
     if (event.key === 'Escape') {
         closeFilm();
     } else if (event.key === 'Tab') {
-        trapFocus(event);
+        trapFocus(player, event);
     } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
         seekTo(video.currentTime + (event.key === 'ArrowRight' ? KEY_STEP_S : -KEY_STEP_S));
@@ -231,7 +225,7 @@ export function openFilm({ sources, poster, onClose }) {
     focusBeforeOpen = document.activeElement;
 
     isBuffering = false;
-    percent.textContent = '0 %';
+    percentLabel.textContent = '0 %';
     showLoader('loading');
     if (poster) video.poster = poster;
     else video.removeAttribute('poster');
@@ -244,19 +238,19 @@ export function openFilm({ sources, poster, onClose }) {
     player.setAttribute('aria-hidden', 'false');
     player.classList.add('is-open');
     if (state.scroll) state.scroll.stop();
-    document.body.style.overflow = 'hidden';
-    player.querySelector('.film-player-close').focus({ preventScroll: true });
+    // Not the close button: the space bar, pressed to pause, would close the film.
+    player.querySelector('.film-player-toggle').focus({ preventScroll: true });
 
     video.addEventListener('playing', onFirstPlaying);
     // Asked inside the click: the only moment a browser allows sound.
     video.play().catch(() => {
         video.removeEventListener('playing', onFirstPlaying);
-        showLoader('start');
+        onPlayRefused();
     });
 }
 
 /** Closes the player, stops the download and gives the page back. */
-export function closeFilm() {
+function closeFilm() {
     if (!player || !player.classList.contains('is-open')) return;
     isBuffering = false;
     clearTimeout(waitTimer);
@@ -267,24 +261,22 @@ export function closeFilm() {
     player.inert = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     if (state.scroll) state.scroll.start();
-    document.body.style.overflow = '';
 
     // Emptied once the fade has played: removing the source stops the download.
     clearTimer = setTimeout(() => {
         video.removeAttribute('src');
         video.load();
-    }, CLOSING_FADE_MS);
+    }, MODAL_FADE_MS);
 
-    const target = focusBeforeOpen;
+    restoreFocus(focusBeforeOpen);
     focusBeforeOpen = null;
-    if (target && target !== document.body && target.isConnected) target.focus({ preventScroll: true });
 
     const callback = onCloseCallback;
     onCloseCallback = null;
     if (callback) callback();
 }
 
-/** Wires the player that sits, hidden, at the end of the page. */
+/** Wires the player that sits, hidden, at the end of the page. Called by film-preview.js, which opens it. */
 export function initFilmPlayer() {
     player = document.getElementById('film-player');
     if (!player) return;
@@ -295,8 +287,7 @@ export function initFilmPlayer() {
     player.inert = true;
     video = player.querySelector('.film-player-video');
     loader = player.querySelector('.film-player-loader');
-    percent = player.querySelector('.film-player-loader-percent');
-    startBtn = player.querySelector('.film-player-start');
+    percentLabel = player.querySelector('.film-player-loader-percent');
     // Back or Forward changes the page underneath: the film must not stay over it.
     on(EVENTS.HISTORY_NAVIGATION, closeFilm);
 
@@ -304,6 +295,7 @@ export function initFilmPlayer() {
     video.addEventListener('canplaythrough', () => { if (isBuffering) releaseFilm(); });
     video.addEventListener('waiting', onWaiting);
     video.addEventListener('playing', onPlaying);
+    video.addEventListener('error', onFilmError);
     video.addEventListener('ended', () => { video.currentTime = 0; });
 
     timeline = player.querySelector('.film-player-timeline');
@@ -345,10 +337,7 @@ export function initFilmPlayer() {
         event.preventDefault();
     });
 
-    startBtn.addEventListener('click', () => {
-        showLoader('hidden');
-        video.play().catch(() => showLoader('start'));
-    });
+    player.querySelector('.film-player-start').addEventListener('click', playFilm);
     player.querySelector('.film-player-close').addEventListener('click', closeFilm);
     // A click on the dark around the film closes it; a click on the film does not.
     player.addEventListener('click', event => {

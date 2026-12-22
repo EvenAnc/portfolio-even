@@ -10,6 +10,9 @@
  */
 
 import { prefersReducedMotion } from './core/env.js';
+import { trapFocus, restoreFocus } from './core/dialog.js';
+import { onceVisible } from './core/loading.js';
+import { clamp, easeInOut } from './core/math.js';
 import { on, EVENTS } from './core/state.js';
 
 // The images start loading when the block comes within this many screens.
@@ -19,14 +22,14 @@ const PRELOAD_SCREENS = 1.5;
 const LOADS_AT_ONCE = 6;
 // Keyboard steps on the dot, in images.
 const PAGE_STEP = 10;
-// A drag across the whole image height (or width on a phone) goes from the
-// street to the basement.
-const DRAG_SPAN = 1;
 // Duration of the glide to a level name, in ms.
 const GLIDE_MS = 650;
 // The nudge played once when the block comes into view: down a few images and
 // back, so that the image itself shows that it moves.
 const NUDGE_FRAMES = 10;
+const NUDGE_GLIDE_MS = 700;
+// From the start of the nudge to the start of its way back.
+const NUDGE_BACK_MS = 900;
 // Its repeat, while the block stays in view and nobody has used it.
 const NUDGE_EVERY_MS = 3500;
 const KEY_STEPS = {
@@ -36,23 +39,19 @@ const KEY_STEPS = {
 // A pointer that moves less than this (px) between down and up is a click.
 const TAP_SLOP = 6;
 
-function clamp(value, min, max) {
-    return Math.min(max, Math.max(min, value));
-}
-
 function isReady(image) {
     return Boolean(image && image.complete && image.naturalWidth);
 }
 
 // The level reached: the last one whose first image is at or above the frame.
 function markLevel(descent, frame) {
-    let current = descent.stops[0];
-    descent.stops.forEach(stop => { if (Number(stop.dataset.frame) <= frame) current = stop; });
-    const currentFrame = current.dataset.frame;
-    descent.stops.forEach(stop => stop.classList.toggle('is-active', stop === current));
-    descent.captions.forEach(item => item.classList.toggle('is-active', item.dataset.frame === currentFrame));
-    // Screen readers announce the level, not only "37 of 144".
-    descent.dot.setAttribute('aria-valuetext', current.textContent.trim());
+    let level = 0;
+    descent.starts.forEach((start, index) => { if (start <= frame) level = index; });
+    [descent.stops, descent.captions].forEach(items => {
+        items.forEach((item, index) => item.classList.toggle('is-active', index === level));
+    });
+    // Screen readers announce the level, not only "37 of 182".
+    descent.dot.setAttribute('aria-valuetext', descent.stops[level].textContent.trim());
 }
 
 // Draws the wanted image or, while it is still loading, the closest one above
@@ -63,7 +62,10 @@ function draw(descent, force) {
     const { images, canvas } = descent;
     let source = frame;
     while (source > 0 && !isReady(images[source])) source -= 1;
-    if (isReady(images[source])) descent.context.drawImage(images[source], 0, 0, canvas.width, canvas.height);
+    if (isReady(images[source])) {
+        descent.context.drawImage(images[source], 0, 0, canvas.width, canvas.height);
+        descent.drawnFrom = source;
+    }
     descent.shownFrame = frame;
     descent.slider.style.setProperty('--at', String(frame / (descent.count - 1)));
     descent.dot.setAttribute('aria-valuenow', String(frame + 1));
@@ -75,10 +77,12 @@ function setFrame(descent, frame) {
     draw(descent, false);
 }
 
-function onImageLoaded(descent, frame) {
-    descent.loadedCount += 1;
-    descent.loadingBar.style.transform = `scaleX(${1 - descent.loadedCount / descent.count})`;
-    if (frame <= descent.frame) draw(descent, true);
+// Loaded or failed: the bar reaches its end either way.
+function onImageSettled(descent, frame) {
+    descent.settledCount += 1;
+    descent.loadingBar.style.transform = `scaleX(${1 - descent.settledCount / descent.count})`;
+    // Closer to the wanted image than the one drawn meanwhile.
+    if (frame <= descent.frame && frame > descent.drawnFrom) draw(descent, true);
 }
 
 // The image not asked for yet that is closest to the one on show, or -1.
@@ -97,9 +101,10 @@ function loadNext(descent) {
     descent.images[frame] = image;
     image.decoding = 'async';
     image.src = descent.pattern.replace('{n}', String(frame).padStart(3, '0'));
-    image.decode()
-        .then(() => onImageLoaded(descent, frame), () => {})
-        .then(() => loadNext(descent));
+    image.decode().catch(() => {}).then(() => {
+        onImageSettled(descent, frame);
+        loadNext(descent);
+    });
 }
 
 // A few at a time, from the image on show outwards: the street first.
@@ -120,8 +125,7 @@ function glide(descent, target, duration = GLIDE_MS) {
     const start = performance.now();
     const step = now => {
         const t = clamp((now - start) / duration, 0, 1);
-        const eased = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
-        setFrame(descent, from + (target - from) * eased);
+        setFrame(descent, from + (target - from) * easeInOut(t));
         if (t < 1) descent.glideId = requestAnimationFrame(step);
     };
     descent.glideId = requestAnimationFrame(step);
@@ -144,13 +148,14 @@ function frameOnRail(descent, event) {
     return fraction * (descent.count - 1);
 }
 
-// Pointer drag on an element. toFrame(event, startEvent, startFrame) gives the
-// image to show; onTap(event) runs when the pointer is released without having
-// moved (a click).
+// Pointer drag on an element. toFrame(event, drag) gives the image to show;
+// onTap(event, drag) runs instead when the pointer is released without having
+// moved (a click). drag holds where the press started: x, y, frame and target.
 function watchDrag(descent, element, toFrame, onTap) {
     let drag = null;
     element.addEventListener('pointerdown', event => {
-        if (event.button !== 0 || event.target.closest('.floor-close')) return;
+        // The first finger leads: a second one neither takes the drag over nor ends it.
+        if (event.button !== 0 || !event.isPrimary || event.target.closest('.floor-close')) return;
         cancelAnimationFrame(descent.glideId);
         // With pointer capture, pointerup is aimed at the captured element: what was pressed is kept here.
         drag = { x: event.clientX, y: event.clientY, frame: descent.frame, id: event.pointerId, moved: false, target: event.target };
@@ -162,35 +167,32 @@ function watchDrag(descent, element, toFrame, onTap) {
         element.classList.add('is-dragging');
         loadImages(descent);
         markUsed(descent);
-        if (!onTap) setFrame(descent, toFrame(event, drag));
         if (event.pointerType === 'mouse') event.preventDefault();
     });
     element.addEventListener('pointermove', event => {
-        if (!drag || event.pointerId !== drag.id) return;
+        if (event.pointerId !== drag?.id) return;
         if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > TAP_SLOP) drag.moved = true;
-        if (drag.moved || !onTap) setFrame(descent, toFrame(event, drag));
+        if (drag.moved) setFrame(descent, toFrame(event, drag));
     });
     element.addEventListener('pointerup', event => {
+        if (event.pointerId !== drag?.id) return;
         const pressed = drag;
-        const tapped = pressed && !pressed.moved && onTap;
         drag = null;
         element.classList.remove('is-dragging');
-        if (tapped) onTap(event, pressed);
+        if (!pressed.moved) onTap(event, pressed);
     });
-    element.addEventListener('pointercancel', () => {
+    element.addEventListener('pointercancel', event => {
+        if (event.pointerId !== drag?.id) return;
         drag = null;
         element.classList.remove('is-dragging');
     });
 }
 
 // The arrow, clicked once: down to the next tick of the rail (Even, 03/12/2026);
-// from the last level, back up to the street. The press is read on pointerdown
-// (03/12 fix: pointer capture sent pointerup to the slider, so the click on the
-// arrow was taken for a click on the rail at the arrow's own place: no move).
+// from the last level, back up to the street.
 function nextTick(descent) {
     const last = descent.count - 1;
-    const ticks = [...descent.stops.map(stop => Number(stop.dataset.frame)), last];
-    const next = ticks.find(frame => frame > descent.frame + 0.5);
+    const next = [...descent.starts, last].find(frame => frame > descent.frame + 0.5);
     glide(descent, next === undefined ? 0 : next);
 }
 
@@ -203,6 +205,7 @@ function toggleZoom(descent, open = !descent.zoomed) {
     descent.zoomed = open;
     const { frameEl } = descent;
     if (open) {
+        descent.focusBeforeZoom = document.activeElement;
         descent.layer = document.createElement('div');
         descent.layer.className = 'floor-zoom';
         descent.layer.setAttribute('role', 'dialog');
@@ -218,16 +221,20 @@ function toggleZoom(descent, open = !descent.zoomed) {
         descent.layer.remove();
         descent.layer = null;
         descent.closeBtn.hidden = true;
+        restoreFocus(descent.focusBeforeZoom);
     }
-    document.documentElement.classList.toggle('has-floor-zoom', open);
 }
 
 // Full screen: the wheel and the arrow keys go down the building (the page under the
-// layer cannot be reached anyway), Escape closes.
+// layer cannot be reached anyway), Escape closes, Tab stays inside.
 function watchZoomKeys(descent) {
     document.addEventListener('keydown', event => {
         // The dot has already answered its own keys.
         if (!descent.zoomed || event.defaultPrevented) return;
+        if (event.key === 'Tab') {
+            trapFocus(descent.layer, event);
+            return;
+        }
         if (event.key === 'Escape') toggleZoom(descent, false);
         else if (event.key in KEY_STEPS) setFrame(descent, descent.frame + KEY_STEPS[event.key]);
         else return;
@@ -243,7 +250,8 @@ function watchZoomKeys(descent) {
 }
 
 // On the image: down with a mouse, sideways with a finger (a vertical swipe
-// stays a page scroll, touch-action: pan-y in the stylesheet).
+// stays a page scroll, touch-action: pan-y in the stylesheet). A drag across
+// the whole image goes from the street to the basement.
 function imageDrag(descent) {
     const frameBox = descent.frameEl;
     watchDrag(descent, frameBox, (event, drag) => {
@@ -251,7 +259,7 @@ function imageDrag(descent) {
         const along = event.pointerType === 'mouse' || descent.zoomed
             ? (event.clientY - drag.y) / box.height
             : (event.clientX - drag.x) / box.width;
-        return drag.frame + (along / DRAG_SPAN) * (descent.count - 1);
+        return drag.frame + along * (descent.count - 1);
     }, () => toggleZoom(descent));
 }
 
@@ -261,7 +269,7 @@ function watchKeys(descent) {
         let frame;
         if (event.key === 'Home') frame = 0;
         else if (event.key === 'End') frame = last;
-        else if (event.key in KEY_STEPS) frame = clamp(descent.frame + KEY_STEPS[event.key], 0, last);
+        else if (event.key in KEY_STEPS) frame = descent.frame + KEY_STEPS[event.key];
         else return;
         event.preventDefault();
         markUsed(descent);
@@ -274,7 +282,7 @@ function watchKeys(descent) {
 // the rail, the level name in its middle (Even, 02/12/2026).
 function markStretches(descent) {
     const last = descent.count - 1;
-    const starts = descent.stops.map(stop => Number(stop.dataset.frame));
+    const { starts } = descent;
     const ends = [...starts.slice(1), last];
     const rail = descent.slider.querySelector('.floor-rail');
     [...starts, last].forEach(frame => {
@@ -289,34 +297,19 @@ function markStretches(descent) {
     });
 }
 
-// Loads the images ahead of time, and nudges the image once when the block is
-// well in view, unless the visitor already moved it.
-function watchApproach(descent) {
-    if (!('IntersectionObserver' in window)) {
-        loadImages(descent);
-        return;
-    }
-    const page = descent.root.closest('.page');
-    const loader = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        loader.disconnect();
-        loadImages(descent);
-    }, { root: page, rootMargin: `${PRELOAD_SCREENS * 100}% 0px` });
-    loader.observe(descent.root);
-
+// Nudges the image when the block is well in view, then every few seconds, to
+// catch the eye, until the visitor touches it (Even, 03/12/2026).
+function watchNudge(descent) {
     if (prefersReducedMotion()) return;
-    // Even, 03/12/2026: the nudge comes back every few seconds while the block is in view, to catch the
-    // eye, until the visitor touches it.
     let timer = 0;
     const nudge = () => {
         if (descent.used || descent.zoomed) return;
-        glide(descent, NUDGE_FRAMES, 700);
-        setTimeout(() => { if (!descent.used) glide(descent, 0, 700); }, 900);
+        glide(descent, NUDGE_FRAMES, NUDGE_GLIDE_MS);
+        setTimeout(() => { if (!descent.used) glide(descent, 0, NUDGE_GLIDE_MS); }, NUDGE_BACK_MS);
     };
     const nudger = new IntersectionObserver(entries => {
         const seen = entries.some(entry => entry.isIntersecting);
         clearInterval(timer);
-        timer = 0;
         if (!seen || descent.used) return;
         nudge();
         timer = setInterval(() => {
@@ -327,7 +320,7 @@ function watchApproach(descent) {
             }
             nudge();
         }, NUDGE_EVERY_MS);
-    }, { root: page, threshold: 0.7 });
+    }, { root: descent.root.closest('.page'), threshold: 0.7 });
     nudger.observe(descent.frameEl);
 }
 
@@ -347,6 +340,7 @@ function setupDescent(root) {
         closeBtn: root.querySelector('.floor-close'),
         zoomed: false,
         layer: null,
+        focusBeforeZoom: null,
         count: Number(root.dataset.count),
         pattern: root.dataset.src,
         slider: root.querySelector('.floor-slider'),
@@ -355,19 +349,22 @@ function setupDescent(root) {
         captions: [...root.querySelectorAll('.floor-caption-item')],
         loadingBar: root.querySelector('.floor-loading'),
         images: [],
-        loadedCount: 0,
+        settledCount: 0,
         frame: 0,
         shownFrame: -1,
+        drawnFrom: -1,
         glideId: 0,
         used: false,
     };
-    if (!descent.context || !descent.frameEl || !descent.closeBtn || !descent.navEl) return;
+    // First image of each level.
+    descent.starts = descent.stops.map(stop => Number(stop.dataset.frame));
+    descent.dot.setAttribute('aria-valuemax', String(descent.count));
     markStretches(descent);
-    descent.stops.forEach(stop => {
+    descent.stops.forEach((stop, index) => {
         stop.addEventListener('click', () => {
             loadImages(descent);
             markUsed(descent);
-            glide(descent, Number(stop.dataset.frame));
+            glide(descent, descent.starts[index]);
         });
     });
     watchDrag(descent, descent.slider, event => frameOnRail(descent, event), (event, pressed) => {
@@ -377,7 +374,10 @@ function setupDescent(root) {
     watchZoomKeys(descent);
     imageDrag(descent);
     watchKeys(descent);
-    watchApproach(descent);
+    // The name of the level, read by screen readers, changes with the language.
+    on(EVENTS.LANGUAGE_CHANGE, () => markLevel(descent, descent.frame));
+    onceVisible(root, () => loadImages(descent), { rootMargin: `${PRELOAD_SCREENS * 100}% 0px` });
+    watchNudge(descent);
 }
 
 export function initFloorDescent() {

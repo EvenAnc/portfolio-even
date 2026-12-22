@@ -8,6 +8,8 @@
  * where Even's red pin stands on the wooden model, with the name and postcode of the town.
  */
 
+import { toRadians, toDegrees } from '../core/math.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PX_PER_DEG = 2.4;
 const STRIP_DEGREES = 1080; // three turns, so the window never runs out
@@ -22,7 +24,7 @@ function svgElement(name, attributes) {
 /** Draws the strip: a tick every 10 degrees, a longer one every 45, the letters every 90. */
 function drawStrip(svg, lang) {
     svg.replaceChildren();
-    const letters = LETTERS[lang] || LETTERS.fr;
+    const letters = LETTERS[lang];
     const width = STRIP_DEGREES * PX_PER_DEG;
     svg.setAttribute('viewBox', `0 0 ${width} 40`);
     svg.setAttribute('width', width);
@@ -68,14 +70,13 @@ export function createCompass(container, lang) {
 
 /** Heading the visitor looks towards, from the turn of the model and its north. */
 export function headingOf(angleDeg, north) {
-    const a = angleDeg * Math.PI / 180;
+    const a = toRadians(angleDeg);
     const fx = Math.sin(a);
     const fz = -Math.cos(a);
     const [nx, nz] = north;
     const along = fx * nx + fz * nz;
     const across = fx * -nz + fz * nx;
-    const degrees = Math.atan2(across, along) * 180 / Math.PI;
-    return (degrees + 360) % 360;
+    return (toDegrees(Math.atan2(across, along)) + 360) % 360;
 }
 
 /** Places the pin over its point of the model, or hides it. */

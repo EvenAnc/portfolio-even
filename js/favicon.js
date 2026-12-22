@@ -3,7 +3,7 @@
  * visible.
  */
 
-import { prefersReducedMotion } from './core/env.js';
+import { prefersReducedMotion, onReducedMotionChange } from './core/env.js';
 
 const ICON_SIZE_PX = 100;
 const ICON_CORNER_RADIUS_PX = 25;
@@ -69,7 +69,8 @@ function showFrame(favicon, frame) {
     favicon.href = frame;
 }
 
-// The loop is suspended while the tab is hidden.
+// The loop is suspended while the tab is hidden, and stops on the first frame when reduced motion
+// is requested.
 function cycleFrames(favicon, frames) {
     let currentFrame = 0;
     let timer = null;
@@ -78,19 +79,15 @@ function cycleFrames(favicon, frames) {
         showFrame(favicon, frames[currentFrame]);
         currentFrame = (currentFrame + 1) % frames.length;
     };
-    const start = () => {
-        if (timer === null) timer = setInterval(showNextFrame, FRAME_INTERVAL_MS);
-    };
-    const stop = () => {
+    const update = () => {
         clearInterval(timer);
-        timer = null;
+        if (prefersReducedMotion()) showFrame(favicon, frames[0]);
+        else if (document.visibilityState === 'visible') timer = setInterval(showNextFrame, FRAME_INTERVAL_MS);
     };
 
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') start();
-        else stop();
-    });
-    if (document.visibilityState === 'visible') start();
+    document.addEventListener('visibilitychange', update);
+    onReducedMotionChange(update);
+    update();
 }
 
 /** Draws the frames once the display font is ready, then cycles them. */
@@ -100,9 +97,6 @@ export function initFavicon() {
 
     // The letter is drawn with the display font, which must be loaded.
     document.fonts.ready.then(() => {
-        const frames = drawFrames();
-        // A single still frame when reduced motion is requested.
-        if (prefersReducedMotion()) showFrame(favicon, frames[0]);
-        else cycleFrames(favicon, frames);
+        cycleFrames(favicon, drawFrames());
     });
 }

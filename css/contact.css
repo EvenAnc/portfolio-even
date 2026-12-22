@@ -30,9 +30,16 @@
 .copy-feedback {
     color: var(--red);
     opacity: 0;
+    visibility: hidden;
     transform: translateX(-10px);
     transition: all var(--dur-base) ease;
     pointer-events: none;
+}
+
+.copy-feedback.is-shown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(5px);
 }
 
 @media (max-width: 768px) {
@@ -179,7 +186,7 @@
 .sketch-rect-svg--button .sketch-rect-path { stroke-width: 2.5; }
 
 @media (hover: none), (pointer: coarse) {
-    /* Touch: the fields rise one after the other when they scroll into view. */
+    /* Touch: the fields rise when they scroll into view. */
     .form-field {
         opacity: 0;
         transform: translateY(16px);
@@ -190,9 +197,6 @@
         opacity: 1;
         transform: translateY(0);
     }
-
-    .form-field:nth-child(2) { transition-delay: 0.08s; }
-    .form-field:nth-child(3) { transition-delay: 0.16s; }
 }
 
 

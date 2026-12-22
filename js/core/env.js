@@ -12,9 +12,6 @@
 // report a hover capability.
 export const TOUCH_MEDIA_QUERY = '(hover: none), (pointer: coarse)';
 
-// Horizontal travel beyond which a touch counts as a swipe.
-export const SWIPE_MIN_DISTANCE_PX = 40;
-
 /**
  * @returns {boolean} true on a touch-first device
  */
@@ -37,9 +34,7 @@ export function prefersReducedMotion() {
  */
 export function onReducedMotionChange(handler) {
     const query = window.matchMedia(REDUCED_MOTION_QUERY);
-    // Safari 13 and older only have the deprecated addListener; they keep
-    // the preference read at each use.
-    if (query.addEventListener) query.addEventListener('change', () => handler(query.matches));
+    query.addEventListener('change', () => handler(query.matches));
 }
 
 // GSAP is missing when its file failed to load; see gsap-fallback.js.

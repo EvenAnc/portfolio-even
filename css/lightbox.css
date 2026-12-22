@@ -12,7 +12,7 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+    transition: opacity var(--dur-modal) ease, visibility 0s linear var(--dur-modal);
     cursor: default;
 }
 
@@ -20,7 +20,7 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transition: opacity 0.35s ease, visibility 0s linear 0s;
+    transition: opacity var(--dur-modal) ease, visibility 0s linear 0s;
 }
 
 .lightbox-logo {
@@ -72,7 +72,6 @@
 .lightbox-close {
     font-size: 2.4rem;
     line-height: 1;
-    top: max(18px, calc(18px + env(safe-area-inset-top)));
 }
 
 .lightbox-tool:hover,
@@ -134,16 +133,9 @@
     display: none;
     align-items: center;
     margin-right: 5px;
-    opacity: 0;
-    transform: translateX(10px);
-    transition: opacity var(--dur-base) ease, transform var(--dur-base) ease;
 }
 
-.lightbox.is-zoomed .lightbox-zoom {
-    display: flex;
-    opacity: 1;
-    transform: translateX(0);
-}
+.lightbox.is-zoomed .lightbox-zoom { display: flex; }
 
 .lightbox-zoom-track {
     position: absolute;
@@ -215,11 +207,16 @@
     border: 2.5px solid rgb(255 255 255 / 12%);
     border-top: 2.5px solid var(--red);
     border-radius: 50%;
-    animation: lightbox-spin 0.9s linear infinite;
+    animation: spin 0.9s linear infinite;
 }
 
 /* The spinner turns only while the loader shows (it kept turning, hidden, on every page). */
 .lightbox-loader:not(.is-active) .lightbox-spinner { animation-play-state: paused; }
+
+.lightbox-error {
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    color: var(--white);
+}
 
 .lightbox-dots {
     position: absolute;
@@ -257,7 +254,7 @@
     pointer-events: none;
 }
 
-/* The viewer normally fades in over 0.35s. During a view transition the browser snapshots the
+/* The viewer normally fades in. During a view transition the browser snapshots the
    incoming image while opacity is still 0, and the sheet would grow towards nothing. This class
    shows the viewer at once and is removed right after, so closing keeps its fade. Same weight
    as .lightbox[aria-hidden="false"] and declared after it. */
@@ -433,11 +430,7 @@
     /* Opening as a view transition: the default duration buries the movement. The sheet leads
        (slower, strongly decelerating, like lifting a sheet) and the rest fades out faster. With
        reduced motion the script opens the viewer without a transition. */
-    ::view-transition-group(open-sheet) {
-        animation-duration: 460ms;
-        animation-timing-function: var(--ease-out);
-    }
-
+    ::view-transition-group(open-sheet),
     ::view-transition-old(open-sheet),
     ::view-transition-new(open-sheet) {
         animation-duration: 460ms;
@@ -448,10 +441,6 @@
     ::view-transition-new(root) {
         animation-duration: 240ms;
     }
-}
-
-@keyframes lightbox-spin {
-    to { transform: rotate(360deg); }
 }
 
 /* Any element that opens the viewer on its own. */

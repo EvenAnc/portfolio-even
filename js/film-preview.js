@@ -11,17 +11,13 @@
 
 import { on, EVENTS } from './core/state.js';
 import { prefersReducedMotion } from './core/env.js';
-import { openFilm } from './film-player.js?v=20261222';
+import { savesData } from './core/loading.js';
+import { initFilmPlayer, openFilm } from './film-player.js?v=20261222';
 
 // Part of the frame that must be on screen for the preview to play.
 const VISIBLE_THRESHOLD = 0.3;
 
 const previews = [];
-
-function savesData() {
-    const connection = navigator.connection;
-    return Boolean(connection && connection.saveData);
-}
 
 function canPlayAlone() {
     return !prefersReducedMotion() && !savesData();
@@ -37,18 +33,17 @@ function play(preview) {
 }
 
 function pause(preview) {
-    if (!preview.video.paused) preview.video.pause();
+    preview.video.pause();
 }
 
 function observe(preview) {
-    const root = preview.element.closest('.page');
     const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
             preview.isVisible = entry.isIntersecting;
             if (entry.isIntersecting) play(preview);
             else pause(preview);
         });
-    }, { root, threshold: VISIBLE_THRESHOLD });
+    }, { root: preview.page, threshold: VISIBLE_THRESHOLD });
     observer.observe(preview.element);
 }
 
@@ -66,8 +61,9 @@ function openWhole(preview) {
     });
 }
 
-/** Wires every film preview of the site. */
+/** Wires the film player and every preview that opens it. */
 export function initFilmPreviews() {
+    initFilmPlayer();
     document.querySelectorAll('.film-preview').forEach(element => {
         const video = element.querySelector('video[data-src]');
         if (!video) return;
@@ -76,7 +72,7 @@ export function initFilmPreviews() {
         const preview = { element, video, page: element.closest('.page'), isVisible: false, isOpen: false };
         previews.push(preview);
         element.addEventListener('click', () => openWhole(preview));
-        if ('IntersectionObserver' in window) observe(preview);
+        observe(preview);
     });
 
     document.addEventListener('visibilitychange', () => {

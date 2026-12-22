@@ -8,6 +8,7 @@
  */
 
 import { prefersReducedMotion } from './core/env.js';
+import { onceVisible } from './core/loading.js';
 
 // Part of the preview that must be in view before it rises in.
 const REVEAL_THRESHOLD = 0.15;
@@ -38,17 +39,9 @@ function copyCards(source) {
 }
 
 function revealWhenSeen(preview) {
-    const homePage = document.getElementById('page-home');
-    if (prefersReducedMotion() || !('IntersectionObserver' in window) || !homePage) {
-        preview.classList.add('is-revealed');
-        return;
-    }
-    const observer = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        preview.classList.add('is-revealed');
-        observer.disconnect();
-    }, { root: homePage, threshold: REVEAL_THRESHOLD });
-    observer.observe(preview);
+    const reveal = () => preview.classList.add('is-revealed');
+    if (prefersReducedMotion()) reveal();
+    else onceVisible(preview, reveal, { threshold: REVEAL_THRESHOLD });
 }
 
 /** Fills the preview with the project cards; must run before the language is applied. */

@@ -73,7 +73,6 @@ export default [
                 // Classic scripts loaded before the modules.
                 gsap: 'readonly',
                 Lenis: 'readonly',
-                pdfjsLib: 'readonly',
             },
         },
     },

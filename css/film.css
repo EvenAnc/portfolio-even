@@ -47,9 +47,7 @@
 .film-preview-badge .font-sketch {
     font-size: clamp(1.4rem, 2.2vw, 2rem);
     line-height: 1;
-    transform: none;
-    padding: 0;
-    color: inherit;
+    text-align: center;
 }
 
 .film-preview-badge-icon {
@@ -90,14 +88,14 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+    transition: opacity var(--dur-modal) ease, visibility 0s linear var(--dur-modal);
 }
 
 .film-player.is-open {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transition: opacity 0.35s ease, visibility 0s linear 0s;
+    transition: opacity var(--dur-modal) ease, visibility 0s linear 0s;
 }
 
 .film-player-logo {
@@ -148,6 +146,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    width: min(100%, calc((100vh - var(--film-chrome)) * 16 / 9));
     width: min(100%, calc((100dvh - var(--film-chrome)) * 16 / 9));
 }
 
@@ -200,7 +199,7 @@
     width: 74px;
     height: 74px;
     color: var(--red);
-    animation: film-spin 1.1s linear infinite;
+    animation: spin 1.1s linear infinite;
 }
 
 /* The ring turns only while the player is open (it kept turning, hidden, on every page). */
@@ -229,11 +228,11 @@
 .film-player-loader.is-start { pointer-events: auto; }
 .film-player-loader.is-start .film-player-start { display: block; }
 
-.film-player-loader.is-start .film-player-loader-ring,
-.film-player-loader.is-start .film-player-loader-text,
-.film-player-loader.is-start .film-player-loader-percent {
-    display: none;
-}
+.film-player-loader.is-start > :not(.film-player-start) { display: none; }
+
+.film-player-loader-error { font-size: clamp(1.8rem, 3vw, 2.6rem); }
+.film-player-loader:not(.is-failed) .film-player-loader-error { display: none; }
+.film-player-loader.is-failed > :not(.film-player-loader-error) { display: none; }
 
 /* Control bar, under the film. */
 .film-player-bar {
@@ -339,10 +338,6 @@
 .film-player:fullscreen .film-player-stage { --film-chrome: 90px; }
 .film-player:fullscreen .film-player-logo { display: none; }
 
-@keyframes film-spin {
-    100% { transform: rotate(360deg); }
-}
-
 @media (max-width: 768px) {
     .film-player { padding: 70px 10px 24px; }
     .film-player-stage { --film-chrome: 152px; }
@@ -353,12 +348,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .film-player,
-    .film-player.is-open,
-    .film-player-loader,
-    .film-player-loader.is-visible {
-        transition: none;
-    }
-
     .film-player-loader-ring { animation-duration: 3s; }
 }

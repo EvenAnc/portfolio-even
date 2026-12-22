@@ -6,11 +6,6 @@
 import { state } from './core/state.js';
 import { tweenTo, tweenFromTo, finishCssTransitions } from './core/gsap-fallback.js';
 
-// Resting opacity of the scroll hint under the hero. The hint is shown at
-// full strength so that its label keeps enough contrast; the thin line is
-// dimmed on its own in the stylesheet. Must match .scroll-invite there.
-const SCROLL_INVITE_OPACITY = 1;
-
 // Scroll distance past which the hero logo hands over to the header.
 const LOGO_HANDOVER_SCROLL_PX = 120;
 
@@ -27,7 +22,7 @@ const INTRO_STEPS = [
         { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.85 }],
     ['#scroll-invite',
         { opacity: 0 },
-        { opacity: SCROLL_INVITE_OPACITY, duration: 0.8, delay: 1.5 }],
+        { opacity: 1, duration: 0.8, delay: 1.5 }],
     ['.home-showcase',
         { opacity: 0, y: 30 },
         { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out', delay: 0.4 }],
@@ -52,17 +47,13 @@ export function playHeroIntro() {
     });
 }
 
-/**
- * Puts the hero back in its resting state when the home page is shown.
- * @param {string} pageId
- */
-export function resetHero(pageId) {
-    if (pageId !== 'home') return;
+/** Puts the hero back in its resting state: the home page is about to show. */
+export function resetHero() {
     logoInHeader = false;
     const heroLogoWrap = document.getElementById('hero-logo-wrap');
     const scrollInvite = document.getElementById('scroll-invite');
     if (heroLogoWrap) gsap.set(heroLogoWrap, { y: 0, opacity: 1 });
-    if (scrollInvite) gsap.set(scrollInvite, { opacity: SCROLL_INVITE_OPACITY });
+    if (scrollInvite) gsap.set(scrollInvite, { opacity: 1 });
 }
 
 /**
@@ -95,7 +86,7 @@ export function bindHeroScroll(homePage, lenis) {
 
             headerLogo.classList.remove('is-visible');
             tweenTo(heroLogoWrap, { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out', delay: 0.1 });
-            tweenTo(scrollInvite, { opacity: SCROLL_INVITE_OPACITY, duration: 0.4 });
+            tweenTo(scrollInvite, { opacity: 1, duration: 0.4 });
         }
     }
 

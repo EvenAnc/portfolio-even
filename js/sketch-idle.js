@@ -45,6 +45,7 @@ const MOVING = [
     '.floor-chevrons svg',
     '.floor-hint svg',
     '.pm-pin-dot',
+    '.site-model-rail-chevron',
     '.scroll-line',
     '.patchwork-item--small .polaroid-img-wrap > svg',
     '.patchwork-item--small .polaroid-img-wrap > svg path',
@@ -54,6 +55,7 @@ const MOVING = [
 // Starts again a little before the element shows, so that it is never seen still.
 const MARGIN = '200px';
 
+// Three takes of 100 ms: the 0.3 s of --sketch-timing (base.css).
 const TAKE_MS = 100;
 const TAKES = 3;
 // Elements of a window that covers the page: at rest while it is closed.
@@ -103,7 +105,6 @@ function setOnScreen(element, isOnScreen) {
 
 /** Starts the clock and follows which elements are on screen. */
 export function initSketchIdle() {
-    if (!('IntersectionObserver' in window)) return;
     // One observer per page: each page scrolls in its own box, and the margin only counts
     // from the box that scrolls. Elements outside the pages are observed from the window.
     const observers = new Map();

@@ -58,7 +58,8 @@ export function createPageScroll(scrollContainer) {
     const lenis = new Lenis(options);
 
     // The ticker only drives Lenis during a glide: called at every frame on a
-    // page at rest, it kept the processor awake for nothing.
+    // page at rest, it kept the processor awake for nothing. This relies on
+    // internals of Lenis 1.0.42 (animate.fromTo, time): check them on upgrade.
     const glide = lenis.animate;
     const startGlide = glide.fromTo.bind(glide);
     const drive = time => {
@@ -78,6 +79,9 @@ export function createPageScroll(scrollContainer) {
     state.scroll = lenis;
 }
 
+// The stylesheets count on 0 until told otherwise.
+let publishedScrollbarWidth = 0;
+
 /**
  * Publishes the real scrollbar width as --scrollbar-width. Full-width blocks sized in
  * vw include the scrollbar of the page and would overflow by its width,
@@ -87,6 +91,9 @@ export function updateScrollbarWidth() {
     const page = document.querySelector('.page.is-active') || document.querySelector('.page');
     if (!page) return;
     const scrollbarWidth = Math.max(0, Math.round(page.offsetWidth - page.clientWidth));
+    // Written on the root, it has the style of the whole document worked out again.
+    if (scrollbarWidth === publishedScrollbarWidth) return;
+    publishedScrollbarWidth = scrollbarWidth;
     document.documentElement.style.setProperty('--scrollbar-width', `${scrollbarWidth}px`);
 }
 

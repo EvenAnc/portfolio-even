@@ -4,6 +4,10 @@
    down, a red sticker as handle. */
 
 .floor-descent {
+    --floor-nav-width: 200px;
+    --floor-gap: 22px;
+    --floor-width: min(92vw - 260px, (100vh - 200px) * 1.6, 1100px); /* image and caption */
+
     position: relative;
     margin-top: 30px;
 }
@@ -18,19 +22,19 @@
 /* Image, then the rail and the level names beside it. */
 .floor-view {
     display: grid;
-    grid-template-columns: auto 200px;
-    gap: 22px;
+    grid-template-columns: auto var(--floor-nav-width);
+    gap: var(--floor-gap);
 }
 
 .floor-frame-wrap { position: relative; }
 
 .floor-frame {
     position: relative;
-    width: min(92vw - 260px, (100vh - 200px) * 1.6, 1100px);
+    width: var(--floor-width);
     aspect-ratio: 16 / 10;
     background: #e3e2e2;
     overflow: hidden;
-    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    box-shadow: var(--shadow-print);
     transform: rotate(-0.4deg);
     cursor: zoom-in;
     touch-action: pan-y;
@@ -70,7 +74,7 @@
     color: var(--white);
     font-size: 1.35rem;
     line-height: 1;
-    box-shadow: 3px 3px 0 var(--black);
+    box-shadow: var(--shadow-label);
     pointer-events: none;
     transform: rotate(-3deg);
     transition: opacity 0.4s ease;
@@ -161,7 +165,7 @@
     margin-top: -22px;
     background: var(--red);
     border: 3px solid var(--bg);
-    box-shadow: 4px 4px 0 var(--black);
+    box-shadow: var(--shadow-sticker);
     transform: rotate(-5deg);
 }
 
@@ -202,23 +206,11 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     opacity: 0.15;
-    animation: floor-chevron 1.6s ease-in-out infinite;
+    animation: chevron-run 1.6s ease-in-out infinite;
 }
 
 .floor-chevrons svg:nth-child(2) { animation-delay: 0.2s; }
 .floor-chevrons svg:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes floor-chevron {
-    0%, 100% {
-        opacity: 0.15;
-        transform: translateY(-2px);
-    }
-
-    40% {
-        opacity: 0.9;
-        transform: translateY(2px);
-    }
-}
 
 .floor-descent.is-used .floor-chevrons { opacity: 0; }
 
@@ -254,8 +246,8 @@
 
 /* Caption of the level reached, under the image. */
 .floor-caption {
-    width: min(92vw - 260px, (100vh - 200px) * 1.6, 1100px);
-    margin-right: 222px;
+    width: var(--floor-width);
+    margin-right: calc(var(--floor-nav-width) + var(--floor-gap));
     min-height: 2.6em;
 }
 
@@ -430,7 +422,7 @@
     padding: 0;
     border: 3px solid var(--bg);
     background: var(--red);
-    box-shadow: 4px 4px 0 var(--black);
+    box-shadow: var(--shadow-sticker);
     cursor: pointer;
     transform: rotate(-4deg);
 }

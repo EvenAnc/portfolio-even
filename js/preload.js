@@ -7,6 +7,8 @@
  * right after an interaction, so it cannot make the page stutter.
  */
 
+import { whenIdle, isConnectionConstrained } from './core/loading.js';
+
 // Quiet time required after an interaction before the next request.
 const IDLE_AFTER_INTERACTION_MS = 450;
 const RETRY_AFTER_INTERACTION_MS = 500;
@@ -17,7 +19,6 @@ const IDLE_TIMEOUT_MS = 4000;
 const INTERACTION_EVENTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
 
 let lastInteractionAt = 0;
-let preloadStarted = false;
 
 function markInteraction() {
     lastInteractionAt = Date.now();
@@ -47,31 +48,13 @@ function previewsByPriority() {
     return [...previews.filter(isPriority), ...previews.filter(preview => !isPriority(preview))];
 }
 
-// The delay always elapses first; idle time is then requested where the
-// browser can report it (Safari cannot).
+// The delay always elapses first; idle time is then requested.
 function runWhenIdle(callback, delay) {
-    setTimeout(() => {
-        if (typeof requestIdleCallback === 'function') {
-            requestIdleCallback(callback, { timeout: IDLE_TIMEOUT_MS });
-        } else {
-            callback();
-        }
-    }, delay);
+    setTimeout(() => whenIdle(callback, IDLE_TIMEOUT_MS, 0), delay);
 }
 
-// Background preloading spends data the visitor did not ask for: skipped
-// when they asked to save data or when the connection is slow. Decided
-// once per visit: it is not retried if the connection improves.
-export function isConnectionConstrained() {
-    const connection = navigator.connection;
-    return Boolean(connection)
-        && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ''));
-}
-
-/** Starts fetching the plan previews, one at a time; later calls do nothing. */
+/** Starts fetching the plan previews, one at a time. Called once per visit. */
 export function startBackgroundPreload() {
-    if (preloadStarted) return;
-    preloadStarted = true;
     if (isConnectionConstrained()) return;
 
     listenForInteractions();

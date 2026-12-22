@@ -141,7 +141,7 @@
         /* The arrow comes in hugging the footer, then eases up onto its place as the footer
            finishes coming in: a little more air at the very end. */
         .quote-next {
-            animation: quote-next-land cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: quote-next-land var(--ease-out) both;
             animation-timeline: --page-footer;
             animation-range: entry 0% entry 100%;
         }

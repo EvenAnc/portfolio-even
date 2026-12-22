@@ -3,6 +3,8 @@
  * torn-paper sheet.
  */
 
+import { whenIdle } from './core/loading.js';
+
 const DEFAULT_PAPER_COLOR = '#f2f0eb';
 const LINE_SPACING_PX = 34;
 const FIRST_LINE_TOP_PX = 10;
@@ -19,13 +21,6 @@ const FALLBACK_DRAW_DELAY_MS = 200;
 // The paper bitmap: sharp on a Retina screen, never larger (memory).
 const MAX_PAPER_RATIO = 2;
 const CALM_TIMEOUT_MS = 2000;
-
-// Runs a heavy one-off job when the browser is idle (Safari has no
-// requestIdleCallback: a short delay instead).
-function whenCalm(job) {
-    if ('requestIdleCallback' in window) requestIdleCallback(job, { timeout: CALM_TIMEOUT_MS });
-    else setTimeout(job, CALM_TIMEOUT_MS / 2);
-}
 
 // The two rules of the red margin (::before and ::after) are read back
 // from the stylesheet: they move on small screens.
@@ -57,7 +52,7 @@ function paperSvg(width, height, background, margins, filterMarkup) {
  * a plain bitmap that every browser keeps decoded and only scales (a canvas
  * laid over the sheet stretched less smoothly in Firefox on Windows).
  */
-export function initSafariPaperCache() {
+export function initPaperCache() {
     const sheet = document.querySelector('#notebook-section .notebook-sheet');
     const filterEl = document.getElementById('paper-tear');
     if (!sheet || !filterEl) return;
@@ -79,7 +74,7 @@ export function initSafariPaperCache() {
         const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
         sheet.style.backgroundImage = `url("${url}")`;
         sheet.classList.add('is-prerendered');
-        whenCalm(() => rasterize(url, width, height, signature));
+        whenIdle(() => signature === lastSignature && rasterize(url, width, height, signature), CALM_TIMEOUT_MS, CALM_TIMEOUT_MS / 2);
     }
 
     // The SVG drawn once into a bitmap. Kept as the background only if the
@@ -155,8 +150,6 @@ function createLine(index) {
     return line;
 }
 
-// Callers that redraw after a change of layout empty the container first,
-// so that the old lines do not count in the height measured here.
 function renderLines(container) {
     const sheet = container.parentElement;
     const height = Math.max(sheet.scrollHeight, sheet.offsetHeight, MIN_SHEET_HEIGHT_PX);
@@ -187,10 +180,6 @@ export function initNotebookLines() {
         renderLines(container);
         drawnHeight = sheet.offsetHeight;
     };
-    const redraw = () => {
-        container.innerHTML = '';
-        draw();
-    };
 
     new ResizeObserver(entries => {
         const width = Math.round(entries[0].contentRect.width);
@@ -203,14 +192,14 @@ export function initNotebookLines() {
         clearTimeout(redrawTimer);
         redrawTimer = setTimeout(() => {
             drawnWidth = width;
-            redraw();
+            draw();
         }, REDRAW_DEBOUNCE_MS);
     }).observe(sheet);
 
     // Fonts that arrive after the first draw change the height of the sheet
     // without changing its width, which the observer above ignores.
     document.fonts.addEventListener('loadingdone', () => {
-        if (drawnHeight !== null && sheet.offsetHeight !== drawnHeight) redraw();
+        if (drawnHeight !== null && sheet.offsetHeight !== drawnHeight) draw();
     });
 
     // Drawn once regardless, in case the observer is slow to report.

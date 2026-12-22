@@ -150,20 +150,20 @@
 
 /* Sheet */
 
-/* A sheet of paper: rounded corners, drop shadow, white ground. */
+/* A sheet of paper: rounded corners, drop shadow. The ground is the image's own (.plan-img): white
+   under a picture that fills the sheet bled through the corners (Even, 03/12/2026). */
 .drawing-sheet-wrap {
     border-radius: 8px;
     overflow: hidden;
     box-shadow: 10px 10px 30px rgb(0 0 0 / 50%);
     position: relative;
+    transition: transform var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
 
 /* A torn sheet: its clip path already hides the shadow in Chrome and Safari,
    but Firefox kept painting it at every scrolled frame (39 sheets on the
    drawings page, 40 instead of 59 images/s) and showed a sliver of it. */
 .drawing-sheet-wrap.torn-frame { box-shadow: none; }
-
-.drawing-sheet-wrap .media-frame-inner { background: var(--white); }
 
 /* Scans carry a white border: an 18% zoom crops it. */
 .drawing-sheet img { transform: scale(1.18); }
@@ -221,17 +221,4 @@
     color: var(--white);
     font-size: 2.2rem;
     letter-spacing: 2px;
-}
-
-.media-frame-inner.media-placeholder {
-    aspect-ratio: 4/3;
-    background: var(--placeholder);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.media-placeholder .font-sketch {
-    color: var(--muted);
-    font-size: 1.5rem;
 }

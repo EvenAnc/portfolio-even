@@ -1,16 +1,18 @@
 /**
- * PATERR location map, v4 (Even, 03/12/2026). Ten images made once from OpenStreetMap data (one per zoom
- * step, twice wider each time, from the street to the whole Léman: carte_v4.py), self-hosted, no third
+ * PATERR location map (Even, 03/12/2026). Ten images made once from OpenStreetMap data (one per zoom
+ * step, twice wider each time, from the street to the whole Léman), self-hosted, no third
  * party, no cookie. The page only moves and scales them (a transform on each image: no map redrawn at
  * every frame, which made v3 jerky). Live on top: the outline of Vevey in red, the street name, the names
  * of the lake, of Vevey and of a few towns, the office pin.
  * There is no free pan (Even: dragging the map is useless): the view has one parameter, its width, and its
- * centre stays over the office, which only drifts a little right of centre far away (v5, carte_v5.py). Zoom: the three labels,
+ * centre stays over the office, which only drifts a little right of centre far away (carte_v5.py). Zoom: the three labels,
  * + and - (held: continuous; clicked again and again: faster), a double click, a pinch, Ctrl and the
  * wheel. The wheel alone keeps scrolling the page, which is never held.
  */
 
 import { prefersReducedMotion } from './core/env.js';
+import { onceVisible } from './core/loading.js';
+import { clamp } from './core/math.js';
 import { on, EVENTS } from './core/state.js';
 import { t } from './i18n/i18n.js';
 
@@ -23,7 +25,6 @@ const HOLD_RATE = Math.log(3.2);
 const CLICK_FACTOR = 2;
 const HOLD_DELAY_MS = 220;
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 // 0 below a, 1 above b, smooth between (on the log of the width).
 const ramp = (w, a, b) => {
     const x = clamp((Math.log(w) - Math.log(a)) / (Math.log(b) - Math.log(a)), 0, 1);
@@ -75,10 +76,9 @@ function placeSteps(map, view) {
         if (o <= 0) return;
         const [x0, y0] = step.box;
         const scale = step.w / view.w;
-        const tx = (x0 - view.left) * fw / view.w;
-        const ty = (y0 - view.top) * fw / view.w;
+        const at = toFrame(view, fw, x0, y0);
         step.img.style.opacity = String(o);
-        step.img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+        step.img.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) scale(${scale})`;
     });
 }
 
@@ -151,13 +151,14 @@ function render(map) {
     placeSteps(map, view);
     placeLive(map, view);
     const gap = step => Math.abs(Math.log(STEP_WIDTHS[step.dataset.step] / map.target));
-    let nearest = map.steps[0];
-    map.steps.forEach(step => { if (gap(step) < gap(nearest)) nearest = step; });
-    map.steps.forEach(step => step.classList.toggle('is-active', step === nearest));
+    let nearest = map.stepButtons[0];
+    map.stepButtons.forEach(step => { if (gap(step) < gap(nearest)) nearest = step; });
+    map.stepButtons.forEach(step => step.classList.toggle('is-active', step === nearest));
     loadAround(map, w);
 }
 
-const bound = (map, w) => clamp(w, map.data ? map.data.min : 120, map.data ? map.data.max : 75000);
+// The limits come with the data; loadMap applies them to what was asked before.
+const bound = (map, w) => (map.data ? clamp(w, map.data.min, map.data.max) : w);
 
 function tick(map, now) {
     const dt = Math.min(0.05, (now - (map.last || now)) / 1000);
@@ -185,6 +186,12 @@ function goTo(map, w) {
     run(map);
 }
 
+// An image covers a little more than the frame at its own step: its width follows the frame.
+function sizeStep(map, step) {
+    const { fw } = frameSize(map);
+    step.img.style.width = `${(step.box[2] - step.box[0]) * fw / step.w}px`;
+}
+
 // Images of the steps near the current width, the next one in the way of the zoom first.
 function loadAround(map, w) {
     const f = Math.log2(w / map.data.steps[0].w);
@@ -195,22 +202,16 @@ function loadAround(map, w) {
         img.alt = '';
         img.decoding = 'async';
         img.draggable = false;
-        const { fw } = frameSize(map);
-        img.style.width = `${(step.box[2] - step.box[0]) * fw / step.w}px`;
         img.style.visibility = 'hidden';
         img.src = `${map.base}${step.src}`;
         step.img = img;
+        sizeStep(map, step);
         map.levels.append(img);
         img.decode().then(() => {
             step.ready = true;
             render(map);
         }, () => {});
     });
-}
-
-function sizeSteps(map) {
-    const { fw } = frameSize(map);
-    map.data.steps.forEach(step => { if (step.img) step.img.style.width = `${(step.box[2] - step.box[0]) * fw / step.w}px`; });
 }
 
 // Length along the street of its point closest to the office: the name is written there, in front of
@@ -270,18 +271,17 @@ function buildLive(map) {
 }
 
 async function loadMap(map) {
-    if (map.loading) return;
-    map.loading = true;
-    const response = await fetch(map.frame.dataset.src);
-    if (!response.ok) return;
-    map.data = await response.json();
+    // Offline or missing: the frame keeps its pin, without a map.
+    const data = await fetch(map.frame.dataset.src).then(response => (response.ok ? response.json() : null)).catch(() => null);
+    if (!data) return;
+    map.data = data;
     map.base = map.frame.dataset.src.replace(/[^/]*$/, '');
     map.levels = document.createElement('div');
     map.levels.className = 'pm-levels';
     map.frame.prepend(map.levels);
     buildLive(map);
     map.view = bound(map, map.view);
-    map.target = map.view;
+    map.target = bound(map, map.target);
     render(map);
 }
 
@@ -311,21 +311,22 @@ function watchPinch(map) {
     map.frame.addEventListener('pointercancel', end);
 }
 
-// + and -: held, a continuous zoom; a short press, one step; quick presses add up.
+// + and -: held, a continuous zoom; a short press, one step; quick presses add up. A press that turns
+// into a scroll of the page, or slides off the button, zooms no further.
 function watchZoomButton(map, button) {
     const sign = button.dataset.zoom === 'in' ? 1 : -1;
     let pressedAt = 0;
     let timer = 0;
-    const release = () => {
+    const release = event => {
         clearTimeout(timer);
         if (!pressedAt) return;
-        if (!map.hold) map.target = bound(map, map.target / CLICK_FACTOR ** sign);
+        if (!map.hold && event.type === 'pointerup') map.target = bound(map, map.target / CLICK_FACTOR ** sign);
         map.hold = 0;
         pressedAt = 0;
         run(map);
     };
     button.addEventListener('pointerdown', event => {
-        if (event.button !== 0) return;
+        if (event.button !== 0 || !event.isPrimary) return;
         pressedAt = performance.now();
         timer = setTimeout(() => {
             map.hold = sign;
@@ -343,7 +344,7 @@ function watchZoomButton(map, button) {
 }
 
 function watchControls(map) {
-    map.steps.forEach(step => step.addEventListener('click', () => goTo(map, STEP_WIDTHS[step.dataset.step])));
+    map.stepButtons.forEach(step => step.addEventListener('click', () => goTo(map, STEP_WIDTHS[step.dataset.step])));
     map.root.querySelectorAll('[data-zoom]').forEach(button => watchZoomButton(map, button));
     map.frame.addEventListener('dblclick', () => goTo(map, map.target / 2.4));
     // Only with Ctrl (or a trackpad pinch, which sends ctrlKey): the plain wheel scrolls the page.
@@ -360,33 +361,22 @@ function setupMap(root) {
         root,
         frame: root.querySelector('.pm-frame'),
         pin: root.querySelector('.pm-pin'),
-        steps: [...root.querySelectorAll('.pm-step[data-step]')],
+        stepButtons: [...root.querySelectorAll('.pm-step[data-step]')],
         data: null,
         view: STEP_WIDTHS.town,
         target: STEP_WIDTHS.town,
         loopId: 0,
         last: 0,
         hold: 0,
-        loading: false,
     };
-    if (!map.frame || !map.steps.length) return;
+    if (!map.frame || !map.stepButtons.length) return;
     watchControls(map);
-    const page = root.closest('.page');
-    if ('IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(entries => {
-            if (!entries.some(entry => entry.isIntersecting)) return;
-            observer.disconnect();
-            loadMap(map);
-        }, { root: page, rootMargin: '150% 0px' });
-        observer.observe(root);
-    } else {
-        loadMap(map);
-    }
+    onceVisible(root, () => loadMap(map), { rootMargin: '150% 0px' });
     // The names change width with the language: placed again.
     on(EVENTS.LANGUAGE_CHANGE, () => render(map));
     new ResizeObserver(() => {
         if (!map.data) return;
-        sizeSteps(map);
+        map.data.steps.forEach(step => { if (step.img) sizeStep(map, step); });
         render(map);
     }).observe(map.frame);
 }

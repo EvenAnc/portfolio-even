@@ -3,7 +3,9 @@
  */
 
 import { on, EVENTS } from './core/state.js';
-import { SWIPE_MIN_DISTANCE_PX, prefersReducedMotion, onReducedMotionChange } from './core/env.js';
+import { prefersReducedMotion, onReducedMotionChange } from './core/env.js';
+import { swipeStep } from './core/swipe.js';
+import { t } from './i18n/i18n.js';
 
 const SLIDE_DURATION_MS = 5000;
 // Share of the carousel that must be on screen for autoplay to run.
@@ -53,10 +55,6 @@ function retryRefusedVideos() {
     refusedVideos.clear();
 }
 
-['pointerdown', 'keydown'].forEach(type => {
-    document.addEventListener(type, retryRefusedVideos, { passive: true });
-});
-
 function startVideo(video, carousel) {
     if (playingVideo && playingVideo !== video) pauseByScript(playingVideo);
     // Set again in script: some browsers only trust the properties.
@@ -76,7 +74,11 @@ function startVideo(video, carousel) {
 // the screen.
 function holdForVideo(slide, carousel) {
     const video = slide.querySelector('video');
-    if (!video || videoDone.has(video)) return false;
+    if (!video) return false;
+    const isInView = carousel.isPageOpen && carousel.isOnScreen;
+    // Even one the visitor has started again after its end.
+    if (!isInView) pauseByScript(video);
+    if (videoDone.has(video)) return false;
     // The pause that ends playback comes before the ended event: without
     // this check the video would be started again from the beginning.
     if (video.ended) {
@@ -84,11 +86,7 @@ function holdForVideo(slide, carousel) {
         return false;
     }
 
-    if (!carousel.isPageOpen || !carousel.isOnScreen) {
-        pauseByScript(video);
-    } else if (carousel.isCentred && video.paused) {
-        startVideo(video, carousel);
-    }
+    if (isInView && carousel.isCentred && video.paused) startVideo(video, carousel);
     return true;
 }
 
@@ -99,6 +97,7 @@ function holdForVideo(slide, carousel) {
 // comes back holds the carousel again, from the start if it had ended.
 function setSlideShown(slide, isCurrent) {
     slide.classList.toggle('is-active', isCurrent);
+    slide.setAttribute('aria-hidden', String(!isCurrent));
     const sheet = slide.querySelector('.drawing-sheet-wrap');
     if (sheet && sheet.hasAttribute('tabindex')) sheet.tabIndex = isCurrent ? 0 : -1;
     slide.querySelectorAll('video').forEach(video => {
@@ -125,11 +124,11 @@ function createCarousel(container, slides) {
     // page; the hook is the same.
     const progressBar = container.querySelector('.js-carousel-progress');
     const indicator = container.querySelector('.carousel-counter');
+    const viewport = container.querySelector('.carousel-viewport');
 
     let currentIndex = 0;
     let autoplayTimeout = null;
-    let progressFrame = null;
-    let progressStart = 0;
+    let progress = null;
 
     const carousel = {
         // Under reduced motion the slides only change when the visitor asks.
@@ -145,29 +144,25 @@ function createCarousel(container, slides) {
         syncAutoplay,
     };
 
-    function drawProgress(time) {
-        if (!carousel.isPlaying) return;
-        const elapsed = time - progressStart;
-        const percent = Math.min((elapsed / SLIDE_DURATION_MS) * 100, 100);
-        if (progressBar) progressBar.style.width = `${percent}%`;
-
-        if (elapsed < SLIDE_DURATION_MS) {
-            progressFrame = requestAnimationFrame(drawProgress);
-        }
-    }
-
+    // Back to the stylesheet: an empty bar.
     function stopAutoplay() {
         clearTimeout(autoplayTimeout);
-        cancelAnimationFrame(progressFrame);
-        if (progressBar) progressBar.style.width = '0%';
+        if (progress) progress.cancel();
+        progress = null;
     }
 
     function startAutoplay() {
         stopAutoplay();
 
-        progressStart = performance.now();
         autoplayTimeout = setTimeout(carousel.showNext, SLIDE_DURATION_MS);
-        progressFrame = requestAnimationFrame(drawProgress);
+        // One animation left to the graphics card. Its width written at every frame kept the
+        // processor of a slow phone busy as long as a carousel was on screen (22/12/2026).
+        if (progressBar) {
+            progress = progressBar.animate(
+                [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+                { duration: SLIDE_DURATION_MS, fill: 'forwards' },
+            );
+        }
     }
 
     // A video being watched holds the carousel on its slide, and so does the
@@ -184,8 +179,12 @@ function createCarousel(container, slides) {
 
         slides.forEach((slide, slideIndex) => setSlideShown(slide, slideIndex === currentIndex));
 
+        const plan = slides[currentIndex].querySelector('.plan-img:not(.plan-img--dark):not(.study-img--cover)');
+        viewport?.classList.toggle('is-paper', plan !== null);
+
         dots.forEach((dot, dotIndex) => {
             dot.classList.toggle('is-active', dotIndex === currentIndex);
+            dot.setAttribute('aria-current', String(dotIndex === currentIndex));
         });
 
         if (indicator) {
@@ -200,7 +199,14 @@ function createCarousel(container, slides) {
 
 function bindPlayPause(container, carousel) {
     const playPauseBtn = container.querySelector('.carousel-toggle');
-    if (!playPauseBtn) return;
+    if (!playPauseBtn) {
+        // Without the button, the carousel follows the preference on its own.
+        onReducedMotionChange(isReduced => {
+            carousel.isPlaying = !isReduced;
+            carousel.syncAutoplay();
+        });
+        return;
+    }
 
     // The button is a toggle named after autoplay: pressed while it runs.
     // The stylesheet swaps the pause and play icons on is-paused.
@@ -296,13 +302,10 @@ function bindSwipe(container, carousel) {
     viewport.addEventListener('touchend', event => {
         const deltaX = event.changedTouches[0].clientX - touchStartX;
         const deltaY = event.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(deltaX) <= SWIPE_MIN_DISTANCE_PX || Math.abs(deltaX) <= Math.abs(deltaY)) {
-            carousel.syncAutoplay();
-        } else if (deltaX < 0) {
-            carousel.showNext();
-        } else {
-            carousel.showPrevious();
-        }
+        const step = swipeStep(deltaX, deltaY);
+        if (step > 0) carousel.showNext();
+        else if (step < 0) carousel.showPrevious();
+        else carousel.syncAutoplay();
     }, { passive: true });
 
     viewport.addEventListener('touchcancel', carousel.syncAutoplay, { passive: true });
@@ -337,12 +340,6 @@ function bindVideos(container, carousel) {
             setVideoPlaying(false);
         });
     });
-
-    const parentPage = container.closest('.page');
-    if (!parentPage) return;
-    on(EVENTS.PAGE_SHOWN, () => {
-        if (!parentPage.classList.contains('is-active')) videos.forEach(pauseByScript);
-    });
 }
 
 function initCarousel(container) {
@@ -350,20 +347,27 @@ function initCarousel(container) {
     if (!slides.length) return;
 
     const carousel = createCarousel(container, slides);
+    carousel.goToSlide(0);
     bindControls(container, carousel);
     watchVisibility(container, carousel);
     bindSwipe(container, carousel);
     bindVideos(container, carousel);
-    // A carousel without a play button follows the preference on its own.
-    if (!container.querySelector('.carousel-toggle')) {
-        onReducedMotionChange(isReduced => {
-            carousel.isPlaying = !isReduced;
-            carousel.syncAutoplay();
-        });
-    }
+}
+
+// The name carries a number, so it is composed here rather than read from
+// the dictionary as a whole.
+function nameDots() {
+    document.querySelectorAll('.carousel-dot').forEach(dot => {
+        dot.setAttribute('aria-label', `${t('carousel_page')} ${Number(dot.dataset.slideTo) + 1}`);
+    });
 }
 
 /** Sets up every carousel of the document; each one keeps its own state. */
 export function initCarousels() {
     document.querySelectorAll('.carousel').forEach(initCarousel);
+    nameDots();
+    on(EVENTS.LANGUAGE_CHANGE, nameDots);
+    ['pointerdown', 'keydown'].forEach(type => {
+        document.addEventListener(type, retryRefusedVideos, { passive: true });
+    });
 }

@@ -8,23 +8,26 @@
  */
 
 import { prefersReducedMotion } from './core/env.js';
+import { trapFocus } from './core/dialog.js';
+import { onceVisible } from './core/loading.js';
+import { easeInOut } from './core/math.js';
 import { on, EVENTS } from './core/state.js';
 
-const NUDGE = [50, 36, 50];
+// The line goes from the middle to there, then back.
+const MIDDLE = 50;
+const NUDGE_TO = 36;
 const NUDGE_MS = 1100;
 
 function nudge(root, input, show) {
     const start = performance.now();
     const step = now => {
         if (root.dataset.touched) return;
-        const k = Math.min(1, (now - start) / NUDGE_MS);
-        const half = k < 0.5 ? k * 2 : (k - 0.5) * 2;
-        const from = k < 0.5 ? NUDGE[0] : NUDGE[1];
-        const to = k < 0.5 ? NUDGE[1] : NUDGE[2];
-        const eased = half < 0.5 ? 2 * half * half : 1 - ((-2 * half + 2) ** 2) / 2;
-        input.value = String(from + (to - from) * eased);
+        const progress = Math.min(1, (now - start) / NUDGE_MS);
+        // 0 at both ends, 1 half-way.
+        const away = easeInOut(1 - Math.abs(2 * progress - 1));
+        input.value = String(MIDDLE + (NUDGE_TO - MIDDLE) * away);
         show();
-        if (k < 1) requestAnimationFrame(step);
+        if (progress < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
 }
@@ -32,19 +35,13 @@ function nudge(root, input, show) {
 function setupCompare(root) {
     const input = root.querySelector('.ba-range');
     if (!input) return;
-    const show = () => root.style.setProperty('--pos', `${input.value}`);
+    const show = () => root.style.setProperty('--pos', input.value);
     input.addEventListener('input', () => {
         root.dataset.touched = '1';
         show();
     });
     show();
-    if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        observer.disconnect();
-        nudge(root, input, show);
-    }, { root: root.closest('.page'), threshold: 0.75 });
-    observer.observe(root);
+    if (!prefersReducedMotion()) onceVisible(root, () => nudge(root, input, show), { threshold: 0.75 });
 }
 
 /**
@@ -57,6 +54,7 @@ function setupFullscreen(grid) {
     const items = [...grid.querySelectorAll('.ba-item')];
     if (!items.length) return;
     let current = 0;
+    // Marks the place of the grid while it is laid over the page.
     let home = null;
     let opener = null;
 
@@ -70,25 +68,26 @@ function setupFullscreen(grid) {
 
     const close = () => {
         if (!isOpen()) return;
-        grid.classList.remove('is-full', 'is-pseudo-full');
+        grid.classList.remove('is-full');
+        ['role', 'aria-modal', 'aria-label'].forEach(name => grid.removeAttribute(name));
         items.forEach(item => item.classList.remove('is-current'));
         if (document.fullscreenElement === grid) document.exitFullscreen().catch(() => {});
         if (home) { home.replaceWith(grid); home = null; }
-        document.body.style.overflow = '';
         if (opener) opener.focus({ preventScroll: true });
     };
 
     const open = index => {
         show(index);
         grid.classList.add('is-full');
+        grid.setAttribute('role', 'dialog');
+        grid.setAttribute('aria-modal', 'true');
+        grid.setAttribute('aria-label', opener.getAttribute('aria-label'));
         if (grid.requestFullscreen) {
             grid.requestFullscreen().catch(() => close());
         } else {
             home = document.createComment('ba-grid');
             grid.replaceWith(home);
             document.body.appendChild(grid);
-            grid.classList.add('is-pseudo-full');
-            document.body.style.overflow = 'hidden';
         }
         grid.querySelector('.ba-full-close')?.focus({ preventScroll: true });
     };
@@ -96,7 +95,7 @@ function setupFullscreen(grid) {
     items.forEach((item, i) => {
         item.querySelector('.ba-full-btn')?.addEventListener('click', event => {
             opener = event.currentTarget;
-            if (isOpen()) close(); else open(i);
+            open(i);
         });
     });
     grid.querySelector('.ba-full-close')?.addEventListener('click', close);
@@ -104,11 +103,12 @@ function setupFullscreen(grid) {
     grid.querySelector('.ba-full-arrow--prev')?.addEventListener('click', () => show(current - 1));
     grid.querySelector('.ba-full-arrow--next')?.addEventListener('click', () => show(current + 1));
     document.addEventListener('fullscreenchange', () => {
-        if (!document.fullscreenElement && isOpen() && !grid.classList.contains('is-pseudo-full')) close();
+        if (!document.fullscreenElement && isOpen() && !home) close();
     });
     document.addEventListener('keydown', event => {
         if (!isOpen()) return;
         if (event.key === 'Escape') close();
+        else if (event.key === 'Tab') trapFocus(grid, event);
         // On the slider the arrow keys move the line.
         if (event.target.classList?.contains('ba-range')) return;
         if (event.key === 'ArrowRight') show(current + 1);
