@@ -12,7 +12,7 @@
  * hand-drawn style. A browser that still refuses gets a "play" button.
  */
 
-import { state } from './core/state.js';
+import { state, on, EVENTS } from './core/state.js';
 
 // Seconds of film loaded ahead before playback starts.
 const BUFFER_AHEAD_S = 12;
@@ -297,6 +297,8 @@ export function initFilmPlayer() {
     loader = player.querySelector('.film-player-loader');
     percent = player.querySelector('.film-player-loader-percent');
     startBtn = player.querySelector('.film-player-start');
+    // Back or Forward changes the page underneath: the film must not stay over it.
+    on(EVENTS.HISTORY_NAVIGATION, closeFilm);
 
     video.addEventListener('progress', onProgress);
     video.addEventListener('canplaythrough', () => { if (isBuffering) releaseFilm(); });

@@ -23,12 +23,17 @@ function setupSwitch(root) {
 
     const track = root.querySelector('.pq-track');
     let startX = null;
-    track?.addEventListener('touchstart', event => { startX = event.touches[0].clientX; }, { passive: true });
+    let startY = 0;
+    track?.addEventListener('touchstart', event => {
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+    }, { passive: true });
     track?.addEventListener('touchend', event => {
         if (startX === null) return;
         const dx = event.changedTouches[0].clientX - startX;
+        const dy = event.changedTouches[0].clientY - startY;
         startX = null;
-        if (Math.abs(dx) >= SWIPE_MIN) show(current + (dx < 0 ? 1 : -1));
+        if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(dy)) show(current + (dx < 0 ? 1 : -1));
     });
 }
 

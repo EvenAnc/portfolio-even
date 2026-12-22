@@ -20,20 +20,20 @@ import { resetActivePages, initPageLinks, showInitialPage, initHistory, refreshP
 import { initMenu } from './menu.js';
 import { initSafariPaperCache, initNotebookLines } from './notebook.js?v=20261211b';
 import { initCarousels } from './carousel.js';
-import { initSiteModel } from './site-model/index.js?v=20261211b';
+import { initSiteModel } from './site-model/index.js?v=20261222';
 import { initSketchFrames } from './sketch-frames.js?v=20261211';
-import { initSketchIdle } from './sketch-idle.js?v=20261211b';
+import { initSketchIdle } from './sketch-idle.js?v=20261222';
 import { initSketchbook } from './sketchbook.js';
 import { initTouchReveal } from './touch-reveal.js';
 import { initProjectsPreview } from './projects-preview.js';
-import { initFilmPlayer } from './film-player.js?v=20261208';
-import { initFilmPreviews } from './film-preview.js?v=20261208';
+import { initFilmPlayer } from './film-player.js?v=20261222';
+import { initFilmPreviews } from './film-preview.js?v=20261222';
 import { initKeyboardActivation } from './keyboard-activation.js';
-import { initFloorDescent } from './floor-descent.js?v=20261203b';
-import { initBeforeAfter } from './before-after.js?v=20261210';
-import { initPaterrMap } from './paterr-map.js?v=20261208';
+import { initFloorDescent } from './floor-descent.js?v=20261222';
+import { initBeforeAfter } from './before-after.js?v=20261222';
+import { initPaterrMap } from './paterr-map.js?v=20261222';
 import { initPaterrZoning } from './paterr-zoning.js?v=20261203';
-import { initPaterrModels } from './paterr-models.js?v=20261203b';
+import { initPaterrModels } from './paterr-models.js?v=20261222';
 import { initCopyEmail, initContactReveal, initContactForm } from './contact.js';
 
 // Delayed so that the preload does not compete with the first display.

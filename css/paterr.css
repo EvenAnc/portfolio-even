@@ -1059,6 +1059,10 @@
     perspective: 1800px;
 }
 
+/* A sideways swipe turns the stage (paterr-zoning.js); the browser keeps the vertical scroll and the pinch. */
+.pzs-viewport,
+.pzs-viewport * { touch-action: pan-y pinch-zoom; }
+
 /* All pages share one cell: the stage takes the height of the tallest. */
 .pzs-track { display: grid; }
 

@@ -4,7 +4,7 @@
  */
 
 import { state } from './core/state.js';
-import { gsapMissing, hasScrollTrigger, prefersReducedMotion } from './core/env.js';
+import { gsapMissing, prefersReducedMotion } from './core/env.js';
 
 const SCROLL_DURATION_S = 1.0;
 const TOUCH_MULTIPLIER = 1.5;
@@ -12,16 +12,19 @@ const RESIZE_DEBOUNCE_MS = 150;
 
 let tickerCallback = null;
 
+function stopDriving() {
+    if (!tickerCallback) return;
+    gsap.ticker.remove(tickerCallback);
+    tickerCallback = null;
+}
+
 /**
  * Destroys the scroll instance of the page on display, if any. The ticker
  * callback goes with it: left in place, the ticker would keep calling raf
  * on nothing for the whole page transition.
  */
 export function destroyPageScroll() {
-    if (tickerCallback) {
-        gsap.ticker.remove(tickerCallback);
-        tickerCallback = null;
-    }
+    stopDriving();
     if (state.scroll) {
         state.scroll.destroy();
         state.scroll = null;
@@ -54,10 +57,22 @@ export function createPageScroll(scrollContainer) {
 
     const lenis = new Lenis(options);
 
-    if (hasScrollTrigger) lenis.on('scroll', ScrollTrigger.update);
-
-    tickerCallback = time => lenis.raf(time * 1000);
-    gsap.ticker.add(tickerCallback);
+    // The ticker only drives Lenis during a glide: called at every frame on a
+    // page at rest, it kept the processor awake for nothing.
+    const glide = lenis.animate;
+    const startGlide = glide.fromTo.bind(glide);
+    const drive = time => {
+        lenis.raf(time * 1000);
+        if (!glide.isRunning) stopDriving();
+    };
+    glide.fromTo = (...args) => {
+        startGlide(...args);
+        if (tickerCallback) return;
+        // The time spent at rest is not part of the glide.
+        lenis.time = 0;
+        tickerCallback = drive;
+        gsap.ticker.add(drive);
+    };
     gsap.ticker.lagSmoothing(0);
 
     state.scroll = lenis;

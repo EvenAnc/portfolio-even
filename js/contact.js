@@ -4,7 +4,7 @@
  */
 
 import { state } from './core/state.js';
-import { hasScrollTrigger, prefersReducedMotion } from './core/env.js';
+import { gsapMissing, prefersReducedMotion } from './core/env.js';
 import { tweenFromTo, finishCssTransitions } from './core/gsap-fallback.js';
 import { t } from './i18n/i18n.js';
 
@@ -93,9 +93,7 @@ export function initCopyEmail() {
  * motion the block is left as the stylesheet shows it: fully visible.
  */
 export function initContactReveal() {
-    if (!hasScrollTrigger || prefersReducedMotion()) return;
-
-    gsap.registerPlugin(ScrollTrigger);
+    if (gsapMissing || prefersReducedMotion() || !('IntersectionObserver' in window)) return;
 
     const homeContact = document.getElementById('home-contact');
     const homePage = document.getElementById('page-home');
@@ -109,14 +107,7 @@ export function initContactReveal() {
     // The tweens below must start from the resting style of their elements.
     finishCssTransitions([heading, intro, ...formElements, ...infoBlocks]);
 
-    const timeline = gsap.timeline({
-        scrollTrigger: {
-            trigger: homeContact,
-            scroller: '#page-home',
-            start: 'top 85%',
-            toggleActions: 'play none none none',
-        },
-    });
+    const timeline = gsap.timeline({ paused: true });
 
     timeline.fromTo(heading,
         { opacity: 0, y: 30 },
@@ -137,14 +128,21 @@ export function initContactReveal() {
         { opacity: 1, x: 0, duration: 0.7, stagger: 0.12, ease: 'power3.out' },
         '-=0.6',
     );
+
+    // Played once, when the top of the block reaches 85 % of the screen.
+    const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        timeline.play();
+    }, { root: homePage, rootMargin: '0px 0px -15% 0px' });
+    observer.observe(homeContact);
 }
 
 // The form changes height (growing textarea, feedback message): the scroll
-// length and the scroll triggers must follow.
+// length must follow.
 function watchFormHeight(form) {
     new ResizeObserver(() => {
         if (state.scroll) state.scroll.resize();
-        if (hasScrollTrigger) ScrollTrigger.refresh();
     }).observe(form);
 }
 

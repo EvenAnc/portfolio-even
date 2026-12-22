@@ -62,7 +62,7 @@ function runWhenIdle(callback, delay) {
 // Background preloading spends data the visitor did not ask for: skipped
 // when they asked to save data or when the connection is slow. Decided
 // once per visit: it is not retried if the connection improves.
-function isConnectionConstrained() {
+export function isConnectionConstrained() {
     const connection = navigator.connection;
     return Boolean(connection)
         && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || ''));

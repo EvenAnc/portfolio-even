@@ -3,7 +3,7 @@
  * libraries, and storage access that cannot throw.
  *
  * The libraries are classic scripts loaded before the modules. They are
- * reached through their globals: gsap, ScrollTrigger and Lenis from the
+ * reached through their globals: gsap and Lenis from the
  * start, pdfjsLib once pdf-renderer.js has injected it.
  */
 
@@ -44,10 +44,6 @@ export function onReducedMotionChange(handler) {
 
 // GSAP is missing when its file failed to load; see gsap-fallback.js.
 export const gsapMissing = typeof gsap === 'undefined';
-
-// ScrollTrigger can load on its own when GSAP did not; it then throws on
-// first use, so it only counts when the real GSAP is there to drive it.
-export const hasScrollTrigger = !gsapMissing && typeof ScrollTrigger !== 'undefined';
 
 /**
  * Reads a stored preference. Storage access throws when site data is

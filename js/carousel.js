@@ -62,7 +62,9 @@ function startVideo(video, carousel) {
     // Set again in script: some browsers only trust the properties.
     video.muted = true;
     video.playsInline = true;
-    video.play().catch(() => {
+    video.play().catch(error => {
+        // Paused by the script while still loading: not a refusal, it starts again on return.
+        if (error.name === 'AbortError') return;
         videoDone.add(video);
         refusedVideos.set(video, carousel);
         carousel.syncAutoplay();
@@ -280,9 +282,11 @@ function bindSwipe(container, carousel) {
     if (!viewport) return;
 
     let touchStartX = 0;
+    let touchStartY = 0;
 
     viewport.addEventListener('touchstart', event => {
         touchStartX = event.changedTouches[0].clientX;
+        touchStartY = event.changedTouches[0].clientY;
         carousel.stopAutoplay();
     }, { passive: true });
 
@@ -291,7 +295,8 @@ function bindSwipe(container, carousel) {
     // must not stay paused after that.
     viewport.addEventListener('touchend', event => {
         const deltaX = event.changedTouches[0].clientX - touchStartX;
-        if (Math.abs(deltaX) <= SWIPE_MIN_DISTANCE_PX) {
+        const deltaY = event.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(deltaX) <= SWIPE_MIN_DISTANCE_PX || Math.abs(deltaX) <= Math.abs(deltaY)) {
             carousel.syncAutoplay();
         } else if (deltaX < 0) {
             carousel.showNext();

@@ -468,7 +468,7 @@ export function initSiteModel() {
                 root.classList.add('is-unavailable');
                 console.warn('Site model unavailable:', error);
             });
-        }, { rootMargin: LOAD_MARGIN });
+        }, { root: root.closest('.page'), rootMargin: LOAD_MARGIN });
         observer.observe(root);
     });
 }

@@ -86,7 +86,8 @@ export function bindHeroScroll(homePage, lenis) {
                 opacity: 0,
                 duration: 0.5,
                 ease: 'power3.in',
-                onComplete: () => headerLogo.classList.add('is-visible'),
+                // The visitor may have scrolled back up before the end.
+                onComplete: () => { if (logoInHeader) headerLogo.classList.add('is-visible'); },
             });
             tweenTo(scrollInvite, { opacity: 0, duration: 0.3 });
         } else if (scroll <= LOGO_HANDOVER_SCROLL_PX && logoInHeader) {

@@ -50,7 +50,9 @@
     --dur-fast: 0.22s;
     --dur-base: 0.3s;
     --dur-med: 0.55s;
-    --sketch-timing: 0.3s steps(1) infinite;
+    /* Paused: js/sketch-idle.js moves it from one take to the next. Left to run, these animations
+       made the browser rebuild the page at every frame, three takes or not. */
+    --sketch-timing: 0.3s steps(1) infinite paused;
 
     /* Layout */
     --content-max: 1200px;
@@ -246,3 +248,29 @@ textarea:focus-visible,
    while the window that holds them is closed (spinners of the film and of the image viewer). */
 /* stylelint-disable-next-line declaration-no-important -- must hold against each element's own animation */
 .is-idle, .is-idle::before, .is-idle::after { animation-play-state: paused !important; }
+
+
+/* Hover reach */
+
+/* These elements move aside under the mouse: resting on the edge they leave, the mouse lost them,
+   they came back, and so on in a loop (22/12/2026). While hovered, an invisible margin wider than
+   the move keeps them under the mouse. */
+@media (hover: hover) {
+    .page-next:hover::after,
+    .header-back-btn:hover::after,
+    .study-link:hover::after,
+    .sticker-title:hover::after,
+    .section-stack-item:hover::after,
+    .render-item .drawing-sheet-wrap:hover::after,
+    .site-model-polaroid:hover::after,
+    .pzs-sheet:hover::after,
+    .pzs-calque:hover::after,
+    .pe-final:hover::after,
+    .pq-render:hover::after,
+    .pe-kept-sheet:hover::after {
+        content: '';
+        position: absolute;
+        inset: -14px;
+        z-index: -1;
+    }
+}

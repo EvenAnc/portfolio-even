@@ -8,11 +8,12 @@
  */
 
 import { state, emit, EVENTS } from './core/state.js';
-import { hasScrollTrigger, prefersReducedMotion } from './core/env.js';
+import { prefersReducedMotion } from './core/env.js';
 import { updatePageMeta } from './i18n/i18n.js';
 import { destroyPageScroll, createPageScroll, updateScrollbarWidth } from './page-scroll.js';
 import { updateHeaderLogo, updateBackButton } from './header.js';
 import { resetHero, bindHeroScroll } from './hero.js';
+import { isConnectionConstrained } from './preload.js';
 
 // Page id -> URL fragment. The fragments are public addresses.
 const PAGE_SLUGS = {
@@ -300,6 +301,8 @@ function watchPageImages(pageEl) {
     }, { root: pageEl, rootMargin: IMAGE_LEAD });
     images.forEach(img => imageWatcher.observe(img));
     new Set(slides.map(img => img.closest('.carousel')).filter(Boolean)).forEach(carousel => imageWatcher.observe(carousel));
+    // The rest is a comfort: not spent on a visitor who saves data or is on a slow connection.
+    if (isConnectionConstrained()) return;
     // After the load event: an image switched to eager before it would hold that event back.
     const start = () => trickle([...images, ...slides], run);
     const whenCalm = () => {
@@ -312,7 +315,6 @@ function watchPageImages(pageEl) {
 
 function settlePage(inEl, pageId) {
     startPageScroll(inEl, pageId);
-    if (hasScrollTrigger) ScrollTrigger.refresh();
     updateHeaderLogo(pageId);
     watchPageImages(inEl);
     updateScrollbarWidth();
@@ -403,8 +405,14 @@ export function resetActivePages() {
     });
 }
 
-/** Wires the "next page" arrows, the home shortcut, the project cards and the study overview links. */
+/** Wires the skip link, the "next page" arrows, the home shortcut, the project cards and the study overview links. */
 export function initPageLinks() {
+    // Followed as a plain link, its fragment would be read as an unknown page address.
+    document.querySelector('.skip-link')?.addEventListener('click', event => {
+        event.preventDefault();
+        const pageEl = document.querySelector('.page.is-active');
+        if (pageEl) focusPage(pageEl);
+    });
     document.querySelectorAll('.page-next, .projects-shortcut, .projects-preview, .patchwork-item[data-target], .study-link[data-target], .study-cover[data-target]').forEach(link => {
         link.addEventListener('click', event => {
             event.preventDefault();

@@ -8,6 +8,7 @@
  */
 
 import { prefersReducedMotion } from './core/env.js';
+import { on, EVENTS } from './core/state.js';
 
 const NUDGE = [50, 36, 50];
 const NUDGE_MS = 1100;
@@ -99,6 +100,7 @@ function setupFullscreen(grid) {
         });
     });
     grid.querySelector('.ba-full-close')?.addEventListener('click', close);
+    on(EVENTS.HISTORY_NAVIGATION, close);
     grid.querySelector('.ba-full-arrow--prev')?.addEventListener('click', () => show(current - 1));
     grid.querySelector('.ba-full-arrow--next')?.addEventListener('click', () => show(current + 1));
     document.addEventListener('fullscreenchange', () => {

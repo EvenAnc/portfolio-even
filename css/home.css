@@ -33,7 +33,7 @@
     color: var(--white);
     text-transform: uppercase;
     will-change: transform, filter;
-    animation: sketch-wobble-hero 0.26s steps(1) infinite;
+    animation: sketch-wobble-hero var(--sketch-timing);
 }
 
 /* Starts invisible: the script animates the entrance. */
@@ -243,7 +243,7 @@
     font-size: 3rem;
     color: var(--red);
     white-space: nowrap;
-    animation: sketch-wobble 0.28s steps(1) infinite;
+    animation: sketch-wobble var(--sketch-timing);
     transform: translateY(-8px) rotate(4deg);
 }
 

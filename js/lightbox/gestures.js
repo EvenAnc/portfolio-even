@@ -38,15 +38,20 @@ function zoomAround({ stage, zoomRange, view }, clientX, clientY, newScale) {
 
 // Drag to pan a zoomed item.
 function bindDrag({ stage, view, updateTransform }) {
-    let isDragging = false;
+    // Pointer and item of the drag in progress, or null: a second finger is a pinch, not a drag.
+    let drag = null;
     let dragStartX = 0;
     let dragStartY = 0;
     let dragOriginX = 0;
     let dragOriginY = 0;
 
     stage.addEventListener('pointerdown', event => {
+        if (!event.isPrimary) {
+            endDrag();
+            return;
+        }
         if (!view.isZoomed || !isItem(event.target)) return;
-        isDragging = true;
+        drag = { pointerId: event.pointerId, item: event.target };
         dragStartX = event.clientX;
         dragStartY = event.clientY;
         dragOriginX = view.translateX;
@@ -56,7 +61,7 @@ function bindDrag({ stage, view, updateTransform }) {
     });
 
     stage.addEventListener('pointermove', event => {
-        if (!isDragging) return;
+        if (!drag || event.pointerId !== drag.pointerId) return;
         view.translateX = dragOriginX + (event.clientX - dragStartX);
         view.translateY = dragOriginY + (event.clientY - dragStartY);
         updateTransform();
@@ -64,18 +69,21 @@ function bindDrag({ stage, view, updateTransform }) {
 
     // The system can take the pointer away (system gesture, lost capture)
     // without any pointerup: the drag must end all the same.
-    function endDrag(event) {
-        if (!isDragging) return;
-        isDragging = false;
-        event.target.classList.remove('is-dragging');
-        if (event.target.hasPointerCapture(event.pointerId)) {
-            event.target.releasePointerCapture(event.pointerId);
-        }
+    function endDrag() {
+        if (!drag) return;
+        const { pointerId, item } = drag;
+        drag = null;
+        item.classList.remove('is-dragging');
+        if (item.hasPointerCapture(pointerId)) item.releasePointerCapture(pointerId);
     }
 
-    stage.addEventListener('pointerup', endDrag);
-    stage.addEventListener('pointercancel', endDrag);
-    stage.addEventListener('lostpointercapture', endDrag);
+    function onPointerEnd(event) {
+        if (drag && event.pointerId === drag.pointerId) endDrag();
+    }
+
+    stage.addEventListener('pointerup', onPointerEnd);
+    stage.addEventListener('pointercancel', onPointerEnd);
+    stage.addEventListener('lostpointercapture', onPointerEnd);
 }
 
 function bindWheelZoom(api) {

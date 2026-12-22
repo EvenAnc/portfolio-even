@@ -7,7 +7,7 @@ The site is bilingual (French and English) and shows projects, drawings, a diplo
 ## Stack
 
 - Vanilla HTML and CSS, JavaScript as native ES modules. No framework and no build step: what is in the repository is what is served.
-- GSAP and ScrollTrigger (3.12.5), Lenis (1.0.42) and PDF.js (3.11.174), vendored in `vendor/` with their licences. The scripts are loaded with Subresource Integrity hashes.
+- GSAP (3.12.5), Lenis (1.0.42) and PDF.js (3.11.174), vendored in `vendor/` with their licences. The scripts are loaded with Subresource Integrity hashes.
 - A service worker (`sw.js`) for long-lived caching.
 
 ## Project structure

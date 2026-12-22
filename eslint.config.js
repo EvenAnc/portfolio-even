@@ -72,7 +72,6 @@ export default [
                 ...globals.browser,
                 // Classic scripts loaded before the modules.
                 gsap: 'readonly',
-                ScrollTrigger: 'readonly',
                 Lenis: 'readonly',
                 pdfjsLib: 'readonly',
             },

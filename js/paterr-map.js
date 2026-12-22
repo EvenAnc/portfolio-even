@@ -11,6 +11,7 @@
  */
 
 import { prefersReducedMotion } from './core/env.js';
+import { on, EVENTS } from './core/state.js';
 import { t } from './i18n/i18n.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -229,11 +230,13 @@ function nearestLength(path, point) {
     return best;
 }
 
-function label(cls, text) {
+// A name with a key follows the language switch (i18n.js).
+function label(cls, text, key) {
     const el = document.createElement('span');
     el.className = `pm-label ${cls}`;
     el.setAttribute('aria-hidden', 'true');
-    el.textContent = text;
+    el.textContent = key ? t(key) : text;
+    if (key) el.dataset.i18n = key;
     return el;
 }
 
@@ -259,8 +262,8 @@ function buildLive(map) {
     layer.className = 'pm-labels';
     map.labels = {
         vevey: label('pm-label--town', 'VEVEY'),
-        lake: label('pm-label--lake', t('paterr_map_lake')),
-        towns: overlay.towns.map(town => ({ ...town, el: label('pm-label--far', town.name === 'Genève' ? t('paterr_map_geneva') : town.name) })),
+        lake: label('pm-label--lake', '', 'paterr_map_lake'),
+        towns: overlay.towns.map(town => ({ ...town, el: label('pm-label--far', town.name, town.name === 'Genève' ? 'paterr_map_geneva' : '') })),
     };
     layer.append(map.labels.lake, ...map.labels.towns.map(item => item.el), map.labels.vevey);
     map.frame.append(layer);
@@ -379,6 +382,8 @@ function setupMap(root) {
     } else {
         loadMap(map);
     }
+    // The names change width with the language: placed again.
+    on(EVENTS.LANGUAGE_CHANGE, () => render(map));
     new ResizeObserver(() => {
         if (!map.data) return;
         sizeSteps(map);

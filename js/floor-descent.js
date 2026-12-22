@@ -10,9 +10,13 @@
  */
 
 import { prefersReducedMotion } from './core/env.js';
+import { on, EVENTS } from './core/state.js';
 
 // The images start loading when the block comes within this many screens.
 const PRELOAD_SCREENS = 1.5;
+// Images fetched and decoded at once: all 182 together froze the page for most of a second on a
+// slow phone (22/12/2026).
+const LOADS_AT_ONCE = 6;
 // Keyboard steps on the dot, in images.
 const PAGE_STEP = 10;
 // A drag across the whole image height (or width on a phone) goes from the
@@ -77,16 +81,32 @@ function onImageLoaded(descent, frame) {
     if (frame <= descent.frame) draw(descent, true);
 }
 
-// In order, from the street down.
+// The image not asked for yet that is closest to the one on show, or -1.
+function nextToLoad(descent) {
+    let best = -1;
+    descent.images.forEach((image, frame) => {
+        if (!image && (best < 0 || Math.abs(frame - descent.frame) < Math.abs(best - descent.frame))) best = frame;
+    });
+    return best;
+}
+
+function loadNext(descent) {
+    const frame = nextToLoad(descent);
+    if (frame < 0) return;
+    const image = new Image();
+    descent.images[frame] = image;
+    image.decoding = 'async';
+    image.src = descent.pattern.replace('{n}', String(frame).padStart(3, '0'));
+    image.decode()
+        .then(() => onImageLoaded(descent, frame), () => {})
+        .then(() => loadNext(descent));
+}
+
+// A few at a time, from the image on show outwards: the street first.
 function loadImages(descent) {
     if (descent.images.length) return;
-    for (let frame = 0; frame < descent.count; frame += 1) {
-        const image = new Image();
-        image.decoding = 'async';
-        image.src = descent.pattern.replace('{n}', String(frame).padStart(3, '0'));
-        image.decode().then(() => onImageLoaded(descent, frame), () => {});
-        descent.images.push(image);
-    }
+    descent.images = new Array(descent.count).fill(null);
+    for (let i = 0; i < LOADS_AT_ONCE; i += 1) loadNext(descent);
 }
 
 // Moves to an image over a short time, one image drawn per animation frame.
@@ -206,7 +226,8 @@ function toggleZoom(descent, open = !descent.zoomed) {
 // layer cannot be reached anyway), Escape closes.
 function watchZoomKeys(descent) {
     document.addEventListener('keydown', event => {
-        if (!descent.zoomed) return;
+        // The dot has already answered its own keys.
+        if (!descent.zoomed || event.defaultPrevented) return;
         if (event.key === 'Escape') toggleZoom(descent, false);
         else if (event.key in KEY_STEPS) setFrame(descent, descent.frame + KEY_STEPS[event.key]);
         else return;
@@ -218,6 +239,7 @@ function watchZoomKeys(descent) {
         setFrame(descent, descent.frame + Math.sign(event.deltaY) * Math.max(1, Math.round(Math.abs(event.deltaY) / 40)));
     }, { passive: false });
     descent.closeBtn.addEventListener('click', () => toggleZoom(descent, false));
+    on(EVENTS.HISTORY_NAVIGATION, () => toggleZoom(descent, false));
 }
 
 // On the image: down with a mouse, sideways with a finger (a vertical swipe
