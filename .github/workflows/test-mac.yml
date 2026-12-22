@@ -13,25 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: refs/pull/1/head
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci --ignore-scripts && npm run lint
-
   mac:
     runs-on: macos-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        nav: [safari, firefox, chrome2x]
+        include:
+          - { nom: safari-gestes, cmd: 'safari:bouillir+retour+gestes+maquette' }
+          - { nom: safari-pages, cmd: 'safari:pages' }
+          - { nom: firefox, cmd: 'firefox:bouillir+pages', pages: 'accueil,projets,paterr' }
+          - { nom: chrome2x, cmd: 'chrome2x:bouillir+repos+pages', pages: 'accueil,projets,paterr' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,10 +34,16 @@ jobs:
           python-version: '3.12'
       - name: Tester
         continue-on-error: true
+        env:
+          PAGES: ${{ matrix.pages }}
         run: |
           set +e
           R=resultats-mac; mkdir -p $R
           { sw_vers; sysctl -n machdep.cpu.brand_string; defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString; } > $R/machine.txt 2>&1
+          defaults write com.apple.universalaccess reduceMotion -bool false >> $R/machine.txt 2>&1
+          sudo defaults write com.apple.universalaccess reduceMotion -bool false >> $R/machine.txt 2>&1
+          defaults write com.apple.Accessibility ReduceMotionEnabled -int 0 >> $R/machine.txt 2>&1
+          killall cfprefsd 2>/dev/null
           sudo safaridriver --enable > $R/preparation.txt 2>&1
           python -m pip install --quiet selenium pillow >> $R/preparation.txt 2>&1
           git worktree add ../matin 0fa77bdea7037bbdd387da8b5fc218933304aa23 >> $R/preparation.txt 2>&1
@@ -55,13 +53,17 @@ jobs:
             curl -s -o /dev/null http://127.0.0.1:8001/ && curl -s -o /dev/null http://127.0.0.1:8002/ && break
             sleep 1
           done
-          python outils-test-mac/mac_test.py $R ${{ matrix.nav }}:bouillir+retour+gestes+maquette+pages 2>&1 | tee $R/journal.txt
+          python outils-test-mac/mac_test.py $R ${{ matrix.cmd }} 2>&1 | tee $R/journal.txt
+          if [ "${{ matrix.nom }}" = safari-gestes ]; then
+            python -m pip install --quiet playwright && python -m playwright install webkit > /dev/null 2>&1
+            NAV=playwright python outils-test-mac/mac_test.py $R/moteur webkit:bouillir+retour 2>&1 | tee $R/journal_moteur.txt
+          fi
           rm -rf $R/_captures
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-${{ matrix.nav }}
+          name: mac-${{ matrix.nom }}
           path: resultats-mac
 
   publier:

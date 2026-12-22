@@ -111,9 +111,10 @@ class Selenium:
     def __init__(self, nom):
         from selenium import webdriver
         if nom == 'safari': self.d = webdriver.Safari()
-        elif nom == 'firefox': self.d = webdriver.Firefox()
+        elif nom == 'firefox':
+            o = webdriver.FirefoxOptions(); o.set_preference('ui.prefersReducedMotion', 0); self.d = webdriver.Firefox(options=o)
         else:
-            o = webdriver.ChromeOptions(); o.add_argument('--mute-audio')
+            o = webdriver.ChromeOptions(); o.add_argument('--mute-audio'); o.add_argument('--force-prefers-no-reduced-motion')
             if nom == 'chrome2x': o.add_argument('--force-device-scale-factor=2')   # écran Retina, comme un MacBook; o.add_argument('--no-first-run'); o.add_argument('--autoplay-policy=no-user-gesture-required')
             self.d = webdriver.Chrome(options=o)
         self.d.set_script_timeout(120); self.d.set_page_load_timeout(120)
@@ -293,6 +294,16 @@ def bouillir(nav, navnom, v):
     nav.survol('.page.is-active .patchwork-item'); time.sleep(1.2); r['cadre_rouge'] = nav.js(BOUILLIR, '.page.is-active .patchwork-item .sketch-rect-svg'); return r
 
 # Retour du navigateur : le film et la visionneuse se ferment, la page suit.
+def repos(nav, navnom, v):
+    r = {}
+    for nom, route in (('accueil', ''), ('projets', '#projets'), ('paterr', '#projet-paterr-suisse')):
+        ouvrir(nav, v, route); time.sleep(4)
+        nav.d.execute_cdp_cmd('Performance.enable', {}); nav.d.execute_cdp_cmd('Emulation.setCPUThrottlingRate', {'rate': 6}); time.sleep(1)
+        lire = lambda: {m['name']: m['value'] for m in nav.d.execute_cdp_cmd('Performance.getMetrics', {})['metrics']}
+        a = lire(); time.sleep(6); b = lire(); nav.d.execute_cdp_cmd('Emulation.setCPUThrottlingRate', {'rate': 1}); dt = b['Timestamp'] - a['Timestamp']
+        r[nom] = {k: round(100 * (b[k] - a[k]) / dt, 1) for k in ('TaskDuration', 'RecalcStyleDuration', 'LayoutDuration', 'ScriptDuration')}
+    return r
+
 def retour(nav, navnom, v):
     ouvrir(nav, v, '#projets'); nav.js("function () { document.querySelector('.page.is-active [data-target=drawings]').click(); return 1; }"); time.sleep(2)
     nav.clic('.page.is-active .drawing-item .frame-wrap'); time.sleep(2)
@@ -307,7 +318,7 @@ if __name__ == '__main__':
         except Exception as e: ecrire({'nom': f'{navnom}-demarrage', 'echec': traceback.format_exc()[-800:]}); continue
         try:
             ouvrir(nav, 'actuel', '')
-            ecrire({'nom': f'{navnom}-machine', 'navigateur': nav.version(), 'webgl': nav.js(GPU), 'etat': nav.js(ETAT)})
+            ecrire({'nom': f'{navnom}-machine', 'navigateur': nav.version(), 'webgl': nav.js(GPU), 'anim_reduites': nav.js("function () { return matchMedia('(prefers-reduced-motion: reduce)').matches; }"), 'etat': nav.js(ETAT)})
             SEULEMENT = os.environ.get('SEULEMENT', 'pages,maquette,gestes').split(',')
             for nom, route in (PAGES if 'pages' in SEULEMENT else []):
                 res = {}
@@ -337,7 +348,7 @@ if __name__ == '__main__':
                         try: res[v] = apparitions(nav, navnom, v, route)
                         except Exception as e: res[v] = {'echec': str(e).split(chr(10))[0][:300]}
                     ecrire({'nom': f'{navnom}-apparitions-{nom}-{k}', **res})
-            for essai_nom, fn in (('bouillir', bouillir), ('retour', retour)):
+            for essai_nom, fn in (('bouillir', bouillir), ('retour', retour), ('repos', repos)):
                 for v in (VERSIONS if essai_nom in SEULEMENT else []):
                     try: ecrire({'nom': f'{navnom}-{essai_nom}-{v}', **fn(nav, navnom, v)})
                     except Exception as e: ecrire({'nom': f'{navnom}-{essai_nom}-{v}', 'echec': str(e).split(chr(10))[0][:300]})
