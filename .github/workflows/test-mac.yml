@@ -56,7 +56,7 @@ jobs:
           python outils-test-mac/mac_test.py $R ${{ matrix.cmd }} 2>&1 | tee $R/journal.txt
           if [ "${{ matrix.nom }}" = safari-gestes ]; then
             python -m pip install --quiet playwright && python -m playwright install webkit > /dev/null 2>&1
-            NAV=playwright python outils-test-mac/mac_test.py $R/moteur webkit:bouillir+retour 2>&1 | tee $R/journal_moteur.txt
+            NAV=playwright PW_MOTEUR=webkit python outils-test-mac/mac_test.py $R/moteur webkit:bouillir+retour 2>&1 | tee $R/journal_moteur.txt
           fi
           rm -rf $R/_captures
           exit 0
