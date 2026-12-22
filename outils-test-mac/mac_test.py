@@ -149,7 +149,7 @@ class Playwright:
     def __init__(self, nom):
         from playwright.sync_api import sync_playwright
         self.p = sync_playwright().start(); self.b = getattr(self.p, os.environ.get('PW_MOTEUR', 'chromium')).launch(args=['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] if os.environ.get('PW_GPU') else [])
-        self.pg = self.b.new_context(viewport={'width': W, 'height': H}).new_page()
+        self.pg = self.b.new_context(**(dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True) if os.environ.get('PW_TEL') else dict(viewport={'width': W, 'height': H}))).new_page()
     def version(self): return 'playwright ' + self.b.version
     def aller(self, url): self.pg.goto(url, wait_until='load')
     def js(self, fn, *a): return self.pg.evaluate('a => (' + fn + ').apply(null, a)', list(a))
@@ -297,7 +297,10 @@ def bouillir(nav, navnom, v):
     ouvrir(nav, v, '#projets')
     nav.js("function () { document.querySelector('.page.is-active .patchwork-item').scrollIntoView({block: 'center'}); return 1; }"); time.sleep(1)
     for essai in range(3):
-        nav.survol('.site-header'); time.sleep(0.6); nav.survol('.page.is-active .patchwork-item'); time.sleep(1.2)
+        try: nav.survol('.page.is-active .patchwork-item' if essai else '.page.is-active .patchwork-item .sketch-rect-svg')
+        except Exception as e: r[f'survol_{essai}'] = 'échec ' + str(e)[:60]
+        if essai == 2: nav.js("function () { var i = document.querySelector('.page.is-active .patchwork-item'); [i].concat([].slice.call(i.querySelectorAll('.frame-wrap'))).forEach(function (x) { if (x.matches('.frame-wrap')) x.classList.add('is-tracing'); }); var s = i.querySelector('.sketch-rect-svg'); s.style.opacity = '1'; return 1; }")
+        time.sleep(1.2)
         r[f'cadre_rouge_{essai}'] = nav.js(CADRE); nav.capture(os.path.join(OUT, f'cadre_{navnom}_{v}_{essai}.png'))
     return r
 

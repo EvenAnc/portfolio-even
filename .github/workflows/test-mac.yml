@@ -53,9 +53,11 @@ jobs:
           done
           T="python outils-test-mac/mac_test.py"
           PAGES=accueil $T $R/a safari:bouillir 2>&1 | tee $R/journal.txt
-          PAGES=accueil,projets,paterr $T $R/b chrome2x:bouillir+repos 2>&1 | tee -a $R/journal.txt
-          PAGES=accueil,projets,paterr REPET=3 $T $R/c safari:apparitions,firefox:apparitions 2>&1 | tee -a $R/journal.txt
-          PAGES=accueil,projets,projet-diplome,paterr,synthese,dessins,contact $T $R/d safari:pages 2>&1 | tee -a $R/journal.txt
+          python -m pip install --quiet playwright && python -m playwright install webkit > /dev/null 2>&1
+          export NAV=playwright PW_MOTEUR=webkit
+          $T $R/ordi webkit:bouillir+pages > $R/journal_ordi.txt 2>&1 & P1=$!
+          PW_TEL=1 $T $R/tel webkit:pages > $R/journal_tel.txt 2>&1 & P2=$!
+          wait $P1 $P2
           rm -rf $R/*/_captures
           rm -rf $R/_captures
           exit 0
