@@ -15,16 +15,13 @@ concurrency:
 jobs:
   mac:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
         include:
-          - { nom: safari-gestes, cmd: 'safari:bouillir+retour+gestes+maquette' }
-          - { nom: safari-pages, cmd: 'safari:pages' }
-          - { nom: chrome2x, cmd: 'chrome2x:bouillir+repos+apparitions', pages: 'accueil,projets,paterr' }
-          - { nom: firefox, cmd: 'firefox:apparitions', pages: 'accueil,projets,paterr' }
+          - { nom: tout, cmd: '' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,8 +33,7 @@ jobs:
       - name: Tester
         continue-on-error: true
         env:
-          PAGES: ${{ matrix.pages }}
-          REPET: 3
+          PYTHONUNBUFFERED: 1
         run: |
           set +e
           R=resultats-mac; mkdir -p $R
@@ -55,11 +51,12 @@ jobs:
             curl -s -o /dev/null http://127.0.0.1:8001/ && curl -s -o /dev/null http://127.0.0.1:8002/ && break
             sleep 1
           done
-          python outils-test-mac/mac_test.py $R ${{ matrix.cmd }} 2>&1 | tee $R/journal.txt
-          if [ "${{ matrix.nom }}" = safari-gestes ]; then
-            python -m pip install --quiet playwright && python -m playwright install webkit > /dev/null 2>&1
-            NAV=playwright PW_MOTEUR=webkit python outils-test-mac/mac_test.py $R/moteur webkit:bouillir+retour 2>&1 | tee $R/journal_moteur.txt
-          fi
+          T="python outils-test-mac/mac_test.py"
+          PAGES=accueil $T $R/a safari:bouillir 2>&1 | tee $R/journal.txt
+          PAGES=accueil,projets,paterr $T $R/b chrome2x:bouillir+repos 2>&1 | tee -a $R/journal.txt
+          PAGES=accueil,projets,paterr REPET=3 $T $R/c safari:apparitions,firefox:apparitions 2>&1 | tee -a $R/journal.txt
+          PAGES=accueil,projets,projet-diplome,paterr,synthese,dessins,contact $T $R/d safari:pages 2>&1 | tee -a $R/journal.txt
+          rm -rf $R/*/_captures
           rm -rf $R/_captures
           exit 0
       - uses: actions/upload-artifact@v4

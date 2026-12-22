@@ -285,13 +285,21 @@ BOUILLIR = """function (sel) { return new Promise(function (res) { var e = docum
   var t0 = performance.now(), vus = {}, n = 0, prev = null, chg = 0;
   function pose() { if (e.matches('.sketch-rect-svg')) return [].map.call(e.querySelectorAll('.sketch-rect-take'), function (x) { return getComputedStyle(x).opacity + getComputedStyle(x).visibility; }).join('|'); return getComputedStyle(e).filter + getComputedStyle(e).opacity; }
   setTimeout(function () { t0 = performance.now(); (function f() { var p = pose(); vus[p] = 1; n++; if (prev !== null && p !== prev) chg++; prev = p; if (performance.now() - t0 < 1500) requestAnimationFrame(f); else res({poses: Object.keys(vus).length, changements_par_s: Math.round(chg / 1.5), exemple: Object.keys(vus).map(function (x) { return x.slice(0, 40); })}); })(); }, 700); }); }"""
+CADRE = """function () { return new Promise(function (res) { var it = document.querySelector('.page.is-active .patchwork-item'), e = it.querySelector('.sketch-rect-svg'), t = [].slice.call(e.querySelectorAll('.sketch-rect-take'));
+  var t0 = performance.now(), vus = {}, prev = null, chg = 0, survol = 0, n = 0, op = {};
+  (function f() { n++; if (it.matches(':hover')) survol++; op[getComputedStyle(e).opacity] = 1;
+    var p = t.map(function (x) { return getComputedStyle(x).opacity; }).join('|'); vus[p] = 1; if (prev !== null && p !== prev) chg++; prev = p;
+    if (performance.now() - t0 < 1500) requestAnimationFrame(f); else res({poses: Object.keys(vus).length, changements_par_s: Math.round(chg / 1.5), survole_pct: Math.round(100 * survol / n), opacites: Object.keys(op).slice(0, 4), delais: t.map(function (x) { return x.style.animationDelay; }), idle: e.classList.contains('is-idle')}); })(); }); }"""
 def bouillir(nav, navnom, v):
     r = {}
     for nom, route, sel in (('logo', '', '.hero-logo'), ('raccourci', '', '.projects-shortcut-hint-text'), ('titre', '#projets', '.page.is-active .page-heading'), ('fleche', '#projets', '.page.is-active .page-next-arrow path')):
         ouvrir(nav, v, route); r[nom] = nav.js(BOUILLIR, sel)
     ouvrir(nav, v, '#projets')
     nav.js("function () { document.querySelector('.page.is-active .patchwork-item').scrollIntoView({block: 'center'}); return 1; }"); time.sleep(1)
-    nav.survol('.page.is-active .patchwork-item'); time.sleep(1.2); r['cadre_rouge'] = nav.js(BOUILLIR, '.page.is-active .patchwork-item .sketch-rect-svg'); return r
+    for essai in range(3):
+        nav.survol('.site-header'); time.sleep(0.6); nav.survol('.page.is-active .patchwork-item'); time.sleep(1.2)
+        r[f'cadre_rouge_{essai}'] = nav.js(CADRE); nav.capture(os.path.join(OUT, f'cadre_{navnom}_{v}_{essai}.png'))
+    return r
 
 # Retour du navigateur : le film et la visionneuse se ferment, la page suit.
 def repos(nav, navnom, v):
