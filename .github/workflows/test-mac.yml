@@ -18,12 +18,13 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - { nom: safari-gestes, cmd: 'safari:bouillir+retour+gestes+maquette' }
           - { nom: safari-pages, cmd: 'safari:pages' }
-          - { nom: firefox, cmd: 'firefox:bouillir+pages', pages: 'accueil,projets,paterr' }
-          - { nom: chrome2x, cmd: 'chrome2x:bouillir+repos+pages', pages: 'accueil,projets,paterr' }
+          - { nom: chrome2x, cmd: 'chrome2x:bouillir+repos+apparitions', pages: 'accueil,projets,paterr' }
+          - { nom: firefox, cmd: 'firefox:apparitions', pages: 'accueil,projets,paterr' }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +37,7 @@ jobs:
         continue-on-error: true
         env:
           PAGES: ${{ matrix.pages }}
+          REPET: 3
         run: |
           set +e
           R=resultats-mac; mkdir -p $R
