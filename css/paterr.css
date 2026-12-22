@@ -23,7 +23,7 @@
     position: relative;
     aspect-ratio: 16 / 10;
     background: #f1f0ec;
-    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    box-shadow: var(--shadow-print);
     transform: rotate(-0.6deg);
     overflow: hidden;
     touch-action: pan-y;
@@ -56,95 +56,6 @@
     bottom: -6px;
     transform: rotate(-32deg);
 }
-
-.pm-svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-}
-
-/* Map ink, in metres: the widths grow with the zoom like a real map. */
-.pm-svg .m-land { fill: #f1f0ec; }
-.pm-svg .m-park { fill: #e4e3de; }
-.pm-svg .m-lake { fill: #d6d6d3; }
-
-.pm-svg .m-pond {
-    fill: #d6d6d3;
-    stroke: #d6d6d3;
-    stroke-width: 4;
-}
-
-.pm-svg .m-lane,
-.pm-svg .m-minor,
-.pm-svg .m-major,
-.pm-svg .m-minor-case,
-.pm-svg .m-major-case,
-.pm-svg .m-rail {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.pm-svg .m-lane {
-    stroke: #fff;
-    stroke-width: 3;
-}
-
-.pm-svg .m-minor-case {
-    stroke: #cfcdc7;
-    stroke-width: 10;
-}
-
-.pm-svg .m-major-case {
-    stroke: #bdbbb5;
-    stroke-width: 16;
-}
-
-.pm-svg .m-minor {
-    stroke: #fff;
-    stroke-width: 8;
-}
-
-.pm-svg .m-major {
-    stroke: #fff;
-    stroke-width: 13;
-}
-
-.pm-svg .m-rail {
-    stroke: #a9a7a1;
-    stroke-width: 2.5;
-    stroke-dasharray: 9 6;
-}
-
-.pm-svg .m-building {
-    fill: #d3d1cb;
-    stroke: #c4c2bc;
-    stroke-width: 0.5;
-}
-.pm-svg .m-office { fill: var(--red); }
-
-.pm-svg .m-street-line {
-    fill: none;
-    stroke: none;
-}
-
-/* Names written on the map: the town and the lake from afar, the street only close up. */
-.pm-svg .m-label {
-    font-family: var(--font-sketch);
-    fill: #8d8b85;
-    letter-spacing: 0.08em;
-    transition: opacity 0.4s ease;
-}
-
-.pm-svg .m-label--street {
-    fill: #55534e;
-    opacity: 0;
-}
-
-.pm-frame.is-close .m-label--street { opacity: 1; }
-.pm-frame.is-close .m-label--far { opacity: 0; }
 
 /* The office: a red dot that keeps its size on screen, and its name on a strip of tape. */
 .pm-pin {
@@ -214,8 +125,6 @@
     color: #77756f;
 }
 
-.pm-attrib a { color: inherit; }
-
 /* Zoom: three named steps like the levels of the descent, and a plus and a minus drawn by hand. */
 .pm-controls {
     display: flex;
@@ -234,7 +143,7 @@
     color: var(--white);
     font-size: 1.35rem;
     line-height: 1;
-    box-shadow: 3px 3px 0 var(--black);
+    box-shadow: var(--shadow-label);
     transform: rotate(-1.5deg);
     cursor: pointer;
     transition: background-color var(--dur-base) ease, transform var(--dur-base) var(--ease-soft);
@@ -265,7 +174,7 @@
     border: 3px solid var(--bg);
     background: var(--red);
     color: var(--white);
-    box-shadow: 4px 4px 0 var(--black);
+    box-shadow: var(--shadow-sticker);
     cursor: pointer;
     transform: rotate(-4deg);
 }
@@ -284,14 +193,6 @@
     stroke: currentcolor;
     stroke-width: 3.2;
     stroke-linecap: round;
-}
-
-.pm-hint {
-    margin: 12px 0 0;
-    font-family: var(--font-body);
-    font-weight: 300;
-    font-size: 0.85rem;
-    color: rgb(255 255 255 / 55%);
 }
 
 /* Switzerland on a taped photo card, the red dot on Vevey. */
@@ -338,7 +239,7 @@
     margin: -6.5px 0 0 -6.5px;
     border-radius: 50%;
     background: var(--red);
-    box-shadow: 0 0 0 3px rgb(255 54 74 / 30%);
+    box-shadow: 0 0 0 3px rgb(var(--red-rgb) / 30%);
 }
 
 .pm-swiss-town {
@@ -391,7 +292,7 @@
     padding: 46px 52px 50px;
     background: var(--intro-bg);
     color: var(--ink);
-    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    box-shadow: var(--shadow-print);
     transform: rotate(0.5deg);
 }
 
@@ -469,38 +370,7 @@
 }
 
 
-/* ---------- Photo board: prints taped by level ---------- */
-
-.pp {
-    max-width: 1180px;
-    margin: 36px auto 0;
-    padding: 0 20px;
-}
-
-.pp-level + .pp-level { margin-top: 44px; }
-
-.pp-level-name {
-    display: inline-block;
-    margin: 0 0 18px;
-    font-size: clamp(1.6rem, 3vw, 2.3rem);
-    line-height: 1;
-    color: var(--red);
-    transform: rotate(-2deg);
-}
-
-.pp-prints {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 26px 22px;
-}
-
-/* The plaster models in bigger prints, three by row (Even: "il faut vraiment les mettre en forme"). */
-.pp-prints--square {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 40px 46px;
-    max-width: 900px;
-    margin: 0 auto;
-}
+/* ---------- Photo prints, taped ---------- */
 
 /* A print: photo paper border, a piece of tape, a little crooked; each neighbour differs. */
 .pp-print {
@@ -554,16 +424,6 @@
     object-fit: cover;
 }
 
-.pp-prints--square .pp-print img { aspect-ratio: 1 / 1; }
-
-.pp-prints--wide {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.pp-prints--wide .pp-print img {
-    aspect-ratio: 16 / 9;
-}
-
 .pp-print:focus-visible {
     outline: 2px solid var(--red);
     outline-offset: 6px;
@@ -573,182 +433,8 @@
     .pp-print:hover { transform: rotate(0deg) scale(1.04); }
 }
 
-.pp-models {
-    margin-top: 50px;
-    padding: 30px 26px 34px;
-    background: rgb(255 255 255 / 4%);
-    border: 2px dashed rgb(255 255 255 / 14%);
-}
 
-.pp-models-note {
-    margin: -6px 0 22px;
-    font-family: var(--font-body);
-    font-weight: 300;
-    font-size: 0.95rem;
-    color: rgb(255 255 255 / 70%);
-}
-
-.pp-sheets {
-    margin-top: 56px;
-}
-
-
-/* ---------- Tracing paper beside the zoning, level by level ---------- */
-
-.pz {
-    max-width: 1180px;
-    margin: 30px auto 0;
-    padding: 0 20px;
-}
-
-.pz-row {
-    display: grid;
-    grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
-    gap: 40px;
-    align-items: center;
-}
-
-.pz-row + .pz-row { margin-top: 56px; }
-
-.pz-name {
-    grid-column: 1 / -1;
-    margin: 0 0 -18px;
-    font-size: clamp(1.6rem, 3vw, 2.3rem);
-    line-height: 1;
-    color: var(--red);
-}
-
-/* The sheet of calque: frosted paper over the page, taped at the top. */
-.pz-calque {
-    position: relative;
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    transform: rotate(-1.8deg);
-    cursor: pointer;
-}
-
-.pz-row:nth-of-type(2n) .pz-calque { transform: rotate(1.6deg); }
-
-.pz-row .pz-calque img {
-    display: block;
-    width: 100%;
-    height: auto;
-    filter: drop-shadow(4px 6px 0 rgb(0 0 0 / 30%));
-}
-
-.pz-calque::before,
-.pz-calque::after {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    top: -9px;
-    width: 70px;
-    height: 22px;
-    background: rgb(255 255 255 / 40%);
-    border: 1px solid rgb(255 255 255 / 25%);
-}
-
-.pz-calque::before {
-    left: 8%;
-    transform: rotate(-9deg);
-}
-
-.pz-calque::after {
-    right: 8%;
-    transform: rotate(7deg);
-}
-
-.pz-calque-label {
-    display: block;
-    margin-top: 10px;
-    font-family: var(--font-display);
-    font-size: 1rem;
-    letter-spacing: 0.14em;
-    color: rgb(255 255 255 / 55%);
-    text-align: center;
-}
-
-.pz-row .pz-calque:focus-visible {
-    outline: 2px solid var(--red);
-    outline-offset: 6px;
-}
-
-
-/* ---------- Sketches: variants named in big, the kept one ringed in red ---------- */
-
-.pv {
-    max-width: 1180px;
-    margin: 30px auto 0;
-    padding: 0 20px;
-}
-
-.pv-level + .pv-level { margin-top: 70px; }
-
-.pv-level-name {
-    margin: 0 0 6px;
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(2rem, 4vw, 3rem);
-    letter-spacing: 0.06em;
-    color: var(--white);
-}
-
-/* "Avec plateforme / sans plateforme": a dark strip of tape, like the project titles. */
-.pv-group {
-    display: inline-block;
-    margin: 26px 0 26px -6px;
-    padding: 6px 16px 4px;
-    background: var(--red);
-    color: var(--white);
-    font-family: var(--font-display);
-    font-size: clamp(1.2rem, 2.2vw, 1.6rem);
-    letter-spacing: 0.12em;
-    box-shadow: 4px 4px 0 var(--black);
-    transform: rotate(-1.5deg);
-}
-
-.pv-group--plain {
-    background: var(--tape);
-    transform: rotate(1deg);
-}
-
-/* Tall ground floor sheets stay small enough for a row to fit in one screen. */
-.pv-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 34px 46px;
-    align-items: end;
-    max-width: 720px;
-}
-
-.pv-level--wide .pv-row {
-    max-width: 960px;
-}
-
-.pv-row--two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 760px;
-}
-
-.pv-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.pv-num {
-    margin: 0 0 10px;
-    font-size: clamp(1.5rem, 2.6vw, 2.1rem);
-    line-height: 1;
-    color: var(--white);
-    transform: rotate(-3deg);
-}
-
-.pv-card:nth-child(2n) .pv-num { transform: rotate(2deg); }
+/* ---------- Sketches: the kept one ringed in red ---------- */
 
 .pv-sheet {
     position: relative;
@@ -761,20 +447,12 @@
     cursor: pointer;
 }
 
-.pv-card .pv-sheet img {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
 .pv-sheet:focus-visible {
     outline: 2px solid var(--red);
     outline-offset: 6px;
 }
 
 /* The kept one: a red ring drawn around it and a sticker. */
-.pv-card.is-kept .pv-num { color: var(--red); }
-
 .pv-ring {
     position: absolute;
     z-index: 3;
@@ -805,25 +483,8 @@
     font-family: var(--font-display);
     font-size: 1.15rem;
     letter-spacing: 0.14em;
-    box-shadow: 3px 3px 0 var(--black);
+    box-shadow: var(--shadow-label);
     transform: rotate(-8deg);
-}
-
-.pv-final {
-    display: grid;
-    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
-    gap: 40px;
-    align-items: center;
-    margin-top: 40px;
-}
-
-.pv-final-text {
-    margin: 0;
-    font-family: var(--font-body);
-    font-weight: 300;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: rgb(255 255 255 / 80%);
 }
 
 
@@ -847,7 +508,7 @@
 /* "(option 2, portes coulissantes)": hard to read in the bold of the title (Even, 03/12/2026); set like the
    level names of the renders (.render-label): same size, colour and spacing, regular weight. */
 .pf-option {
-    font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+    font-size: var(--size-label);
     font-weight: 400;
     letter-spacing: 0.03em;
     color: var(--red);
@@ -876,22 +537,23 @@
 /* ---------- Renders and before / after in one panel ---------- */
 
 .pr-sub {
-    display: inline-block;
-    margin: 64px 0 0 max(20px, calc(50% - 560px));
+    display: table; /* as wide as its text, and centred by its margins */
+    margin: 64px auto 0;
     padding: 6px 16px 4px;
     background: var(--tape);
     color: var(--white);
     font-family: var(--font-display);
     font-size: clamp(1.3rem, 2.4vw, 1.8rem);
     letter-spacing: 0.12em;
-    box-shadow: 4px 4px 0 var(--black);
+    box-shadow: var(--shadow-sticker);
     transform: rotate(-1.5deg);
 }
 
 .pr-sub-text {
-    max-width: 1120px;
+    max-width: 46rem;
     margin: 18px auto 0;
     padding: 0 20px;
+    text-align: center;
     font-family: var(--font-body);
     font-weight: 300;
     font-size: 1rem;
@@ -925,34 +587,6 @@
         border-left: 0;
         border-top: 2px dashed rgb(0 0 0 / 22%);
     }
-
-    .pp-prints {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 20px 14px;
-    }
-
-    .pp-prints--square,
-    .pp-prints--wide {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 24px 18px;
-    }
-
-    .pz-row {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 26px;
-    }
-
-    .pz-calque {
-        width: 72%;
-        margin: 0 auto;
-    }
-    .pv-row { gap: 14px; }
-    .pv-final { grid-template-columns: minmax(0, 1fr); }
-
-    .pv-final .pv-card {
-        width: 70%;
-        margin: 0 auto;
-    }
     .pf-row { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -968,22 +602,6 @@
         font-size: 0.9rem;
         right: -8px;
     }
-}
-
-/* The questions of the closing frame, in the hand of the titles. */
-.tradeoff-question {
-    margin: 26px 0 6px;
-    font-size: clamp(1.3rem, 2.4vw, 1.8rem);
-    line-height: 1.1;
-    color: var(--red);
-}
-
-.tradeoff-text--end {
-    margin-top: 26px;
-}
-
-.pj-levels {
-    justify-content: center;
 }
 
 
@@ -1029,7 +647,7 @@
     color: var(--white);
     font-size: 1.4rem;
     line-height: 1;
-    box-shadow: 3px 3px 0 var(--black);
+    box-shadow: var(--shadow-label);
     transform: rotate(-1.5deg);
     cursor: pointer;
     transition: background-color var(--dur-base) ease;
@@ -1058,6 +676,10 @@
     overflow: hidden;
     perspective: 1800px;
 }
+
+/* A sideways swipe turns the stage (paterr-zoning.js); the browser keeps the vertical scroll and the pinch. */
+.pzs-viewport,
+.pzs-viewport * { touch-action: pan-y pinch-zoom; }
 
 /* All pages share one cell: the stage takes the height of the tallest. */
 .pzs-track { display: grid; }
@@ -1344,7 +966,7 @@
     padding: 0;
     border: 0;
     background: var(--white);
-    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    box-shadow: var(--shadow-print);
     cursor: zoom-in;
 }
 
@@ -1362,8 +984,6 @@
 .pj {
     max-width: 1040px;
 }
-
-.pj .pj-levels { margin-top: 26px; }
 
 
 /* ---------- Made to measure: the basement unit mirrors the ground floor one ---------- */
@@ -1416,7 +1036,6 @@
 
 .pq-counter {
     grid-area: count;
-    justify-self: center;
 }
 
 .pq[hidden] { display: none; }
@@ -1428,7 +1047,7 @@
     padding: 0;
     border: 0;
     background: none;
-    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    box-shadow: var(--shadow-print);
     cursor: zoom-in;
 }
 
@@ -1512,7 +1131,7 @@
         height: 32px;
         margin: -16px 0 0 -16px;
         border-width: 2px;
-        box-shadow: 3px 3px 0 var(--black);
+        box-shadow: var(--shadow-label);
     }
 
     .page--paterr .ba-grid--three:not(.is-full) .ba-handle svg {
@@ -1572,13 +1191,6 @@
     .pf-row--flip { grid-template-columns: minmax(0, 1fr); }
     .pf-row--flip .pf-drawing { order: -1; }
 
-    .pq {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 4px;
-    }
-
-    .pq-photo { width: 72%; }
-
     /* On a phone the three steps stack: the arrows sit on either side of the counter, above them. */
     .pq-stage {
         grid-template-areas: "prev count next" "track track track";
@@ -1592,12 +1204,6 @@
     .pq-stage .pq-arrow-btn.carousel-arrow {
         position: relative;
         transform: none;
-    }
-
-    /* Turned upright, the arrow overhangs its box by 21px above and below: the margin keeps it off the caption. */
-    .pq-arrow {
-        margin: 28px auto;
-        transform: rotate(90deg);
     }
 }
 
@@ -1618,22 +1224,13 @@
         box-shadow: 14px 18px 0 rgb(0 0 0 / 35%);
     }
 
-    .pzs-calque:hover { transform: rotate(0deg) translateY(-4px); }
+    .pzs-page[data-level] .pzs-calque:hover { transform: rotate(0deg) translateY(-4px); }
     .pe-kept-sheet:hover { transform: translateY(-4px); }
-}
-
-/* "Ouvrir un niveau en grand": in the red hand of the level names, not a faint grey line. */
-.pj .pm-hint {
-    margin: 0;
-    font-family: var(--font-sketch);
-    font-size: 1.35rem;
-    color: var(--red);
 }
 
 @media (max-width: 900px) {
     /* the name and the text of a level before its kept sketch */
     .pe-side { order: -1; }
-    .pe-level--flip .pe-kept { order: 0; }
 
     /* a strip title never larger than the red chapter stickers */
     .pr-sub { font-size: 1.15rem; }
@@ -1642,7 +1239,7 @@
 /* stylelint-enable no-descending-specificity */
 
 
-/* ---------- Location map v4: steps as images moved by the page, live names on top ---------- */
+/* ---------- Location map: steps as images moved by the page, live names on top ---------- */
 
 .pm-levels {
     position: absolute;
@@ -1672,7 +1269,7 @@
 
 /* The shape of Vevey, in red (Even 03/12: instead of a label "Le quartier"). */
 .pm-over .pm-vevey {
-    fill: rgb(255 54 74 / 7%);
+    fill: rgb(var(--red-rgb) / 7%);
     stroke: var(--red);
     stroke-width: 2.2;
     stroke-linejoin: round;
@@ -1827,7 +1424,6 @@
         align-self: center;
     }
     .pq-step--2 { grid-area: 2 / 1; }
-    .pq-photo { width: 100%; }
     .pq-step { gap: 10px; }
     .pq-cap { font-size: 1.05rem; }
 
@@ -1862,28 +1458,16 @@
         align-items: center;
     }
 
-    .pq-photo { width: 100%; }
-
     .pq-arrow {
         width: 44px;
         height: 24px;
-        margin: 0;
-        transform: none;
     }
 }
 
 
 /* ---------- Texts centred (Even, 10/12/2026: "centrés pile poil au milieu") ---------- */
 
-.page--paterr .panel-lede,
-.page--paterr .pr-sub-text { text-align: center; }
-
-.page--paterr .pr-sub {
-    display: table;
-    margin: 64px auto 0;
-}
-
-.page--paterr .pr-sub-text { max-width: 46rem; }
+.page--paterr .panel-lede { text-align: center; }
 
 /* The models counter: bottom right, larger, so that one sees there are other pages (Even, 10/12/2026). */
 .page--paterr .pq-counter {
@@ -1893,6 +1477,6 @@
     font-size: 1.35rem;
     color: var(--white);
     background: var(--red);
-    box-shadow: 3px 3px 0 var(--black);
+    box-shadow: var(--shadow-label);
     transform: rotate(-2deg);
 }

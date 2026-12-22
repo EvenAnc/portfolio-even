@@ -35,11 +35,13 @@ ETAT = """function () { var n = performance.getEntriesByType('navigation')[0] ||
     cls: window.__p ? +window.__p.cls.toFixed(3) : null, anim: document.getAnimations ? document.getAnimations().filter(function (a) { return a.playState === 'running'; }).length : null,
     hauteur: p ? p.scrollHeight : document.documentElement.scrollHeight, vh: innerHeight, vw: innerWidth, dpr: devicePixelRatio,
     classes: document.documentElement.className, erreurs: (window.__errs || []).slice(0, 15) }; }"""
-DEFILER = """function (y) { var p = document.querySelector('.page.is-active'); var sc = (p && p.scrollHeight > p.clientHeight + 50) ? p : document.scrollingElement; sc.scrollTop = y; return sc.scrollTop; }"""
+DEFILER = """function (y) { delete document.hidden; var p = document.querySelector('.page.is-active'); var sc = (p && p.scrollHeight > p.clientHeight + 50) ? p : document.scrollingElement; sc.scrollTop = y; return sc.scrollTop; }"""
 TROUS = """function () { return [].slice.call(document.querySelectorAll('.page.is-active img')).filter(function (i) { var r = i.getBoundingClientRect();
   return r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(i).visibility !== 'hidden' && getComputedStyle(i).opacity !== '0' && !(i.complete && i.naturalWidth); })
   .map(function (i) { return (i.currentSrc || i.src).split('/').pop(); }).slice(0, 5); }"""
-FIGER = """function () { if (document.getAnimations) document.getAnimations().forEach(function (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} });
+FIGER = """function () { Object.defineProperty(document, 'hidden', {configurable: true, get: function () { return true; }});
+  [].forEach.call(document.querySelectorAll('[style*="animation-delay"]'), function (e) { e.style.animationDelay = ''; }); document.body.offsetWidth;
+  if (document.getAnimations) document.getAnimations().forEach(function (a) { try { a.pause(); a.currentTime = 0; } catch (e) {} });
   [].forEach.call(document.querySelectorAll('video'), function (v) { try { v.pause(); v.currentTime = 0; } catch (e) {} }); return 1; }"""
 GPU = """function () { var c = document.createElement('canvas'); var g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return 'aucun WebGL';
   var x = g.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER); }"""
@@ -277,6 +279,26 @@ def gestes(nav, navnom, v):
     except Exception: pass
     return r
 
+# Les traits dessinés à la main bougent-ils ? Poses différentes vues en 1,5 s (filtre, ou trait visible du cadre rouge).
+BOUILLIR = """function (sel) { return new Promise(function (res) { var e = document.querySelector(sel); if (!e) return res('absent'); e.scrollIntoView({block: 'center'});
+  var t0 = performance.now(), vus = {}, n = 0, prev = null, chg = 0;
+  function pose() { if (e.matches('.sketch-rect-svg')) return [].map.call(e.querySelectorAll('.sketch-rect-take'), function (x) { return getComputedStyle(x).opacity + getComputedStyle(x).visibility; }).join('|'); return getComputedStyle(e).filter + getComputedStyle(e).opacity; }
+  setTimeout(function () { t0 = performance.now(); (function f() { var p = pose(); vus[p] = 1; n++; if (prev !== null && p !== prev) chg++; prev = p; if (performance.now() - t0 < 1500) requestAnimationFrame(f); else res({poses: Object.keys(vus).length, changements_par_s: Math.round(chg / 1.5), exemple: Object.keys(vus).map(function (x) { return x.slice(0, 40); })}); })(); }, 700); }); }"""
+def bouillir(nav, navnom, v):
+    r = {}
+    for nom, route, sel in (('logo', '', '.hero-logo'), ('raccourci', '', '.projects-shortcut-hint-text'), ('titre', '#projets', '.page.is-active .page-heading'), ('fleche', '#projets', '.page.is-active .page-next-arrow path')):
+        ouvrir(nav, v, route); r[nom] = nav.js(BOUILLIR, sel)
+    ouvrir(nav, v, '#projets')
+    nav.js("function () { document.querySelector('.page.is-active .patchwork-item').scrollIntoView({block: 'center'}); return 1; }"); time.sleep(1)
+    nav.survol('.page.is-active .patchwork-item'); time.sleep(1.2); r['cadre_rouge'] = nav.js(BOUILLIR, '.page.is-active .patchwork-item .sketch-rect-svg'); return r
+
+# Retour du navigateur : le film et la visionneuse se ferment, la page suit.
+def retour(nav, navnom, v):
+    ouvrir(nav, v, '#projets'); nav.js("function () { document.querySelector('.page.is-active [data-target=drawings]').click(); return 1; }"); time.sleep(2)
+    nav.clic('.page.is-active .drawing-item .frame-wrap'); time.sleep(2)
+    L = "function () { return document.getElementById('lightbox').getAttribute('aria-hidden') + ' ' + (document.querySelector('.page.is-active') || {}).id; }"
+    a = nav.js(L); nav.js("function () { history.back(); return 1; }"); time.sleep(2); return {'ouverte': a, 'apres_retour': nav.js(L), 'erreurs': nav.js(ETAT)['erreurs']}
+
 if __name__ == '__main__':
     for spec in NAVS:
         navnom, _, seul = spec.partition(':')
@@ -315,6 +337,10 @@ if __name__ == '__main__':
                         try: res[v] = apparitions(nav, navnom, v, route)
                         except Exception as e: res[v] = {'echec': str(e).split(chr(10))[0][:300]}
                     ecrire({'nom': f'{navnom}-apparitions-{nom}-{k}', **res})
+            for essai_nom, fn in (('bouillir', bouillir), ('retour', retour)):
+                for v in (VERSIONS if essai_nom in SEULEMENT else []):
+                    try: ecrire({'nom': f'{navnom}-{essai_nom}-{v}', **fn(nav, navnom, v)})
+                    except Exception as e: ecrire({'nom': f'{navnom}-{essai_nom}-{v}', 'echec': str(e).split(chr(10))[0][:300]})
             for v in (VERSIONS if 'gestes' in SEULEMENT else []):
                 try: ecrire({'nom': f'{navnom}-gestes-{v}', **gestes(nav, navnom, v)})
                 except Exception as e: ecrire({'nom': f'{navnom}-gestes-{v}', 'echec': str(e).split(chr(10))[0][:300]})

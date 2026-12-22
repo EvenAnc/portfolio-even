@@ -6,54 +6,77 @@ on:
     branches: [test-mac]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: test-mac
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/1/head
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts && npm run lint
+
   mac:
     runs-on: macos-latest
-    timeout-minutes: 100
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        nav: [safari, firefox, chrome2x]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Machine
-        run: |
-          mkdir -p resultats-mac
-          { sw_vers; sysctl -n machdep.cpu.brand_string; sysctl -n hw.ncpu hw.memsize;
-            system_profiler SPDisplaysDataType | grep -v -i -E 'serial|uuid';
-            defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString;
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version; } > resultats-mac/machine.txt 2>&1 || true
-          cat resultats-mac/machine.txt
-      - name: Préparer et tester (Safari puis Chrome)
+      - name: Tester
         continue-on-error: true
         run: |
           set +e
-          R=resultats-mac
-          sudo safaridriver --enable > $R/preparation.txt 2>&1; echo "safaridriver: $?" >> $R/preparation.txt
-          python -m pip install --quiet selenium pillow >> $R/preparation.txt 2>&1; echo "pip: $?" >> $R/preparation.txt
-          git worktree add ../matin 9568775 >> $R/preparation.txt 2>&1; echo "matin: $?" >> $R/preparation.txt
-          LENT=1 python outils-test-mac/serveur.py 8001 ../matin > $R/serveur_matin.txt 2>&1 &
-          LENT=1 python outils-test-mac/serveur.py 8002 . > $R/serveur_actuel.txt 2>&1 &
+          R=resultats-mac; mkdir -p $R
+          { sw_vers; sysctl -n machdep.cpu.brand_string; defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString; } > $R/machine.txt 2>&1
+          sudo safaridriver --enable > $R/preparation.txt 2>&1
+          python -m pip install --quiet selenium pillow >> $R/preparation.txt 2>&1
+          git worktree add ../matin 0fa77bdea7037bbdd387da8b5fc218933304aa23 >> $R/preparation.txt 2>&1
+          python outils-test-mac/serveur.py 8001 ../matin > $R/serveur_matin.txt 2>&1 &
+          python outils-test-mac/serveur.py 8002 . > $R/serveur_actuel.txt 2>&1 &
           for i in $(seq 1 60); do
             curl -s -o /dev/null http://127.0.0.1:8001/ && curl -s -o /dev/null http://127.0.0.1:8002/ && break
             sleep 1
           done
-          echo "serveurs prêts après ${i} s : $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8001/) $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8002/)" >> $R/preparation.txt
-          cat $R/preparation.txt
-          LENT=1 REPET=2 PAGES=accueil,projet-diplome,paterr,synthese,dessins python outils-test-mac/mac_test.py $R firefox:apparitions,safari:apparitions,chrome2x:apparitions 2>&1 | tee $R/journal.txt
+          python outils-test-mac/mac_test.py $R ${{ matrix.nav }}:bouillir+retour+gestes+maquette+pages 2>&1 | tee $R/journal.txt
+          rm -rf $R/_captures
           exit 0
-      - name: Publier les résultats (branche mac-resultats)
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: mac-${{ matrix.nav }}
+          path: resultats-mac
+
+  publier:
+    needs: mac
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: resultats
+      - name: Publier les résultats (branche mac-resultats)
         run: |
-          rm -rf resultats-mac/_captures
-          cd resultats-mac
+          cd resultats
           git init -q -b mac-resultats
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

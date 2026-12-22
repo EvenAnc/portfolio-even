@@ -8,7 +8,8 @@
  */
 
 import { state, emit, EVENTS } from './core/state.js';
-import { hasScrollTrigger, prefersReducedMotion } from './core/env.js';
+import { prefersReducedMotion } from './core/env.js';
+import { whenIdle, isConnectionConstrained } from './core/loading.js';
 import { updatePageMeta } from './i18n/i18n.js';
 import { destroyPageScroll, createPageScroll, updateScrollbarWidth } from './page-scroll.js';
 import { updateHeaderLogo, updateBackButton } from './header.js';
@@ -55,10 +56,6 @@ const CONTACT_SCROLL_DELAY_ON_LOAD_MS = 600;
 // Wait between a click on a "next page" arrow and the move to contact.
 const CONTACT_LINK_DELAY_MS = 300;
 
-// False until the landing entry is written: the first display replaces the
-// current history entry instead of adding one.
-let hasHistoryEntry = false;
-
 // A reveal still pending belongs to a navigation that has been superseded:
 // left alone, it would switch page or scroll after the visitor moved on.
 let contactTimers = [];
@@ -72,7 +69,9 @@ let syncedEntry = null;
 
 // Contact keeps the home address: the block belongs to the home page, and a
 // link copied from there must be the home link. The entry is told apart by
-// its state, { contact: true }, which Back and Forward give back.
+// its state, which Back and Forward give back.
+const CONTACT_STATE = { page: 'home', contact: true };
+
 function isContactEntry() {
     return Boolean(history.state && history.state.contact);
 }
@@ -85,7 +84,7 @@ function entryKey() {
  * Reads the current fragment.
  * @returns {string|null} a page id, 'contact', or null for an unknown address
  */
-export function pageFromHash() {
+function pageFromHash() {
     let raw;
     try {
         raw = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim();
@@ -171,9 +170,7 @@ function scrollHomeToTop() {
  */
 export function goToContact(outerDelay) {
     if (!isContactEntry()) {
-        history.pushState({ page: 'home', contact: true }, '', baseUrl());
-        hasHistoryEntry = true;
-        syncedEntry = null;
+        recordHistoryEntry(CONTACT_STATE);
     }
     revealContact(outerDelay);
 }
@@ -188,11 +185,7 @@ export function goHome() {
         return;
     }
     scrollHomeToTop();
-    if (isContactEntry()) {
-        history.pushState({ page: 'home' }, '', baseUrl());
-        hasHistoryEntry = true;
-        syncedEntry = null;
-    }
+    if (isContactEntry()) recordHistoryEntry({ page: 'home' });
 }
 
 // A navigation asked during the fade supersedes it: the fade stops and its
@@ -204,10 +197,8 @@ function cancelFadeOut() {
     return true;
 }
 
-function recordHistoryEntry(pageId) {
-    const method = hasHistoryEntry ? 'pushState' : 'replaceState';
-    history[method]({ page: pageId }, '', urlForPage(pageId));
-    hasHistoryEntry = true;
+function recordHistoryEntry(entry) {
+    history.pushState(entry, '', urlForPage(entry.page));
     syncedEntry = null;
 }
 
@@ -219,7 +210,7 @@ function swapActivePage(outEl, inEl, pageId) {
     inEl.classList.add('is-active');
     inEl.setAttribute('aria-hidden', 'false');
     inEl.scrollTop = 0;
-    resetHero(pageId);
+    if (pageId === 'home') resetHero();
 }
 
 // The hero follows the scroll position of the home page only.
@@ -286,10 +277,6 @@ function watchPageImages(pageEl) {
     const run = ++trickleRun;
     const images = [...pageEl.querySelectorAll('img[loading="lazy"]:not([data-stay-lazy])')];
     const slides = [...pageEl.querySelectorAll('img[loading="lazy"][data-stay-lazy]')];
-    if (!('IntersectionObserver' in window)) {
-        images.forEach(fetchNow);
-        return;
-    }
     imageWatcher = new IntersectionObserver(entries => {
         entries.forEach(entry => {
             if (!entry.isIntersecting) return;
@@ -300,19 +287,17 @@ function watchPageImages(pageEl) {
     }, { root: pageEl, rootMargin: IMAGE_LEAD });
     images.forEach(img => imageWatcher.observe(img));
     new Set(slides.map(img => img.closest('.carousel')).filter(Boolean)).forEach(carousel => imageWatcher.observe(carousel));
+    // The rest is a comfort: not spent on a visitor who saves data or is on a slow connection.
+    if (isConnectionConstrained()) return;
     // After the load event: an image switched to eager before it would hold that event back.
     const start = () => trickle([...images, ...slides], run);
-    const whenCalm = () => {
-        if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: CALM_TIMEOUT_MS });
-        else setTimeout(start, CALM_TIMEOUT_MS);
-    };
+    const whenCalm = () => whenIdle(start, CALM_TIMEOUT_MS, CALM_TIMEOUT_MS);
     if (document.readyState === 'complete') whenCalm();
     else window.addEventListener('load', whenCalm, { once: true });
 }
 
 function settlePage(inEl, pageId) {
     startPageScroll(inEl, pageId);
-    if (hasScrollTrigger) ScrollTrigger.refresh();
     updateHeaderLogo(pageId);
     watchPageImages(inEl);
     updateScrollbarWidth();
@@ -352,43 +337,41 @@ function fadeToPage(outEl, inEl, pageId) {
  * Displays a page.
  * @param {string} pageId
  * @param {object} [options]
- * @param {boolean} [options.animate] false swaps the pages at once
  * @param {boolean} [options.updateHistory] false when following the history rather than adding to it
  */
-export function showPage(pageId, { animate = true, updateHistory = true } = {}) {
-    if (pageId === state.page && animate) return;
+export function showPage(pageId, { updateHistory = true } = {}) {
+    // The page on display: during a fade it is still the one that was
+    // leaving, not the one state.page already names. None before the first
+    // display.
+    const outEl = document.querySelector('.page.is-active');
+    if (outEl && pageId === state.page) return;
     cancelContactReveal();
 
     const inEl = document.getElementById(`page-${pageId}`);
     if (!inEl) return;
-    // The page on display: during a fade it is still the one that was
-    // leaving, not the one state.page already names.
-    const outEl = document.querySelector('.page.is-active');
     const wasFading = cancelFadeOut();
 
-    const previousPage = state.page;
     state.page = pageId;
     updatePageMeta(pageId);
-    emit(EVENTS.PAGE_CHANGE, { from: previousPage, to: pageId });
+    emit(EVENTS.PAGE_CHANGE, { to: pageId });
 
-    if (updateHistory) recordHistoryEntry(pageId);
+    if (updateHistory) recordHistoryEntry({ page: pageId });
 
     updateBackButton(pageId);
 
     // The scroll instance belongs to the page that is leaving.
     destroyPageScroll();
 
-    const isNavigation = animate && Boolean(outEl);
-    if (isNavigation && !prefersReducedMotion()) {
+    if (outEl && !prefersReducedMotion()) {
         fadeToPage(outEl, inEl, pageId);
         return;
     }
 
     // First display, or a navigation under reduced motion: no fade.
-    if (wasFading && outEl) outEl.style.opacity = '';
+    if (wasFading) outEl.style.opacity = '';
     swapActivePage(outEl, inEl, pageId);
     settlePage(inEl, pageId);
-    if (isNavigation) focusPage(inEl);
+    if (outEl) focusPage(inEl);
     emit(EVENTS.PAGE_SHOWN, { page: pageId });
 }
 
@@ -403,17 +386,20 @@ export function resetActivePages() {
     });
 }
 
-/** Wires the "next page" arrows, the home shortcut, the project cards and the study overview links. */
+/** Wires the skip link and the links between pages: every element of a page with a data-target. */
 export function initPageLinks() {
-    document.querySelectorAll('.page-next, .projects-shortcut, .projects-preview, .patchwork-item[data-target], .study-link[data-target], .study-cover[data-target]').forEach(link => {
+    // Followed as a plain link, its fragment would be read as an unknown page address.
+    document.querySelector('.skip-link')?.addEventListener('click', event => {
+        event.preventDefault();
+        const pageEl = document.querySelector('.page.is-active');
+        if (pageEl) focusPage(pageEl);
+    });
+    document.querySelectorAll('.page [data-target]').forEach(link => {
         link.addEventListener('click', event => {
             event.preventDefault();
             const targetPage = link.dataset.target;
-            if (targetPage === 'contact') {
-                goToContact(CONTACT_LINK_DELAY_MS);
-            } else if (targetPage) {
-                showPage(targetPage);
-            }
+            if (targetPage === 'contact') goToContact(CONTACT_LINK_DELAY_MS);
+            else showPage(targetPage);
         });
     });
 }
@@ -425,30 +411,20 @@ export function initPageLinks() {
  */
 export function showInitialPage() {
     const requestedPage = pageFromHash();
-    const initialPage = (requestedPage && requestedPage !== 'contact') ? requestedPage : 'home';
-    showPage(initialPage, { animate: false, updateHistory: requestedPage !== 'contact' });
-    if (requestedPage === 'contact') {
-        history.replaceState({ page: 'home', contact: true }, '', baseUrl());
-    }
-    // The landing entry now exists whichever branch ran: the next
-    // navigation must add an entry, not overwrite this one.
-    hasHistoryEntry = true;
-
-    // An unknown fragment is also removed from the address bar.
-    if (requestedPage === null) {
-        history.replaceState({ page: 'home' }, '', baseUrl());
-    }
-
-    if (requestedPage === 'contact') {
-        setTimeout(scrollToContact, CONTACT_SCROLL_DELAY_ON_LOAD_MS);
-    }
+    const isContact = requestedPage === 'contact';
+    const pageId = isContact || !requestedPage ? 'home' : requestedPage;
+    // The entry of the page shown replaces the landing one: an unknown
+    // fragment also leaves the address bar.
+    history.replaceState(isContact ? CONTACT_STATE : { page: pageId }, '', urlForPage(pageId));
+    showPage(pageId, { updateHistory: false });
+    if (isContact) setTimeout(scrollToContact, CONTACT_SCROLL_DELAY_ON_LOAD_MS);
 }
 
 // Brings the display in line with the address, without adding an entry.
 function showAddress(targetPage) {
     // A #contact typed by hand becomes the contact entry at the home address.
     if (targetPage === 'contact') {
-        history.replaceState({ page: 'home', contact: true }, '', baseUrl());
+        history.replaceState(CONTACT_STATE, '', baseUrl());
     }
     // An unknown fragment shows home and leaves the address bar.
     const pageId = targetPage === 'contact' ? 'home' : (targetPage || 'home');
@@ -468,7 +444,7 @@ function showAddress(targetPage) {
 function syncWithAddress() {
     if (entryKey() === syncedEntry) return;
     const targetPage = pageFromHash();
-    emit(EVENTS.HISTORY_NAVIGATION, { from: state.page, to: targetPage });
+    emit(EVENTS.HISTORY_NAVIGATION);
     showAddress(targetPage);
     syncedEntry = entryKey();
 }

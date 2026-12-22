@@ -7,7 +7,7 @@ The site is bilingual (French and English) and shows projects, drawings, a diplo
 ## Stack
 
 - Vanilla HTML and CSS, JavaScript as native ES modules. No framework and no build step: what is in the repository is what is served.
-- GSAP and ScrollTrigger (3.12.5), Lenis (1.0.42) and PDF.js (3.11.174), vendored in `vendor/` with their licences. The scripts are loaded with Subresource Integrity hashes.
+- GSAP (3.12.5), Lenis (1.0.42), PDF.js (3.11.174) and three.js (0.186.1), vendored in `vendor/` with their licences. GSAP, Lenis and PDF.js are loaded with Subresource Integrity hashes; three.js is an ES module, imported only when the 3D site model comes near the screen.
 - A service worker (`sw.js`) for long-lived caching.
 
 ## Project structure
@@ -15,8 +15,10 @@ The site is bilingual (French and English) and shows projects, drawings, a diplo
 ```
 index.html            the single page: every section lives in this file
 404.html              error page
+mentions-legales.html legal notice
 sw.js                 service worker
 css/                  one stylesheet per component, loaded in this order from index.html
+  fonts-google.css    Google fonts served by the site itself
   base.css            tokens, font, reset, utilities, focus ring
   layout.css          header, page containers, footer, next-page link
   menu.css            full-screen navigation
@@ -29,21 +31,33 @@ css/                  one stylesheet per component, loaded in this order from in
   drawings.css        drawings gallery and sketches grid
   quote-band.css      closing quote pinned at the centre of the screen, next arrow rising under it
   diploma.css         diploma page
+  site-model.css      3D site model of the diploma project
   studies.css         study overview: one compact panel per school project
   lightbox.css        viewer for drawings and plans
+  film.css            silent film preview and film player
+  floor-descent.css   PATERR: the building level by level
+  before-after.css    PATERR: photo and render under a sliding line
+  paterr.css          PATERR page: map, zoning, models and layout
   reduced-motion.css  prefers-reduced-motion overrides, loaded last
 js/
   main.js             entry point, starts every feature in a fixed order
   router.js           page display and history from URL fragments
   page-scroll.js      one Lenis smooth-scroll instance per page, scrollbar width
   i18n/               language resolution (i18n.js) and texts (dictionary.js)
-  lightbox/           viewer: galleries, gestures, triggers, PDF rendering
-  core/               shared state, environment checks, GSAP fallback
+  lightbox/           viewer, gestures, PDF rendering, and triggers.js, which reads each gallery from the page
+  site-model/         3D site model: loading, scene, drawing loop, motion, sun, compass, polaroid
+  core/               shared state and helpers: environment and device checks, loading on sight, focus of the modal windows, swipes, GSAP fallback
   header.js, menu.js, hero.js, carousel.js, contact.js, notebook.js,
-  favicon.js, preload.js, touch-reveal.js, keyboard-activation.js
-  sketch-frames.js    five takes of the red sketch frame, dealt out across the site
+  favicon.js, preload.js, touch-reveal.js, keyboard-activation.js,
+  projects-preview.js
+  film-preview.js, film-player.js            silent preview, then the whole film over the page
+  floor-descent.js, before-after.js,
+  paterr-map.js, paterr-zoning.js, paterr-models.js    the blocks of the PATERR page
+  low-power.js        lighter effects on machines without a graphics card
+  sketch-idle.js      clock of the boiling lines, rest of the endless animations off screen
+  sketch-frames.js    five takes of the red sketch frame, dealt out across the site (sketch-noise.js, and sketch-frames-takes.js, precomputed)
   sketchbook.js       follows the pointer over the sketches and picks the one that grows
-vendor/               GSAP, Lenis, PDF.js, with their licences
+vendor/               GSAP, Lenis, PDF.js, three.js, with their licences
 PDF/                  plan and section PDFs; opt/ holds their WebP previews
 dessin/opt/           optimised drawings (WebP, 1x and 2x); croquis-XX are the sketches, each number bound to one drawing
 photo/opt/            optimised photograph
@@ -77,13 +91,13 @@ Then open the address it prints (http://localhost:8000 for the first one). The p
 
 ## Linting
 
-The linters are the only dependencies and are development-only. Install them once with `npm ci`, which takes the exact versions of `package-lock.json` (a recent Node.js, 18.18 or later, is needed by ESLint 9), then:
+The linters are the only dependencies and are development-only. Install them once with `npm ci`, which takes the exact versions of `package-lock.json` (html-validate needs a recent Node.js: 22.22, or 24.8 and later), then:
 
 ```
 npm run lint        # the three checks below
 npm run lint:js     # ESLint
 npm run lint:css    # Stylelint on css/**/*.css
-npm run lint:html   # html-validate on index.html and 404.html
+npm run lint:html   # html-validate on index.html, 404.html and mentions-legales.html
 ```
 
 The same command runs on every push and pull request (`.github/workflows/lint.yml`).
@@ -96,18 +110,18 @@ html-validate runs its recommended preset with no rule turned off. Stylelint run
 |---|---|---|
 | `selector-class-pattern` | kebab-case with an optional `--modifier` | the standard pattern has no syntax for modifiers |
 | `selector-max-id` | `0` | ids are hooks for scripts and anchors, never for styling |
-| `declaration-no-important` | on | the two exceptions (inactive pages, reduced motion) carry a disable comment with their reason |
+| `declaration-no-important` | on | the two exceptions (animations at rest off screen, reduced motion) carry a disable comment with their reason |
 | `media-feature-range-notation` | `prefix` | the range notation, `(width <= 768px)`, needs Safari 16.4 |
 | `property-no-vendor-prefix` | allows `-webkit-` on `backdrop-filter`, `mask-*`, `user-select`, `appearance`, `clip-path` | WebKit still needs these prefixes, or needed them in Safari 15 |
 
-Two more disable comments: in `css/project-detail.css`, `no-descending-specificity` for two selectors of different components that never match the same element; in `css/layout.css`, the colour notation rules for the two gradients of the header, which Chromium paints one level off when their colours use the modern syntax.
+Three more disable comments: in `css/project-detail.css` and `css/paterr.css`, `no-descending-specificity` for selectors of different components that never match the same element; in `css/layout.css`, the colour notation rules for the two gradients of the header, which Chromium paints one level off when their colours use the modern syntax.
 
 ## Architecture notes
 
 - Single-page application driven by URL fragments (`#projets`, `#contact`, ...). `router.js` reads the hash, shows the matching `.page` section and uses `pushState` or `replaceState` for history.
 - Every page is its own scroll container (`overflow-y: auto` on `.page`), not the document.
 - Internationalisation by dictionary: `js/i18n/dictionary.js` holds the French and English texts, applied to elements carrying `data-i18n`. The language comes from `?lang=`, then the stored choice, then the browser language, and is kept in the URL (`hreflang` alternates are declared in the head).
-- Service worker caching, by kind of file: media (images, plans, fonts, PDF) stale-while-revalidate; vendored libraries cache first, since their path carries the version; site code (HTML, CSS, JS) network first, so modules are never served in mixed versions. Caches not listed in `sw.js` are deleted on activation; bump `VERSION` to force a full refresh.
+- Service worker caching, by kind of file: media (images, plans, fonts, PDF, 3D model) stale-while-revalidate; vendored libraries cache first, since their path carries the version; site code (HTML, CSS, JS) network first, so modules are never served in mixed versions. Caches not listed in `sw.js` are deleted on activation; bump `VERSION` to force a full refresh.
 - The viewer opens drawings and plans in a lightbox. PDF.js is injected on first use, with its integrity hash, and draws the first page of the PDF to a canvas under a pixel budget (lower on touch devices).
 - `prefers-reduced-motion: reduce` is honoured in CSS and in JavaScript (`core/env.js`). The script keeps native scrolling instead of the smooth scroll, swaps pages without a fade, shows the hero, the menu and the contact block in their final state instead of animating them in, leaves the carousels paused until the visitor asks, opens the viewer without a transition and shows a still favicon. `css/reduced-motion.css` removes every CSS transition and stops the continuous animations (boiling lines, pulses, flipbook arrows); the loading spinner of the viewer keeps turning, since it reports progress. A change of the preference during the visit is followed.
 - Targets Safari 15 and later: the code avoids syntax newer than ES2021 and has fallbacks for missing APIs (for example a canvas `roundRect` check in `favicon.js`, and Safari-specific handling of the paper filter in `notebook.js`).

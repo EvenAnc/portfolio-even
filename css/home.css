@@ -33,7 +33,7 @@
     color: var(--white);
     text-transform: uppercase;
     will-change: transform, filter;
-    animation: sketch-wobble-hero 0.26s steps(1) infinite;
+    animation: sketch-wobble-hero var(--sketch-timing);
 }
 
 /* Starts invisible: the script animates the entrance. */
@@ -144,20 +144,11 @@
     width: 100%;
     border-radius: 18px;
     overflow: hidden;
-    background: var(--white);
     cursor: pointer;
     aspect-ratio: 16/9;
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.showcase-frame .font-sketch {
-    color: var(--ink);
-    font-size: clamp(2.5rem, 6vw, 5rem);
-    transform: rotate(-3deg);
-    padding: 20px;
-    text-align: center;
 }
 
 @media (max-width: 768px) {
@@ -243,7 +234,7 @@
     font-size: 3rem;
     color: var(--red);
     white-space: nowrap;
-    animation: sketch-wobble 0.28s steps(1) infinite;
+    animation: sketch-wobble var(--sketch-timing);
     transform: translateY(-8px) rotate(4deg);
 }
 
@@ -439,7 +430,6 @@
     .projects-patchwork--preview {
         opacity: 1;
         transform: none;
-        transition: none;
     }
 }
 

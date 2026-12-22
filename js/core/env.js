@@ -3,7 +3,7 @@
  * libraries, and storage access that cannot throw.
  *
  * The libraries are classic scripts loaded before the modules. They are
- * reached through their globals: gsap, ScrollTrigger and Lenis from the
+ * reached through their globals: gsap and Lenis from the
  * start, pdfjsLib once pdf-renderer.js has injected it.
  */
 
@@ -11,9 +11,6 @@
 // coarse. The second test catches tablets and touch laptops that wrongly
 // report a hover capability.
 export const TOUCH_MEDIA_QUERY = '(hover: none), (pointer: coarse)';
-
-// Horizontal travel beyond which a touch counts as a swipe.
-export const SWIPE_MIN_DISTANCE_PX = 40;
 
 /**
  * @returns {boolean} true on a touch-first device
@@ -37,17 +34,11 @@ export function prefersReducedMotion() {
  */
 export function onReducedMotionChange(handler) {
     const query = window.matchMedia(REDUCED_MOTION_QUERY);
-    // Safari 13 and older only have the deprecated addListener; they keep
-    // the preference read at each use.
-    if (query.addEventListener) query.addEventListener('change', () => handler(query.matches));
+    query.addEventListener('change', () => handler(query.matches));
 }
 
 // GSAP is missing when its file failed to load; see gsap-fallback.js.
 export const gsapMissing = typeof gsap === 'undefined';
-
-// ScrollTrigger can load on its own when GSAP did not; it then throws on
-// first use, so it only counts when the real GSAP is there to drive it.
-export const hasScrollTrigger = !gsapMissing && typeof ScrollTrigger !== 'undefined';
 
 /**
  * Reads a stored preference. Storage access throws when site data is

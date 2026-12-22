@@ -19,6 +19,9 @@ const REVEAL_SELECTOR = [
 // bottom edge, where the eye is not looking yet.
 const REVEAL_THRESHOLD = 0.35;
 const REVEAL_ROOT_MARGIN = '0px 0px -12% 0px';
+// The state is only dropped this far outside the screen. A reveal moves its element by up to 24px:
+// with a single limit for both, an element resting on it showed and hid in a loop (22/12/2026).
+const LEAVE_ROOT_MARGIN = '80px 0px';
 // Scrolling past quickly cancels the reveal instead of flashing it;
 // stopping lets it play in view, like a hover.
 const REVEAL_DELAY_MS = 160;
@@ -31,8 +34,8 @@ const PAGE_SHOWN_OBSERVE_DELAY_MS = 450;
 const revealTimers = new WeakMap();
 
 // Pages scroll inside their own box, not in the viewport: each page needs
-// an observer rooted on itself, otherwise everything counts as visible
-// since the page covers the screen.
+// observers rooted on itself, otherwise the margins above count for nothing:
+// one shows the elements, the other lets them go.
 const pageObservers = new Map();
 
 function scheduleReveal(element) {
@@ -43,37 +46,36 @@ function scheduleReveal(element) {
     }, REVEAL_DELAY_MS));
 }
 
-// Off screen: cancel a pending reveal and drop the state, so that the
-// animation plays again next time, like a repeated hover.
-function cancelReveal(element) {
-    if (revealTimers.has(element)) {
-        clearTimeout(revealTimers.get(element));
-        revealTimers.delete(element);
-    }
-    element.classList.remove('is-in-view');
+function cancelPendingReveal(element) {
+    if (!revealTimers.has(element)) return;
+    clearTimeout(revealTimers.get(element));
+    revealTimers.delete(element);
 }
 
-function observerForPage(page) {
+function observersForPage(page) {
     if (!pageObservers.has(page)) {
-        pageObservers.set(page, new IntersectionObserver(entries => {
+        const enter = new IntersectionObserver(entries => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) scheduleReveal(entry.target);
-                else cancelReveal(entry.target);
+                else cancelPendingReveal(entry.target);
             });
-        }, {
-            threshold: REVEAL_THRESHOLD,
-            rootMargin: REVEAL_ROOT_MARGIN,
-        }));
+        }, { root: page, threshold: REVEAL_THRESHOLD, rootMargin: REVEAL_ROOT_MARGIN });
+        const leave = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) entry.target.classList.remove('is-in-view');
+            });
+        }, { root: page, rootMargin: LEAVE_ROOT_MARGIN });
+        pageObservers.set(page, [enter, leave]);
     }
     return pageObservers.get(page);
 }
 
 function observeInPage(page) {
-    const observer = observerForPage(page);
+    const observers = observersForPage(page);
     page.querySelectorAll(REVEAL_SELECTOR).forEach(element => {
         if (element.dataset.revealObserved) return;
         element.dataset.revealObserved = '1';
-        observer.observe(element);
+        observers.forEach(observer => observer.observe(element));
     });
 }
 

@@ -2,10 +2,8 @@
    slightly leaning pencil line with a red sticker as handle. */
 
 .ba-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 360px));
+    display: grid; /* columns and gaps: .ba-grid--three, in paterr.css */
     justify-content: center;
-    gap: 40px;
     margin: 40px auto 70px;
     padding: 0 20px;
 }
@@ -17,7 +15,7 @@
 }
 
 .ba-label {
-    font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+    font-size: var(--size-label);
     color: var(--red);
     letter-spacing: 0.03em;
 }
@@ -30,7 +28,7 @@
     aspect-ratio: 3 / 4;
     overflow: hidden;
     background: #e3e2e2;
-    box-shadow: 10px 12px 0 rgb(0 0 0 / 35%);
+    box-shadow: var(--shadow-print);
 }
 
 .ba-item:nth-child(2n + 1) .ba-compare { transform: rotate(-0.8deg); }
@@ -91,7 +89,7 @@
     margin: -25px 0 0 -25px;
     background: var(--red);
     border: 3px solid var(--bg);
-    box-shadow: 4px 4px 0 var(--black);
+    box-shadow: var(--shadow-sticker);
     pointer-events: none;
     transform: rotate(-6deg);
 }
@@ -114,46 +112,39 @@
     font-size: 0.95rem;
     letter-spacing: 0.08em;
     color: var(--white);
-    background: rgb(26 26 26 / 70%);
+    background: rgb(var(--bg-rgb) / 70%);
     pointer-events: none;
 }
 
 .ba-tag--before { left: 12px; }
 .ba-tag--after { right: 12px; }
 
-/* Native range laid over the whole image: drag anywhere, keyboard arrows, read by screen readers.
-   Horizontal drags only, so a finger still scrolls the page. */
+/* Native range laid over the whole image, its track and thumb transparent: drag anywhere, keyboard
+   arrows, read by screen readers. Horizontal drags only, so a finger still scrolls the page. */
 .ba-range {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     margin: 0;
-    opacity: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
     cursor: ew-resize;
     touch-action: pan-y;
 }
 
-.ba-compare:has(.ba-range:focus-visible) {
-    outline: 2px solid var(--red);
-    outline-offset: 4px;
+.ba-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
 }
 
-.ba-caption {
-    margin: 0;
-    font-family: var(--font-body);
-    font-weight: 300;
-    font-size: 0.9rem;
-    line-height: 1.5;
-    color: rgb(255 255 255 / 72%);
-}
+.ba-range::-moz-range-thumb { opacity: 0; }
+.ba-range::-moz-range-track { background: transparent; }
 
-@media (max-width: 768px) {
-    .ba-grid {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 30px;
-    }
-}
+/* Inside the image, which cuts off whatever goes past its edge. */
+.ba-range:focus-visible { outline-offset: -6px; }
 
 
 /* ---------- Full screen (Even, 10/12/2026): one view at a time, the line still slides ---------- */

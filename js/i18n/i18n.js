@@ -5,10 +5,9 @@
 
 import { state, emit, EVENTS } from '../core/state.js';
 import { readStored, writeStored, prefersReducedMotion } from '../core/env.js';
-import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261210';
+import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261222';
 
 const LANGUAGES = ['fr', 'en'];
-const DEFAULT_LANGUAGE = 'fr';
 
 // Text that lives in attributes (accessible names, image descriptions,
 // tooltips) is translated like text content, through a sibling data attribute.
@@ -18,17 +17,13 @@ const TRANSLATED_ATTRIBUTES = [
     ['data-i18n-title', 'title'],
 ];
 
-function dictionaryFor(lang) {
-    return TRANSLATIONS[lang] || TRANSLATIONS[DEFAULT_LANGUAGE];
-}
-
 /**
  * Looks a key up in the dictionary of the current language.
  * @param {string} key
  * @returns {string|undefined}
  */
 export function t(key) {
-    return dictionaryFor(state.lang)[key];
+    return TRANSLATIONS[state.lang][key];
 }
 
 /**
@@ -49,8 +44,7 @@ export function resolveInitialLanguage() {
  * @param {string} pageId
  */
 export function updatePageMeta(pageId) {
-    const metaByPage = PAGE_META[state.lang] || PAGE_META[DEFAULT_LANGUAGE];
-    const [title, description] = metaByPage[pageId] || metaByPage.home;
+    const [title, description] = PAGE_META[state.lang][pageId];
     document.title = title;
     const descriptionTag = document.querySelector('meta[name="description"]');
     if (descriptionTag) descriptionTag.content = description;
@@ -58,7 +52,8 @@ export function updatePageMeta(pageId) {
 
 // The language lives in the address, which makes a link open in the
 // language it was shared in and gives the hreflang tags a meaning. French
-// is the bare address.
+// is the bare address. An older entry of the history, reached with Back, is
+// put in the language now on display.
 function syncLanguageInUrl(lang) {
     const url = new URL(location.href);
     if (lang === 'en') url.searchParams.set('lang', 'en');
@@ -75,7 +70,7 @@ function syncLanguageInUrl(lang) {
 }
 
 function translateDocument(lang) {
-    const dictionary = dictionaryFor(lang);
+    const dictionary = TRANSLATIONS[lang];
 
     document.querySelectorAll('[data-i18n]').forEach(element => {
         const text = dictionary[element.getAttribute('data-i18n')];
@@ -103,7 +98,9 @@ export function applyLanguage(lang) {
     translateDocument(lang);
 
     document.querySelectorAll('.lang-btn').forEach(button => {
-        button.classList.toggle('is-active', button.dataset.lang === lang);
+        const isCurrent = button.dataset.lang === lang;
+        button.classList.toggle('is-active', isCurrent);
+        button.setAttribute('aria-pressed', String(isCurrent));
     });
     emit(EVENTS.LANGUAGE_CHANGE, { lang });
 }
@@ -131,4 +128,5 @@ export function initLanguageSwitcher() {
             if (button.dataset.lang !== state.lang) switchLanguage(button.dataset.lang);
         });
     });
+    window.addEventListener('popstate', () => syncLanguageInUrl(state.lang));
 }

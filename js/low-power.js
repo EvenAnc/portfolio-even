@@ -7,23 +7,24 @@
  * idle time after loading, then releases it.
  */
 
-const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+import { isSoftwareContext } from './core/device.js';
+import { whenIdle } from './core/loading.js';
 
-function rendererName() {
+// The check waits for idle time, at most this long; the second delay is for Safari, which cannot tell.
+const IDLE_TIMEOUT_MS = 3000;
+const IDLE_FALLBACK_DELAY_MS = 1500;
+
+function drawsWithoutGraphicsCard() {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return 'none';
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    if (!gl) return true;
+    const isSoftware = isSoftwareContext(gl);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return name;
+    return isSoftware;
 }
 
 export function initLowPower() {
-    const check = () => {
-        const name = rendererName();
-        if (name === 'none' || SOFTWARE.test(name)) document.documentElement.classList.add('is-software-render');
-    };
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(check, { timeout: 3000 });
-    else setTimeout(check, 1500);
+    whenIdle(() => {
+        if (drawsWithoutGraphicsCard()) document.documentElement.classList.add('is-software-render');
+    }, IDLE_TIMEOUT_MS, IDLE_FALLBACK_DELAY_MS);
 }

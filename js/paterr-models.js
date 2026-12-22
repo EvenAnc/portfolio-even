@@ -5,7 +5,7 @@
  * load their images only when they are shown.
  */
 
-const SWIPE_MIN = 50;
+import { swipeStep, PAGE_SWIPE_PX } from './core/swipe.js';
 
 function setupSwitch(root) {
     const pairs = [...root.querySelectorAll('[data-models-pair]')];
@@ -23,12 +23,18 @@ function setupSwitch(root) {
 
     const track = root.querySelector('.pq-track');
     let startX = null;
-    track?.addEventListener('touchstart', event => { startX = event.touches[0].clientX; }, { passive: true });
+    let startY = 0;
+    track?.addEventListener('touchstart', event => {
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+    }, { passive: true });
     track?.addEventListener('touchend', event => {
         if (startX === null) return;
         const dx = event.changedTouches[0].clientX - startX;
+        const dy = event.changedTouches[0].clientY - startY;
         startX = null;
-        if (Math.abs(dx) >= SWIPE_MIN) show(current + (dx < 0 ? 1 : -1));
+        const step = swipeStep(dx, dy, PAGE_SWIPE_PX);
+        if (step) show(current + step);
     });
 }
 
