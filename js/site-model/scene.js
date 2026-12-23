@@ -6,21 +6,21 @@
  * pass, as they would on a turntable in a room. The sun is the visitor's (Even, 25/10/2026):
  * dragged along its arc, high it gives short shadows, low and warmer it draws long shadows that
  * bring out every slope; shadows are real (shadow map), so the site view coming down also
- * casts its shadow on the wood. The view of the real site has exactly the
- * shape of the model's top (same vertices): once it has landed, it takes the place of the
- * wooden top and the wooden sides stay.
+ * casts its shadow on the wood. The view of the real site is laid on the relief of the model's
+ * top: once it has landed, it takes the place of the wooden top and the wooden sides stay.
  */
 
-import { buildSheet } from './sheet.js?v=20261211';
+import { isPhone } from '../core/device.js';
+import { clamp, toRadians } from '../core/math.js';
+import { buildSheet } from './sheet.js?v=20261222';
+
+const PHONE = isPhone();
 
 const ELEVATION_DEG = 40;
 const FIELD_DEG = 24;
 // Air around the block, so that the sun goes round it without ever running over it (Even,
 // 27/10/2026); more on a phone, where the block would otherwise fill the width.
-const FRAME_MARGIN = window.matchMedia('(max-width: 768px)').matches ? 1.36 : 1.22;
-const SKIRT_COLOUR = 0x8f5f49; // the edge of the site view while it comes down: the brown of the sawn sides
-// The site view's grid: finer than the wooden top, lighter on phones.
-export const SHEET_COLUMNS = window.matchMedia('(max-width: 768px)').matches ? 360 : 600;
+const FRAME_MARGIN = PHONE ? 1.36 : 1.22;
 
 function makeRenderer(THREE, canvas) {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -38,7 +38,7 @@ function makeRenderer(THREE, canvas) {
 const SUN_HIGH = 0xfffaf4; // near white: the wood keeps the pink of the photos (Even, 26/10/2026)
 const SUN_LOW = 0xffad66;
 const SUN_TOWARDS_VIEWER = 0.2; // the arc leans a little towards the visitor: the front stays lit, the sides keep their mass
-const SHADOW_SIZE = window.matchMedia('(max-width: 768px)').matches ? 2048 : 4096;
+const SHADOW_SIZE = PHONE ? 2048 : 4096;
 
 function addLights(THREE, scene, span) {
     const sky = new THREE.HemisphereLight(0xfffbf6, 0x2a2420, 0.8);
@@ -71,11 +71,11 @@ function addLights(THREE, scene, span) {
         },
         /** Sun on its arc: 0 degrees at the right horizon, 90 overhead, 180 at the left horizon. */
         setSun(arcDeg) {
-            const a = radians(arcDeg);
+            const a = toRadians(arcDeg);
             const direction = new THREE.Vector3(Math.cos(a), Math.sin(a), SUN_TOWARDS_VIEWER).normalize();
             sun.position.copy(direction).multiplyScalar(span * 3);
             const height = Math.max(0, direction.y);
-            const warm = 1 - Math.min(1, Math.max(0, (height - 0.15) / 0.55));
+            const warm = 1 - clamp((height - 0.15) / 0.55, 0, 1);
             sun.color.copy(high).lerp(low, warm * 0.5);
             // Low sun: more direct light, less ambient, so the shadows draw the relief.
             // A low sun lights less of each square: stronger, so the wood stays light; high, a little
@@ -129,7 +129,7 @@ function buildWood(THREE, model) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     placeInBounds(mesh, desc);
-    return { mesh, top, topColour: top.color.clone() };
+    return { mesh, top };
 }
 
 /**
@@ -163,11 +163,11 @@ function frameCamera(camera, desc, width, height) {
     // The model turns: its footprint sweeps a circle of this radius. Seen from 40 degrees above,
     // that circle and the height of the block take this much room on screen.
     const footprint = 0.5 * Math.hypot(span[0], span[2]);
-    const elevation = radians(ELEVATION_DEG);
+    const elevation = toRadians(ELEVATION_DEG);
     const halfWide = footprint;
     const halfHigh = 0.5 * (2 * footprint * Math.sin(elevation) + span[1] * Math.cos(elevation));
     camera.aspect = width / Math.max(1, height);
-    const vertical = radians(camera.fov);
+    const vertical = toRadians(camera.fov);
     const tanV = Math.tan(vertical / 2);
     const tanH = tanV * camera.aspect;
     // Distance to the centre, plus the near half of the circle, which comes closer.
@@ -178,29 +178,24 @@ function frameCamera(camera, desc, width, height) {
     camera.updateProjectionMatrix();
 }
 
-function radians(degrees) {
-    return degrees * Math.PI / 180;
-}
-
 /** Builds everything the viewer draws. */
 export function buildScene(THREE, canvas, model, preparedSheet) {
     const renderer = makeRenderer(THREE, canvas);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(FIELD_DEG, 1, 0.01, 100);
-    const modelWidth = model.desc.boundsMax[0] - model.desc.boundsMin[0];
-    const lights = addLights(THREE, scene, modelWidth);
+    const lights = addLights(THREE, scene, model.width);
     const pivot = new THREE.Group();
     scene.add(pivot);
     // Wide enough for the longest shadow (sun 14 degrees high), and a shadow that darkens without
     // turning into a hole in the page.
-    const table = new THREE.Mesh(new THREE.PlaneGeometry(modelWidth * 14, modelWidth * 14), fadingShadowMaterial(THREE, modelWidth));
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(model.width * 14, model.width * 14), fadingShadowMaterial(THREE, model.width));
     table.rotation.x = -Math.PI / 2;
     table.position.y = model.desc.boundsMin[1] - 0.001;
     table.receiveShadow = true;
     scene.add(table);
     const wood = buildWood(THREE, model);
     pivot.add(wood.mesh);
-    const sheet = buildSheet(THREE, model, preparedSheet, SHEET_COLUMNS, SKIRT_COLOUR);
+    const sheet = buildSheet(THREE, model, preparedSheet);
     pivot.add(sheet);
     const realPin = buildRealPin(THREE, model.desc);
     pivot.add(realPin);
@@ -208,7 +203,7 @@ export function buildScene(THREE, canvas, model, preparedSheet) {
         renderer, scene, camera, pivot, wood, sheet, realPin,
         setSun: lights.setSun,
         lowerShadows: lights.lowerShadows,
-        liftMax: modelWidth * 0.75, // starts inside the view, no longer cut by its top edge
+        liftMax: model.width * 0.75, // starts inside the view, no longer cut by its top edge
         resize(width, height) {
             renderer.setSize(width, height, false);
             frameCamera(camera, model.desc, width, height);

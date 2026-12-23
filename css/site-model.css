@@ -6,6 +6,8 @@
    place until the 3D is ready, and for good without WebGL. */
 
 .site-model {
+    --rail-bottom: 22%; /* foot of the rail; the eye sits right below it */
+
     position: relative;
     max-width: 1120px;
     margin: 34px auto 0;
@@ -32,6 +34,7 @@
     transform: translateX(-50%);
     pointer-events: none;
     overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent);
 }
 
@@ -83,11 +86,9 @@
     cursor: grab;
     touch-action: pan-y;
     user-select: none;
-    outline: none;
 }
 
 .site-model-stage:focus-visible {
-    outline: 2px solid var(--red);
     outline-offset: 6px;
     border-radius: 4px;
 }
@@ -219,8 +220,9 @@
     z-index: 2;
     top: 6%;
     right: 12px;
-    bottom: 22%;
+    bottom: var(--rail-bottom);
     width: 44px;
+    transition: opacity 0.6s ease; /* comes with the 3D, like the canvas */
 }
 
 /* The track of the arrow, in the language of the site (Even, 27/10/2026: the interface looked too
@@ -267,23 +269,11 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     opacity: 0.15;
-    animation: site-model-chevron 1.6s ease-in-out infinite;
+    animation: chevron-run 1.6s ease-in-out infinite;
 }
 
 .site-model-rail-chevron:nth-child(2) { animation-delay: 0.2s; }
 .site-model-rail-chevron:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes site-model-chevron {
-    0%, 100% {
-        opacity: 0.15;
-        transform: translateY(-2px);
-    }
-
-    40% {
-        opacity: 0.9;
-        transform: translateY(2px);
-    }
-}
 
 /* Once the site view is down, the chevrons have done their job. */
 .site-model-rail.is-down .site-model-rail-hint { opacity: 0; }
@@ -342,7 +332,7 @@
     height: 46px;
     background: var(--red);
     border: 3px solid var(--bg);
-    box-shadow: 4px 4px 0 var(--black);
+    box-shadow: var(--shadow-sticker);
     transform: rotate(-5deg);
     transition: transform var(--dur-base) var(--ease-soft);
 }
@@ -378,6 +368,7 @@
     width: min(57%, 528px);
     margin-left: calc(min(57%, 528px) / -2 - 32px);
     pointer-events: none;
+    transition: opacity 0.6s ease; /* comes with the 3D, like the canvas */
 }
 
 .site-model-turn-arrow {
@@ -450,7 +441,7 @@
     position: absolute;
     z-index: 2;
     right: 12px;
-    bottom: calc(22% - 64px);
+    bottom: calc(var(--rail-bottom) - 64px);
     display: grid;
     place-items: center;
     width: 44px;
@@ -460,9 +451,8 @@
     background: none;
     color: var(--white);
     cursor: pointer;
-    transition: color var(--dur-base) ease, transform var(--dur-base) var(--ease-soft), opacity var(--dur-base) ease;
+    transition: color var(--dur-base) ease, transform var(--dur-base) var(--ease-soft), opacity 0.6s ease;
 }
-
 
 .site-model-eye:focus-visible {
     outline: 2px solid var(--white);
@@ -486,7 +476,6 @@
     transition: opacity 0.2s ease;
 }
 
-.site-model-eye[aria-pressed="true"] { color: var(--white); }
 .site-model-eye[aria-pressed="true"] .site-model-eye-slash { opacity: 1; }
 .site-model.is-real-pin .site-model-pin { visibility: hidden; }
 
@@ -531,6 +520,7 @@
     touch-action: none;
     will-change: transform;
     z-index: 2;
+    transition: opacity 0.6s ease; /* comes with the 3D, like the canvas */
 }
 
 .site-model-sun svg {
@@ -553,7 +543,6 @@
 }
 
 .site-model-sun:focus-visible {
-    border-radius: 50%;
     outline: 2px solid var(--white);
     outline-offset: 2px;
 }
@@ -600,7 +589,7 @@
     padding: 0;
     background: var(--red);
     border: 3px solid var(--bg);
-    box-shadow: 3px 3px 0 var(--black);
+    box-shadow: var(--shadow-label);
     cursor: zoom-in;
     transform: rotate(8deg);
     transition: transform var(--dur-base) var(--ease-soft);
@@ -712,6 +701,16 @@
     }
 }
 
+/* The controls come with the 3D: until then they would answer nothing. */
+.site-model:not(.is-ready) .site-model-sun-arc,
+.site-model:not(.is-ready) .site-model-sun,
+.site-model:not(.is-ready) .site-model-rail,
+.site-model:not(.is-ready) .site-model-turn,
+.site-model:not(.is-ready) .site-model-eye {
+    visibility: hidden;
+    opacity: 0;
+}
+
 /* Without WebGL, or when loading failed: the photo of the model alone. */
 .site-model.is-unavailable .site-model-canvas,
 .site-model.is-unavailable .site-model-pin,
@@ -726,7 +725,11 @@
 
 @media (max-width: 768px) {
     /* Room under the credit: the next panel's title starts right below. */
-    .site-model { margin: 24px 0 56px; }
+    .site-model {
+        --rail-bottom: 30%;
+
+        margin: 24px 0 56px;
+    }
 
     .site-model-frame {
         padding-right: 0;
@@ -737,11 +740,7 @@
     .site-model-rail {
         right: 0;
         top: 4%;
-        bottom: 30%;
     }
-
-    /* On a narrow screen the name sits just right of the pin head, on the block: above the pin it
-       floated in the air past the back edge (second review, 26/10/2026). */
 
     /* Smaller pin on a phone: at full size it weighed as much as the block (review, 27/10/2026). */
     .site-model-pin-icon {
@@ -751,6 +750,8 @@
         height: 42px;
     }
 
+    /* On a narrow screen the name sits just right of the pin head, on the block: above the pin it
+       floated in the air past the back edge (second review, 26/10/2026). */
     .site-model-pin-text {
         left: 16px;
         top: -46px;
@@ -769,10 +770,7 @@
 
     .site-model-eye {
         right: 0;
-        bottom: calc(30% - 64px);
     }
-
-    /* Moved by the script just above the 3D: close to the model it turns. */
 
     /* A smaller sun on a phone (the touch area stays 44 pixels): air between it and the block. */
     .site-model-sun {
@@ -840,6 +838,4 @@
         opacity: 0.5;
     }
     .site-model-polaroid.is-shuffling .site-model-polaroid-frame { animation: none; }
-    .site-model-polaroid-photo { transition: none; }
-    .site-model-progress-fill { transition: none; }
 }

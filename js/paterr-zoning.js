@@ -5,7 +5,7 @@
  * A page sent from one side to the other jumps without crossing the stage.
  */
 
-const SWIPE_MIN = 50;
+import { PAGE_SWIPE_PX } from './core/swipe.js';
 
 // Signed distance from the shown page in a ring of n pages: -1 left, 0 shown, 1 right.
 function ringOffset(index, current, count) {
@@ -18,10 +18,11 @@ function ringOffset(index, current, count) {
 function show(stage, next) {
     const { pages, tabs } = stage;
     const count = pages.length;
+    const previous = stage.current;
     stage.current = (next + count) % count;
     pages.forEach((page, index) => {
         const off = ringOffset(index, stage.current, count);
-        const before = Number(page.style.getPropertyValue('--off') || 0);
+        const before = ringOffset(index, previous, count);
         // A jump across the ring would sweep over the shown page: no transition for that one.
         page.style.transition = Math.abs(off - before) > 1 ? 'none' : '';
         page.style.setProperty('--off', String(off));
@@ -30,13 +31,15 @@ function show(stage, next) {
         page.classList.toggle('is-active', active);
         page.setAttribute('aria-hidden', String(!active));
         page.inert = !active;
+        // Safari before 15.5 and older Firefox ignore inert.
+        page.querySelectorAll('button').forEach(button => { button.tabIndex = active ? 0 : -1; });
     });
     tabs.forEach((tab, index) => {
         tab.classList.toggle('is-active', index === stage.current);
         tab.setAttribute('aria-pressed', String(index === stage.current));
     });
     if (stage.counter) stage.counter.textContent = `${stage.current + 1} / ${count}`;
-    if (stage.bar) stage.bar.style.width = `${(stage.current + 1) / count * 100}%`;
+    if (stage.bar) stage.bar.style.transform = `scaleX(${(stage.current + 1) / count})`;
     // Let the jumping page take its new place before transitions come back.
     requestAnimationFrame(() => pages.forEach(page => { if (page.style.transition === 'none') page.style.transition = ''; }));
 }
@@ -54,7 +57,7 @@ function watchSwipe(stage, viewport) {
         const dx = event.clientX - start.x;
         const dy = event.clientY - start.y;
         start = null;
-        if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        if (Math.abs(dx) < PAGE_SWIPE_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
         swiped = true;
         show(stage, stage.current + (dx < 0 ? 1 : -1));
     });

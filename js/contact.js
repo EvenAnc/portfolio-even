@@ -3,8 +3,9 @@
  * and copying the e-mail address.
  */
 
-import { state } from './core/state.js';
-import { hasScrollTrigger, prefersReducedMotion } from './core/env.js';
+import { on, EVENTS, state } from './core/state.js';
+import { gsapMissing, prefersReducedMotion } from './core/env.js';
+import { onceVisible } from './core/loading.js';
 import { tweenFromTo, finishCssTransitions } from './core/gsap-fallback.js';
 import { t } from './i18n/i18n.js';
 
@@ -15,6 +16,13 @@ const FORM_FEEDBACK_DURATION_MS = 5000;
 const COPY_FEEDBACK_DURATION_MS = 2000;
 // Deliberately loose: unusual but valid addresses must pass.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+$/;
+
+// Shows a text of the dictionary. The element carries its key, so that a
+// language switch translates whatever it shows at that moment.
+function setText(element, key) {
+    element.setAttribute('data-i18n', key);
+    element.textContent = t(key);
+}
 
 function legacyCopy(text) {
     const previousFocus = document.activeElement;
@@ -29,7 +37,7 @@ function legacyCopy(text) {
     try {
         copied = document.execCommand('copy');
     } catch {
-        copied = false;
+        // Refused: the caller selects the address instead.
     }
     field.remove();
     if (previousFocus && previousFocus.focus) previousFocus.focus({ preventScroll: true });
@@ -59,22 +67,16 @@ function bindCopyEmail(link) {
     let feedbackTimer = null;
 
     function showCopyFeedback(copied) {
-        const key = copied ? 'copied' : 'copy_manual';
-        feedback.setAttribute('data-i18n', key);
-        feedback.textContent = t(key);
-        feedback.style.opacity = '1';
-        feedback.style.transform = 'translateX(5px)';
+        feedback.classList.add('is-shown');
+        // Once visible: screen readers do not announce a text that changes while hidden.
+        requestAnimationFrame(() => setText(feedback, copied ? 'copied' : 'copy_manual'));
         clearTimeout(feedbackTimer);
-        feedbackTimer = setTimeout(() => {
-            feedback.style.opacity = '0';
-            feedback.style.transform = 'translateX(-10px)';
-        }, COPY_FEEDBACK_DURATION_MS);
+        feedbackTimer = setTimeout(() => feedback.classList.remove('is-shown'), COPY_FEEDBACK_DURATION_MS);
     }
 
     link.addEventListener('click', event => {
         event.preventDefault();
-        const email = link.dataset.email || link.innerText.trim();
-        copyText(email).then(copied => {
+        copyText(link.dataset.email).then(copied => {
             // Nothing could be copied: select the address so that the
             // visitor can copy it by hand, and say so.
             if (!copied) selectContents(link);
@@ -88,19 +90,7 @@ export function initCopyEmail() {
     document.querySelectorAll('.js-copy-email').forEach(bindCopyEmail);
 }
 
-/**
- * Animates the contact block in when it scrolls into view. Under reduced
- * motion the block is left as the stylesheet shows it: fully visible.
- */
-export function initContactReveal() {
-    if (!hasScrollTrigger || prefersReducedMotion()) return;
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    const homeContact = document.getElementById('home-contact');
-    const homePage = document.getElementById('page-home');
-    if (!homeContact || !homePage) return;
-
+function animateContactReveal(homeContact) {
     const heading = homeContact.querySelector('.page-heading');
     const intro = homeContact.querySelector('.page-intro');
     const formElements = [...homeContact.querySelectorAll('.form-field'), homeContact.querySelector('.form-submit-wrap')];
@@ -109,14 +99,7 @@ export function initContactReveal() {
     // The tweens below must start from the resting style of their elements.
     finishCssTransitions([heading, intro, ...formElements, ...infoBlocks]);
 
-    const timeline = gsap.timeline({
-        scrollTrigger: {
-            trigger: homeContact,
-            scroller: '#page-home',
-            start: 'top 85%',
-            toggleActions: 'play none none none',
-        },
-    });
+    const timeline = gsap.timeline({ paused: true });
 
     timeline.fromTo(heading,
         { opacity: 0, y: 30 },
@@ -137,14 +120,36 @@ export function initContactReveal() {
         { opacity: 1, x: 0, duration: 0.7, stagger: 0.12, ease: 'power3.out' },
         '-=0.6',
     );
+
+    // Played once, when the top of the block reaches 85 % of the screen.
+    onceVisible(homeContact, () => timeline.play(), { rootMargin: '0px 0px -15% 0px' });
+}
+
+/**
+ * Animates the contact block in when it scrolls into view. Under reduced
+ * motion the block is left as the stylesheet shows it: fully visible.
+ */
+export function initContactReveal() {
+    if (gsapMissing || prefersReducedMotion()) return;
+
+    const homeContact = document.getElementById('home-contact');
+    if (!homeContact) return;
+
+    // Prepared the first time home is on display: on a hidden page, GSAP lays the document out
+    // again for every element it reads (150 ms on a slow phone, 22/12/2026).
+    let isPrepared = false;
+    on(EVENTS.PAGE_SHOWN, ({ page }) => {
+        if (isPrepared || page !== 'home') return;
+        isPrepared = true;
+        animateContactReveal(homeContact);
+    });
 }
 
 // The form changes height (growing textarea, feedback message): the scroll
-// length and the scroll triggers must follow.
+// length must follow.
 function watchFormHeight(form) {
     new ResizeObserver(() => {
         if (state.scroll) state.scroll.resize();
-        if (hasScrollTrigger) ScrollTrigger.refresh();
     }).observe(form);
 }
 
@@ -165,7 +170,7 @@ function validateFields({ nameEl, emailEl, messageEl }) {
 // Form services send the success flag as a boolean, a string or a number.
 function isRefusal(result) {
     const flag = result ? result.success : undefined;
-    return flag === false || flag === 0 || ['false', '0'].includes(String(flag).toLowerCase());
+    return ['false', '0'].includes(String(flag).toLowerCase());
 }
 
 // Resolves when the service accepted the message, rejects otherwise.
@@ -185,17 +190,13 @@ function sendForm(form, formData, signal) {
     });
 }
 
-// The label shows whichever dictionary key it carries, so a language switch
-// during a request translates the pending label and the restored one alike.
 function setSubmitLabel(button, key) {
     const label = button.querySelector('[data-i18n]');
-    if (!label) return;
-    label.setAttribute('data-i18n', key);
-    label.textContent = t(key);
+    if (label) setText(label, key);
 }
 
 // The message is readable through its CSS class alone; the slide-in is an
-// extra. It carries its dictionary key, like the label above.
+// extra.
 function createFeedback(feedback) {
     let clearTimer = null;
 
@@ -207,8 +208,7 @@ function createFeedback(feedback) {
     }
 
     function show(kind, key) {
-        feedback.setAttribute('data-i18n', key);
-        feedback.textContent = t(key);
+        setText(feedback, key);
         feedback.classList.add(`form-feedback--${kind}`);
         tweenFromTo(feedback, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: kind === 'success' ? 0.4 : 0.35 });
     }
@@ -267,13 +267,10 @@ export function initContactForm() {
     watchFormHeight(form);
     const feedback = createFeedback(feedbackEl);
 
-    // Pressing Enter in a field submits the form without going through the
-    // button, so the lock has to live on the submit event itself.
-    let isSubmitting = false;
-
     form.addEventListener('submit', event => {
         event.preventDefault();
-        if (isSubmitting) return;
+        // A submission is under way: Enter in a field does not go through the button.
+        if (submitBtn.disabled) return;
 
         Object.values(fields).forEach(field => {
             field.classList.remove('is-invalid');
@@ -286,9 +283,6 @@ export function initContactForm() {
             return;
         }
 
-        isSubmitting = true;
-        submitForm(form, submitBtn, feedback).finally(() => {
-            isSubmitting = false;
-        });
+        submitForm(form, submitBtn, feedback);
     });
 }

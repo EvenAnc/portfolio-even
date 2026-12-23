@@ -8,17 +8,14 @@
 import { gsapMissing, prefersReducedMotion } from './env.js';
 
 // Tween settings, as opposed to the properties being animated.
-const TWEEN_KEYS = ['duration', 'ease', 'delay', 'onComplete', 'onStart',
-    'onUpdate', 'stagger', 'overwrite', 'repeat', 'yoyo', 'paused'];
+// Without them a tween is a plain set.
+const TWEEN_KEYS = ['duration', 'ease', 'delay', 'stagger', 'onComplete'];
 
-// Settings that spread a tween over time; without them it is a plain set.
-const TIMING_KEYS = ['duration', 'ease', 'delay', 'stagger', 'onComplete'];
-
-// gsap.set would honour a delay and skip nothing else, so the timing is
-// removed and the completion callback is run by hand.
+// gsap.set would wait for a delay: the timing is removed, and the completion
+// callback is run by hand.
 function jumpToEnd(targets, vars) {
     const endState = { ...vars };
-    TIMING_KEYS.forEach(key => delete endState[key]);
+    TWEEN_KEYS.forEach(key => delete endState[key]);
     gsap.set(targets, endState);
     if (typeof vars.onComplete === 'function') vars.onComplete();
 }
@@ -67,13 +64,11 @@ const TRANSFORMS = {
     x: value => `translateX(${toPx(value)})`,
     y: value => `translateY(${toPx(value)})`,
     scale: value => `scale(${value})`,
-    rotation: value => `rotate(${value}deg)`,
     rotate: value => `rotate(${value}deg)`,
 };
 
 function toElements(targets) {
     if (!targets) return [];
-    if (typeof targets === 'string') return [...document.querySelectorAll(targets)];
     if (targets instanceof Element) return [targets];
     if (targets.length !== undefined) return [...targets];
     return [];
@@ -101,17 +96,14 @@ function applyVars(targets, vars = {}) {
             console.error('[portfolio] animation callback failed:', error);
         }
     }
-    return { kill() {}, pause() {}, play() {}, progress: () => 1 };
+    return { kill() {} };
 }
 
-function chainable() {
-    const api = {};
-    ['to', 'from', 'fromTo', 'set', 'add', 'call', 'pause', 'play', 'kill', 'clear']
-        .forEach(method => { api[method] = () => api; });
-    return api;
-}
-
-/** Defines a global `gsap` that jumps to end states; does nothing when GSAP loaded. */
+/**
+ * Defines a global `gsap` that jumps to end states; does nothing when GSAP
+ * loaded. Timelines and the ticker are missing on purpose: the features that
+ * use them check gsapMissing first.
+ */
 export function installGsapFallback() {
     if (!gsapMissing) return;
 
@@ -120,12 +112,6 @@ export function installGsapFallback() {
     window.gsap = {
         to: applyVars,
         set: applyVars,
-        // The end state of a "from" tween is the element as it stands.
-        from: (targets, vars = {}) => applyVars(targets, { onComplete: vars.onComplete }),
         fromTo: (targets, from, to) => applyVars(targets, to),
-        timeline: chainable,
-        ticker: { add() {}, remove() {}, lagSmoothing() {} },
-        registerPlugin() {},
-        utils: { toArray: toElements },
     };
 }

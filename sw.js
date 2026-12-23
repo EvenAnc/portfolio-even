@@ -2,7 +2,7 @@
  * Service worker: long-lived caching on a host that caps Cache-Control at
  * ten minutes. Three strategies, one per kind of file:
  *
- *   Media (images, plans, fonts, PDF): stale-while-revalidate. Served at
+ *   Media (images, plans, fonts, PDF, 3D model): stale-while-revalidate. Served at
  *   once from the cache, then refreshed in the background, so a file
  *   replaced under the same name shows up on the following visit.
  *
@@ -23,7 +23,7 @@ const VENDOR_CACHE = `portfolio-vendor-${VERSION}`;
 const CODE_CACHE = `portfolio-code-${VERSION}`;
 const CURRENT_CACHES = [MEDIA_CACHE, VENDOR_CACHE, CODE_CACHE];
 
-const MEDIA_EXTENSIONS = /\.(webp|png|gif|svg|woff2?|pdf)$/i;
+const MEDIA_EXTENSIONS = /\.(webp|png|gif|svg|woff2?|pdf|bin)$/i;
 const VIDEO_EXTENSIONS = /\.(mp4|webm|mov)$/i;
 const VENDOR_PATH = /\/vendor\//;
 
@@ -42,6 +42,12 @@ function storeCopy(event, cache, response) {
     event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
 }
 
+// The server names each version of a file with an ETag.
+function isSameVersion(cached, response) {
+    const version = response.headers.get('etag');
+    return Boolean(cached && version) && cached.headers.get('etag') === version;
+}
+
 // Media: answer from the cache when possible and refresh it in the
 // background. The refresh goes through the HTTP cache, so a file is
 // re-requested at most once per freshness window.
@@ -52,7 +58,9 @@ async function staleWhileRevalidate(event) {
     // The clone is taken before the page starts reading the body, since
     // this handler is registered first.
     const network = fetch(event.request).then(response => {
-        storeCopy(event, cache, response);
+        // Unchanged: neither downloaded nor written again. The page already has the cached copy.
+        if (response.ok && isSameVersion(cached, response)) response.body?.cancel();
+        else storeCopy(event, cache, response);
         return response;
     });
     // A failed refresh only matters when there is no cached copy to serve.
@@ -75,15 +83,16 @@ async function cacheFirst(event) {
 // Code: the network is the reference, the cache only an offline fallback.
 // 'no-cache' revalidates with the server instead of trusting the HTTP cache.
 async function networkFirst(event) {
-    const cache = await caches.open(CODE_CACHE);
+    const opening = caches.open(CODE_CACHE);
     try {
-        const response = await fetch(event.request, { cache: 'no-cache' });
+        const [cache, response] = await Promise.all([opening, fetch(event.request, { cache: 'no-cache' })]);
         storeCopy(event, cache, response);
         return response;
     } catch (error) {
         // Offline, a page asked with a query string (?lang=en) falls back to
         // the copy stored without it.
         const isNavigation = event.request.mode === 'navigate';
+        const cache = await opening;
         const cached = await cache.match(event.request, { ignoreSearch: isNavigation });
         if (cached) return cached;
         throw error;

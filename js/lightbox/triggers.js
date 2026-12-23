@@ -4,15 +4,10 @@
  */
 
 import { isTouch, prefersReducedMotion } from '../core/env.js';
-import { t } from '../i18n/i18n.js';
-import { DRAWINGS, DIPLOMA_SECTIONS, findGalleryByUrl } from './galleries.js';
 import { openGallery, openSingleImage, showPlaceholder, setFadeEnabled } from './lightbox.js';
 
 /** Section cuts of the diploma project, which open the viewer. */
-export const SECTION_TRIGGER_SELECTOR = '[data-section-gallery] .section-stack-item[data-section-index]';
-
-const DRAWING_ITEM_SELECTOR = '#page-drawings .drawing-item, #page-drawings .carousel-slide';
-const DRAWING_TRIGGER_SELECTOR = '#page-drawings .drawing-item .frame-wrap, #page-drawings .carousel-slide .drawing-sheet-wrap';
+export const SECTION_TRIGGER_SELECTOR = '[data-section-gallery] .section-stack-item';
 
 // On touch devices a tap would open the viewer before the red frame had
 // time to draw itself. The opening waits for the trace, which the
@@ -41,8 +36,7 @@ function traceFrameThen(element, action) {
         frame.classList.remove('is-tracing');
         delete frame.dataset.tracing;
         // The page may have changed while the frame was being drawn.
-        if (element.closest('.page') && !element.closest('.page.is-active')) return;
-        action();
+        if (isOnActivePage(element)) action();
     }, TOUCH_TRACE_DELAY_MS);
 }
 
@@ -108,75 +102,47 @@ function isOnHiddenSlide(element) {
     return Boolean(slide) && !slide.classList.contains('is-active');
 }
 
-// Drawings page: framed drawings and comic sheets, in document order, map
-// onto the drawings gallery. Scoped to that page because other pages reuse
-// .drawing-item for cards that have nothing to open.
+function openOnClick(trigger, gallery, index) {
+    trigger.addEventListener('click', () => {
+        if (isOnHiddenSlide(trigger) || !isOnActivePage(trigger)) return;
+        traceFrameThen(trigger, () => openGallery(gallery, index));
+    });
+}
+
+// Every gallery is read from the page, in document order. The alt key, not
+// the text, so that the viewer follows the language in use when it opens.
+function readGallery(images, urlOf) {
+    return images.map(img => ({ url: urlOf(img), altKey: img.dataset.i18nAlt }));
+}
+
+// Drawings page: framed drawings and comic sheets make one gallery. Scoped to
+// that page because other pages reuse .drawing-item for cards that have
+// nothing to open.
 function bindDrawings() {
-    document.querySelectorAll(DRAWING_TRIGGER_SELECTOR).forEach(trigger => {
-        trigger.addEventListener('click', () => {
-            const item = trigger.closest('.drawing-item, .carousel-slide');
-            if (!item || !isOnActivePage(trigger) || isOnHiddenSlide(trigger)) return;
-
-            const index = Array.from(document.querySelectorAll(DRAWING_ITEM_SELECTOR)).indexOf(item);
-            if (index !== -1) {
-                traceFrameThen(trigger, () => openGallery(DRAWINGS, index));
-            }
-        });
-    });
+    const items = [...document.querySelectorAll('#page-drawings .drawing-item, #page-drawings .carousel-slide')];
+    const gallery = readGallery(items.map(item => item.querySelector('img')),
+        img => img.getAttribute('src').replace(/\.webp$/, '@2x.webp'));
+    items.forEach((item, index) => openOnClick(item.querySelector('.frame-wrap, .drawing-sheet-wrap'), gallery, index));
 }
 
-// Project pages: each sheet of a carousel opens the gallery it belongs to.
-function bindProjectSheets() {
-    document.querySelectorAll('.project-detail-page .carousel-slide .drawing-sheet-wrap').forEach(sheet => {
-        sheet.addEventListener('click', () => {
-            if (isOnHiddenSlide(sheet) || !isOnActivePage(sheet)) return;
-
-            const preview = sheet.querySelector('.js-pdf-source');
-            if (!preview) return;
-
-            const url = preview.dataset.pdfUrl;
-            const match = findGalleryByUrl(url);
-
-            traceFrameThen(sheet, () => {
-                if (match) openGallery(match.gallery, match.index);
-                else openSingleImage(url, t('sheet_fallback'));
-            });
-        });
-    });
-}
-
-// Study overview: each carousel is a gallery of its own, read from its
-// slides. data-full names the large file; the alt key follows the language
-// in use when the viewer opens.
-function bindStudySheets() {
-    document.querySelectorAll('[data-study-gallery]').forEach(carousel => {
-        const images = Array.from(carousel.querySelectorAll('.carousel-slide img[data-full]'));
-        const gallery = images.map(img => ({ url: img.dataset.full, altKey: img.dataset.i18nAlt }));
-
-        images.forEach((img, index) => {
-            const sheet = img.closest('.drawing-sheet-wrap');
-            if (!sheet) return;
-            sheet.addEventListener('click', () => {
-                if (isOnHiddenSlide(sheet) || !isOnActivePage(sheet)) return;
-                traceFrameThen(sheet, () => openGallery(gallery, index));
-            });
-        });
+// Project pages and study overview: each carousel is a gallery of its own.
+// data-pdf-url names the PDF of a plan, data-full the large file of an image.
+function bindCarouselSheets() {
+    document.querySelectorAll('.project-detail-page .carousel').forEach(carousel => {
+        const images = [...carousel.querySelectorAll('.carousel-slide img[data-pdf-url], .carousel-slide img[data-full]')];
+        const gallery = readGallery(images, img => img.dataset.pdfUrl || img.dataset.full);
+        images.forEach((img, index) => openOnClick(img.closest('.drawing-sheet-wrap'), gallery, index));
     });
 }
 
 // PATERR boards (prints, tracing paper, sketch variants): every [data-full] item of a
-// [data-gallery-group] opens that group as one gallery, in page order.
+// [data-gallery-group] opens that group as one gallery.
 function bindGalleryGroups() {
     document.querySelectorAll('[data-gallery-group]').forEach(group => {
         // Carousel slides inside a group keep their own gallery.
-        const items = Array.from(group.querySelectorAll('[data-full]')).filter(item => !item.closest('.carousel'));
-        const gallery = items.map(item => ({ url: item.dataset.full, altKey: item.dataset.altKey }));
-        items.forEach((item, index) => {
-            item.addEventListener('click', () => {
-                if (!isOnActivePage(item)) return;
-                traceFrameThen(item, () => openGallery(gallery, index));
-            });
-        });
+        const items = [...group.querySelectorAll('[data-full]')].filter(item => !item.closest('.carousel'));
+        const gallery = items.map(item => ({ url: item.dataset.full, altKey: item.dataset.i18nAria }));
+        items.forEach((item, index) => openOnClick(item, gallery, index));
     });
 }
 
@@ -193,10 +159,11 @@ function bindSingleImages() {
 // Section cuts of the diploma project: the sheet lifts off the page into
 // the viewer.
 function bindSections() {
-    document.querySelectorAll(SECTION_TRIGGER_SELECTOR).forEach(item => {
+    const items = [...document.querySelectorAll(SECTION_TRIGGER_SELECTOR)];
+    const gallery = readGallery(items.map(item => item.querySelector('img')), img => img.dataset.pdfUrl);
+    items.forEach((item, index) => {
         item.addEventListener('click', () => {
-            const index = parseInt(item.getAttribute('data-section-index'), 10);
-            traceFrameThen(item, () => liftBoard(item, () => openGallery(DIPLOMA_SECTIONS, index || 0)));
+            traceFrameThen(item, () => liftBoard(item, () => openGallery(gallery, index)));
         });
     });
 }
@@ -205,8 +172,7 @@ function bindSections() {
 export function initLightboxTriggers() {
     bindSections();
     bindDrawings();
-    bindProjectSheets();
-    bindStudySheets();
+    bindCarouselSheets();
     bindGalleryGroups();
     bindSingleImages();
 }

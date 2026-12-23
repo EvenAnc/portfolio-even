@@ -11,13 +11,13 @@ export const state = {
     scroll: null,
 };
 
-/** Every event of the bus, with the detail its handlers receive. */
+/** Every event of the bus, with the detail its handlers receive, if any. */
 export const EVENTS = {
-    /** A navigation starts. Detail: `{ from: string, to: string }`, page ids. */
+    /** A navigation starts. Detail: `{ to: string }`, a page id. */
     PAGE_CHANGE: 'page-change',
     /** The requested page has just become the active one. Detail: `{ page: string }`. */
     PAGE_SHOWN: 'page-shown',
-    /** Back, Forward or a fragment typed by hand. Detail: `{ from: string, to: string|null }`. */
+    /** Back, Forward or a fragment typed by hand. */
     HISTORY_NAVIGATION: 'history-navigation',
     /** The interface language has just been applied. Detail: `{ lang: 'fr'|'en' }`. */
     LANGUAGE_CHANGE: 'language-change',

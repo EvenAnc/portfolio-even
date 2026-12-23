@@ -484,8 +484,3 @@
         margin-right: -28px;
     }
 }
-
-@media (prefers-reduced-motion: reduce) {
-    .sketch-zoom,
-    .sketch-caption { transition: none; }
-}

@@ -59,9 +59,13 @@
     margin: 0 auto;
     box-shadow: 10px 10px 30px rgb(0 0 0 / 60%);
     border-radius: 8px;
-    background: var(--white);
     align-self: stretch;
 }
+
+/* White behind the plans, so that nothing shows through while one fades into the next. None behind
+   a picture that fills the frame: it bled through the anti-aliased corners as tiny white dots
+   (Even, 03/12/2026). */
+.carousel--landscape .carousel-viewport.is-paper { background: var(--white); }
 
 .panel--alt .carousel-viewport { box-shadow: 8px 8px 24px rgb(0 0 0 / 18%); }
 
@@ -104,12 +108,11 @@
     height: 100%;
 }
 
-.carousel-slide .drawing-sheet-wrap { transition: transform var(--dur-base) ease, box-shadow var(--dur-base) ease; }
 .carousel-slide.is-active .drawing-sheet-wrap { cursor: zoom-in; }
 
 .carousel-slide .drawing-sheet-wrap:hover {
     transform: scale(1.02);
-    box-shadow: 15px 15px 40px rgb(0 0 0 / 50%);
+    box-shadow: var(--shadow-sheet-lift);
 }
 
 .carousel-arrow {
@@ -206,7 +209,7 @@
     transform: scale(1.3);
 }
 
-/* Time left before the next slide; the script drives the bar width. */
+/* Time left before the next slide; the script stretches the bar. */
 .carousel-timer {
     width: 180px;
     height: 4px;
@@ -217,9 +220,10 @@
 }
 
 .carousel-timer-bar {
-    width: 0%;
     height: 100%;
     background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left;
 }
 
 .carousel-controls .carousel-counter {
@@ -266,12 +270,11 @@
 
 .carousel-progress-bar {
     position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 0%;
+    inset: 0;
     background: var(--red);
-    transition: width 0.1s linear;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.1s linear;
 }
 
 @media (min-width: 992px) and (max-width: 1365px) {

@@ -35,6 +35,15 @@
         animation: none !important;
     }
 
+    /* PATERR: the ring around the pin of the map, the arrows that invite to go down the building. */
+    .pm-pin-dot::after,
+    .floor-hint svg,
+    .floor-chevrons svg {
+        animation: none !important;
+    }
+
+    .floor-chevrons svg { opacity: 0.5; }
+
     /* Swaying sticker, turning wheel and pulsing label of the project cards. */
     .sticker-title,
     .patchwork-item--small .polaroid-img-wrap > svg,

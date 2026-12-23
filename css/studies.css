@@ -141,12 +141,9 @@
    ground are extended to 16:10 with their own colour when the images are prepared. */
 .drawing-sheet .study-img--cover { object-fit: cover; }
 
-/* A board on a transparent ground (PATERR, the tracing sheets: Even, 03/12/2026): the frame and the
-   viewer show their own dark through it, so no edge or second black can be seen; shown whole. */
-.drawing-sheet:has(> .plan-img--dark),
-.carousel-viewport:has(.carousel-slide.is-active .plan-img--dark) { background: var(--bg); }
-
-.drawing-sheet .plan-img.plan-img--dark { background: transparent; }
+/* A board on a transparent ground (PATERR, the tracing sheets: Even, 03/12/2026): it shows the dark of
+   the page through it, so no edge or second black can be seen; shown whole. */
+.drawing-sheet .plan-img.plan-img--dark { background: var(--bg); }
 
 
 /* Video slide: a video of the project always leads its carousel. The poster stands in for it
@@ -182,12 +179,11 @@
     cursor: pointer;
 }
 
-.study-cover .drawing-sheet-wrap { transition: transform var(--dur-base) ease, box-shadow var(--dur-base) ease; }
 .study-cover .media-frame-inner { aspect-ratio: 1000 / 707; }
 
 .study-cover:hover .drawing-sheet-wrap {
     transform: scale(1.02);
-    box-shadow: 15px 15px 40px rgb(0 0 0 / 50%);
+    box-shadow: var(--shadow-sheet-lift);
 }
 
 .study-link {
@@ -211,11 +207,3 @@
 
 .study-link:hover .study-link-label { color: var(--red); }
 .study-link .page-next-arrow { width: 50px; }
-
-/* A photo or video that fills a rounded frame: the white ground under it bled through the
-   anti-aliased corners as tiny white dots (Even, 03/12/2026). The ground is dropped wherever the
-   picture covers it; drawings and plans keep their white paper. */
-.drawing-sheet:has(> :is(.study-img--cover, .media-frame-img:not(.plan-img))),
-.drawing-sheet-wrap:has(.drawing-sheet > :is(.study-img--cover, .media-frame-img:not(.plan-img))),
-.carousel-viewport:has(.carousel-slide.is-active :is(.study-img--cover, .media-frame-img:not(.plan-img), .study-video--cover)),
-.showcase-frame:has(.film-preview-video) { background: transparent; }

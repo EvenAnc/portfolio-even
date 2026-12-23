@@ -14,6 +14,8 @@ const ZOOM_QUERY = '(hover: hover) and (min-width: 769px)';
 // width, and in pixels from the top and bottom of the window.
 const EDGE_SHARE = 0.2;
 const EDGE_PX = 150;
+// Safari before 15.4 rejects the selector: there, any focus counts.
+const FOCUS_SELECTOR = CSS.supports('selector(:focus-visible)') ? ':focus-visible' : ':focus';
 // Stacking levels handed out to the sheets as they grow; reset long before
 // they could reach the header.
 const FIRST_LAYER = 10;
@@ -77,7 +79,7 @@ export function initSketchbook() {
     // viewer gives back after a mouse click does not: only a visible focus
     // counts.
     grid.addEventListener('focusin', event => {
-        if (!canZoom.matches || !event.target.matches(':focus-visible')) return;
+        if (!canZoom.matches || !event.target.matches(FOCUS_SELECTOR)) return;
         zoom(event.target.closest('.sketch-item'), grid);
     });
     grid.addEventListener('focusout', event => {

@@ -4,9 +4,10 @@
  */
 
 import { state, on, EVENTS } from '../core/state.js';
+import { trapFocus, restoreFocus, MODAL_FADE_MS } from '../core/dialog.js';
 import { isTouch } from '../core/env.js';
+import { clamp } from '../core/math.js';
 import { t } from '../i18n/i18n.js';
-import { DRAWINGS } from './galleries.js';
 import { initGestures, isItem } from './gestures.js';
 import { loadPdfJs, renderPdfPage } from './pdf-renderer.js';
 
@@ -14,8 +15,6 @@ import { loadPdfJs, renderPdfPage } from './pdf-renderer.js';
 // one just opened; it must neither close it nor zoom.
 const OPEN_CLICK_GUARD_MS = 400;
 const CONTROLS_HIDE_DELAY_MS = 2500;
-// Matches the closing fade of the stylesheet.
-const CLOSING_FADE_MS = 350;
 const IMAGE_MAX_ZOOM = 4;
 const PDF_MAX_ZOOM = 10;
 const BUTTON_ZOOM = 2;
@@ -28,6 +27,7 @@ let prevBtn = null;
 let nextBtn = null;
 let loader = null;
 let dotsWrap = null;
+let zoomBtn = null;
 let zoomRange = null;
 let zoomFill = null;
 
@@ -40,7 +40,7 @@ const view = {
     maxZoom: IMAGE_MAX_ZOOM,
 };
 
-let gallery = DRAWINGS;
+let gallery = [];
 let current = 0;
 // A single image is shown without counter, dots or arrows.
 let singleItem = null;
@@ -57,8 +57,8 @@ let keyboardDriven = false;
 /**
  * @returns {boolean} true while the viewer is on display
  */
-export function isLightboxOpen() {
-    return Boolean(lightbox) && lightbox.getAttribute('aria-hidden') === 'false';
+function isLightboxOpen() {
+    return lightbox.getAttribute('aria-hidden') === 'false';
 }
 
 // Aborts a PDF render still in flight and frees its document.
@@ -70,13 +70,18 @@ function cancelActiveRender() {
 
 // Zeroing a canvas frees its backing store at once; mobile Safari
 // otherwise keeps it until a garbage collection that may come late.
+function freeCanvas(canvas) {
+    canvas.width = 0;
+    canvas.height = 0;
+}
+
 function clearStage() {
-    stage.querySelectorAll('canvas').forEach(canvas => { canvas.width = canvas.height = 0; });
+    stage.querySelectorAll('canvas').forEach(freeCanvas);
     stage.innerHTML = '';
 }
 
 function setLoading(isLoading) {
-    if (loader) loader.classList.toggle('is-active', isLoading);
+    loader.classList.toggle('is-active', isLoading);
 }
 
 // A zoomed image may travel only as far as it overflows the frame on
@@ -84,8 +89,8 @@ function setLoading(isLoading) {
 function clampTranslation(item) {
     const maxX = Math.max(0, (item.offsetWidth * view.scale - stage.clientWidth) / 2);
     const maxY = Math.max(0, (item.offsetHeight * view.scale - stage.clientHeight) / 2);
-    view.translateX = Math.min(maxX, Math.max(-maxX, view.translateX));
-    view.translateY = Math.min(maxY, Math.max(-maxY, view.translateY));
+    view.translateX = clamp(view.translateX, -maxX, maxX);
+    view.translateY = clamp(view.translateY, -maxY, maxY);
 }
 
 function updateTransform() {
@@ -95,15 +100,9 @@ function updateTransform() {
         item.style.transform = `translate(${view.translateX}px, ${view.translateY}px) scale(${view.scale})`;
     }
 
-    if (zoomFill && zoomRange) {
-        const percent = (view.scale - zoomRange.min) / (zoomRange.max - zoomRange.min);
-        zoomFill.style.strokeDashoffset = 100 - (percent * 100);
-    }
-}
-
-function setZoomed(isZoomed) {
-    view.isZoomed = isZoomed;
-    lightbox.classList.toggle('is-zoomed', isZoomed);
+    zoomRange.value = view.scale;
+    const percent = (view.scale - zoomRange.min) / (zoomRange.max - zoomRange.min);
+    zoomFill.style.strokeDashoffset = 100 - (percent * 100);
 }
 
 function resetPan() {
@@ -111,32 +110,31 @@ function resetPan() {
     view.translateY = 0;
 }
 
+// An item back to its fitted size is also back in the centre.
+function setZoomed(isZoomed) {
+    view.isZoomed = isZoomed;
+    lightbox.classList.toggle('is-zoomed', isZoomed);
+    zoomBtn.setAttribute('aria-pressed', String(isZoomed));
+    if (!isZoomed) resetPan();
+}
+
 function resetView() {
     view.scale = 1;
-    resetPan();
-    if (zoomRange) zoomRange.value = 1;
-    updateTransform();
     setZoomed(false);
+    updateTransform();
 }
 
 function toggleZoom() {
     setZoomed(!view.isZoomed);
-    if (view.isZoomed) {
-        view.scale = BUTTON_ZOOM;
-    } else {
-        view.scale = 1;
-        resetPan();
-    }
-    if (zoomRange) zoomRange.value = view.scale;
+    view.scale = view.isZoomed ? BUTTON_ZOOM : 1;
     updateTransform();
 }
 
 function renderDots() {
-    if (!dotsWrap) return;
     dotsWrap.innerHTML = '';
     gallery.forEach((item, index) => {
         const dot = document.createElement('span');
-        dot.className = index === current ? 'lightbox-dot is-active' : 'lightbox-dot';
+        dot.className = 'lightbox-dot';
         dot.addEventListener('click', event => {
             event.stopPropagation();
             showItem(index);
@@ -146,7 +144,6 @@ function renderDots() {
 }
 
 function updateDots() {
-    if (!dotsWrap) return;
     dotsWrap.querySelectorAll('.lightbox-dot').forEach((dot, index) => {
         dot.classList.toggle('is-active', index === current);
     });
@@ -176,6 +173,16 @@ function placeItem(element) {
     stage.appendChild(element);
 }
 
+function showFailure(error) {
+    const message = document.createElement('p');
+    message.className = 'lightbox-error font-sketch';
+    message.setAttribute('role', 'status');
+    message.textContent = t('viewer_error');
+    placeItem(message);
+    setLoading(false);
+    console.error('[portfolio] sheet could not be shown:', error);
+}
+
 function showPdf(url, altText, isStale) {
     const canvas = document.createElement('canvas');
     // A canvas has no alt: it is exposed as an image with a name.
@@ -188,19 +195,15 @@ function showPdf(url, altText, isStale) {
     renderPdfPage(url, canvas, { signal: controller.signal }).then(drawn => {
         if (activeRender === controller) activeRender = null;
         if (!drawn || isStale()) {
-            canvas.width = canvas.height = 0;
+            freeCanvas(canvas);
             return;
         }
         placeItem(canvas);
         setLoading(false);
     }).catch(error => {
         if (activeRender === controller) activeRender = null;
-        if (isStale()) {
-            canvas.width = canvas.height = 0;
-        } else {
-            setLoading(false);
-            console.error('[portfolio] PDF sheet could not be rendered:', error);
-        }
+        freeCanvas(canvas);
+        if (!isStale()) showFailure(error);
     });
 }
 
@@ -214,9 +217,7 @@ function showImage(url, altText, isStale) {
         if (!isStale()) setLoading(false);
     };
     img.onerror = () => {
-        if (isStale()) return;
-        setLoading(false);
-        console.error('[portfolio] image could not be loaded:', img.src);
+        if (!isStale()) showFailure(img.src);
     };
 
     placeItem(img);
@@ -227,14 +228,13 @@ function showItem(index) {
     current = index;
     resetView();
 
-    if (counterEl) {
-        counterEl.style.display = isSingle ? 'none' : '';
-        if (!isSingle) counterEl.textContent = `${index + 1} / ${gallery.length}`;
-    }
-    [dotsWrap, prevBtn, nextBtn].forEach(control => {
-        if (control) control.style.display = isSingle ? 'none' : '';
+    [counterEl, dotsWrap, prevBtn, nextBtn].forEach(control => {
+        control.style.display = isSingle ? 'none' : '';
     });
-    if (!isSingle) updateDots();
+    if (!isSingle) {
+        counterEl.textContent = `${index + 1} / ${gallery.length}`;
+        updateDots();
+    }
 
     // A reopening during the closing fade must not be emptied by it.
     clearTimeout(clearTimer);
@@ -251,7 +251,7 @@ function showItem(index) {
     const isPdf = entry.url.toLowerCase().endsWith('.pdf');
 
     view.maxZoom = isPdf ? PDF_MAX_ZOOM : IMAGE_MAX_ZOOM;
-    if (zoomRange) zoomRange.max = view.maxZoom;
+    zoomRange.max = view.maxZoom;
 
     if (isPdf) showPdf(entry.url, altText, isStale);
     else showImage(entry.url, altText, isStale);
@@ -271,36 +271,13 @@ function showPrevious() {
 // and goes back to where it was on close.
 function takeFocus() {
     if (!lightbox.contains(document.activeElement)) focusBeforeOpen = document.activeElement;
-    if (closeBtn) closeBtn.focus({ preventScroll: true });
+    closeBtn.focus({ preventScroll: true });
 }
 
 function giveFocusBack() {
-    const target = focusBeforeOpen;
+    const isGivenBack = restoreFocus(focusBeforeOpen);
     focusBeforeOpen = null;
-    if (target && target !== document.body && target.isConnected) {
-        target.focus({ preventScroll: true });
-    } else if (lightbox.contains(document.activeElement)) {
-        document.activeElement.blur();
-    }
-}
-
-function trapFocus(event) {
-    const focusables = Array.from(lightbox.querySelectorAll('button, input'))
-        .filter(element => element.offsetParent !== null);
-    if (!focusables.length) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-    if (!lightbox.contains(active)) {
-        event.preventDefault();
-        first.focus();
-    } else if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-    } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-    }
+    if (!isGivenBack && lightbox.contains(document.activeElement)) document.activeElement.blur();
 }
 
 function openViewer() {
@@ -308,7 +285,6 @@ function openViewer() {
     lightbox.setAttribute('aria-hidden', 'false');
     takeFocus();
     if (state.scroll) state.scroll.stop();
-    document.body.style.overflow = 'hidden';
 }
 
 /**
@@ -317,7 +293,6 @@ function openViewer() {
  * @param {number} index
  */
 export function openGallery(items, index) {
-    if (!lightbox) return;
     // Opening on a missing entry would lock scrolling behind an empty viewer.
     if (!Number.isInteger(index) || index < 0 || index >= items.length) return;
     gallery = items;
@@ -333,15 +308,13 @@ export function openGallery(items, index) {
  * @param {string} title
  */
 export function openSingleImage(url, title) {
-    if (!lightbox) return;
     singleItem = { url, title };
     openViewer();
     showItem(0);
 }
 
 /** Closes the viewer and gives scrolling and focus back to the page. */
-export function closeLightbox() {
-    if (!lightbox) return;
+function closeLightbox() {
     lightbox.setAttribute('aria-hidden', 'true');
     resetView();
     if (document.fullscreenElement) {
@@ -353,22 +326,21 @@ export function closeLightbox() {
     cancelActiveRender();
     setLoading(false);
     // Emptied only once the closing fade has played.
-    clearTimer = setTimeout(clearStage, CLOSING_FADE_MS);
+    clearTimer = setTimeout(clearStage, MODAL_FADE_MS);
     if (state.scroll) state.scroll.start();
-    document.body.style.overflow = '';
     giveFocusBack();
 }
 
-function bindZoomControls() {
-    const zoomBtn = lightbox.querySelector('.lightbox-zoom-toggle');
-    if (zoomBtn) {
-        zoomBtn.addEventListener('click', event => {
-            event.stopPropagation();
-            toggleZoom();
-        });
-    }
+// A click on a button must not reach the backdrop, which closes.
+function onButtonClick(selector, action) {
+    lightbox.querySelector(selector).addEventListener('click', event => {
+        event.stopPropagation();
+        action();
+    });
+}
 
-    if (!zoomRange) return;
+function bindZoomControls() {
+    onButtonClick('.lightbox-zoom-toggle', toggleZoom);
 
     zoomRange.addEventListener('input', event => {
         view.scale = parseFloat(event.target.value);
@@ -386,7 +358,6 @@ function bindZoomControls() {
     zoomRange.addEventListener('change', () => {
         if (view.scale <= 1 && view.isZoomed) {
             setZoomed(false);
-            resetPan();
             updateTransform();
         }
     });
@@ -396,16 +367,14 @@ function bindZoomControls() {
 }
 
 function bindFullscreenButton() {
-    const fullBtn = lightbox.querySelector('.lightbox-fullscreen');
-    if (!fullBtn) return;
-
     // Some browsers (iPhone Safari) have no element fullscreen at all: a
     // button that does nothing is worse than no button.
-    if (!lightbox.requestFullscreen) fullBtn.style.display = 'none';
+    if (!lightbox.requestFullscreen) {
+        lightbox.querySelector('.lightbox-fullscreen').style.display = 'none';
+        return;
+    }
 
-    fullBtn.addEventListener('click', event => {
-        event.stopPropagation();
-        if (!lightbox.requestFullscreen) return;
+    onButtonClick('.lightbox-fullscreen', () => {
         if (!document.fullscreenElement) {
             lightbox.requestFullscreen().catch(error => console.error('[portfolio] full screen refused:', error));
         } else {
@@ -420,7 +389,7 @@ function onKeydown(event) {
     keyboardDriven = true;
     showControls();
     if (event.key === 'Escape') closeLightbox();
-    if (event.key === 'Tab') trapFocus(event);
+    if (event.key === 'Tab') trapFocus(lightbox, event);
     // On the zoom slider the arrow keys already change the zoom.
     if (event.target !== zoomRange) {
         if (event.key === 'ArrowRight') showNext();
@@ -446,7 +415,7 @@ function onBackdropClick(event) {
  * @param {HTMLElement} element
  */
 export function showPlaceholder(element) {
-    if (stage) stage.appendChild(element);
+    stage.appendChild(element);
 }
 
 /**
@@ -454,23 +423,20 @@ export function showPlaceholder(element) {
  * @param {boolean} isEnabled
  */
 export function setFadeEnabled(isEnabled) {
-    if (lightbox) lightbox.classList.toggle('is-instant', !isEnabled);
+    lightbox.classList.toggle('is-instant', !isEnabled);
 }
 
 /** Finds the viewer in the document and wires its controls, keys and gestures. */
 export function initLightbox() {
-    const root = document.getElementById('lightbox');
-    const wrap = document.getElementById('lightbox-stage');
-    if (!root || !wrap) return;
-
-    lightbox = root;
-    stage = wrap;
+    lightbox = document.getElementById('lightbox');
+    stage = document.getElementById('lightbox-stage');
     counterEl = lightbox.querySelector('.lightbox-counter');
     closeBtn = lightbox.querySelector('.lightbox-close');
     prevBtn = lightbox.querySelector('.lightbox-arrow--prev');
     nextBtn = lightbox.querySelector('.lightbox-arrow--next');
     loader = document.getElementById('lightbox-loader');
     dotsWrap = lightbox.querySelector('.lightbox-dots');
+    zoomBtn = lightbox.querySelector('.lightbox-zoom-toggle');
     zoomRange = lightbox.querySelector('#lightbox-zoom-range');
     zoomFill = lightbox.querySelector('#lightbox-zoom-fill');
 
@@ -480,37 +446,20 @@ export function initLightbox() {
     lightbox.addEventListener('mousemove', onPointerActivity);
     lightbox.addEventListener('touchstart', onPointerActivity);
 
-    if (closeBtn) {
-        closeBtn.addEventListener('click', event => {
-            event.stopPropagation();
-            closeLightbox();
-        });
-    }
+    onButtonClick('.lightbox-close', closeLightbox);
+    onButtonClick('.lightbox-arrow--prev', showPrevious);
+    onButtonClick('.lightbox-arrow--next', showNext);
     bindZoomControls();
     bindFullscreenButton();
     document.addEventListener('keydown', onKeydown);
-    if (prevBtn) {
-        prevBtn.addEventListener('click', event => {
-            event.stopPropagation();
-            showPrevious();
-        });
-    }
-    if (nextBtn) {
-        nextBtn.addEventListener('click', event => {
-            event.stopPropagation();
-            showNext();
-        });
-    }
     lightbox.addEventListener('click', onBackdropClick);
 
     initGestures({
         lightbox,
         stage,
-        zoomRange,
         view,
         isOpen: isLightboxOpen,
         setZoomed,
-        resetPan,
         updateTransform,
         showNext,
         showPrevious,
