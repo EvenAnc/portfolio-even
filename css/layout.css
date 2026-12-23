@@ -474,14 +474,16 @@ body.has-back-button .header-back-btn { display: flex; }
         line-height: 1.75;
     }
 
+    /* The line wraps here: space alone parts the items, a bar would be left hanging at the end. */
     .footer-bottom {
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 8px 18px;
     }
 
+    .footer-sep { display: none; }
+
     .footer-bottom,
-    .footer-bottom a,
-    .footer-sep {
+    .footer-bottom a {
         font-size: 0.8125rem;
     }
 }
