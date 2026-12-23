@@ -32,7 +32,8 @@ jobs:
           python -m playwright install --with-deps chromium firefox webkit >> $R/preparation.txt 2>&1
           python -m http.server 8002 --bind 127.0.0.1 > /dev/null 2>&1 &
           sleep 2
-          timeout 1200 python outils-test-mac/visite_test.py $R > $R/journal.txt 2>&1
+          for m in chromium firefox webkit; do timeout 400 python outils-test-mac/visite_test.py $R $m > $R/journal_$m.txt 2>&1 & P="$P $!"; done
+          wait $P
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()
