@@ -19,7 +19,7 @@
         image: '.ba-full-btn',
     };
 
-    // "?suivi=non", offered by the legal notice: this device is never counted again.
+    // "?suivi=non": this device is never counted again. The legal notice links to the plain address, without a referrer, so the code is forgotten.
     function isRefused() {
         try {
             if (/[?&]suivi=non\b/.test(location.search)) localStorage.setItem('suivi', 'non');
@@ -36,7 +36,10 @@
             // Kept for the way back from the legal notice; a site opened anew without a code is an ordinary visit.
             if (inAddress) sessionStorage.setItem('c', inAddress);
             else if (!document.referrer.startsWith(location.origin)) sessionStorage.removeItem('c');
-            return inAddress || sessionStorage.getItem('c') || '';
+            const kept = inAddress || sessionStorage.getItem('c') || '';
+            // Back in the address too, so that a link copied after the legal notice is still personal.
+            if (kept && !inAddress) history.replaceState(history.state, '', `${location.pathname}?c=${kept}${location.search.replace('?', '&')}${location.hash}`);
+            return kept;
         } catch {
             return inAddress;
         }
