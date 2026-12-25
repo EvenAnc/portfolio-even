@@ -21,6 +21,7 @@ import { initMenu } from './menu.js';
 import { initPaperCache, initNotebookLines } from './notebook.js';
 import { initCarousels } from './carousel.js';
 import { initSiteModel } from './site-model/index.js';
+import { initWarmUp } from './warm-up.js';
 import { initSketchFrames } from './sketch-frames.js';
 import { initSketchIdle } from './sketch-idle.js';
 import { initSketchbook } from './sketchbook.js';
@@ -89,6 +90,7 @@ runInSlices([
     initKeyboardActivation,
     watchScrollbarWidth,
     initTouchReveal,
+    initWarmUp,
     initFavicon,
     registerServiceWorker,
     () => setTimeout(startBackgroundPreload, PRELOAD_DELAY_MS),

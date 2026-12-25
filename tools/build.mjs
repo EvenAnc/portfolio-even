@@ -52,7 +52,7 @@ function copyCards(html) {
         .replace(/\s*<svg class="sketch-rect-svg"[\s\S]*?<\/svg>/g, '')
         .replace(/<a href="[^"]*" class="([^"]*)"[^>]*>/g, '<div class="$1">')
         .replace(/<\/a>/g, '</div>')
-        .replace(/ alt="[^"]*"( data-i18n-alt="[^"]*")?/g, ' alt="" draggable="false" loading="lazy"');
+        .replace(/ alt="[^"]*"( data-i18n-alt="[^"]*")?/g, ' alt="" draggable="false"');
     // The last card, to come, lies below the window.
     const shown = cards.slice(0, cards.search(/<div class="patchwork-item patchwork-item--small/)).trim();
     const copy = `<div class="projects-patchwork projects-patchwork--preview">\n                    ${shown}\n                </div>`;
