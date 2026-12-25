@@ -103,6 +103,17 @@ export function preparePage(pageId) {
     if (pageEl && !savesData()) firstImagesOf(pageEl).forEach(getReady);
 }
 
+/** Shows the description of the images that never arrive: base.css hides it while they load. */
+export function watchMissingImages() {
+    document.addEventListener('error', event => {
+        if (event.target.tagName === 'IMG') event.target.classList.add('is-missing');
+    }, true);
+    // Those that failed before this script ran.
+    document.querySelectorAll('.page.is-active img').forEach(img => {
+        if (img.currentSrc && img.complete && img.naturalWidth === 0) img.classList.add('is-missing');
+    });
+}
+
 /** Once the first page is calm, fetches the first images of the others, one at a time. */
 export function startBackgroundPreload() {
     if (isConnectionConstrained()) return;

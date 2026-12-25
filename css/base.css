@@ -131,8 +131,14 @@ img {
 
     /* The blurred preview of build/previews.css fills exactly the same area. */
     background: center / cover no-repeat;
+    color: transparent; /* the description, which Firefox writes over the preview meanwhile */
     -webkit-user-select: none;
     user-select: none;
+}
+
+/* Never arrived: its description is then all there is to see (js/page-images.js). */
+img.is-missing {
+    color: inherit;
 }
 
 @media (hover: none), (pointer: coarse) {
