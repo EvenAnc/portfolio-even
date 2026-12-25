@@ -12,7 +12,7 @@
 
 import { isPhone } from '../core/device.js';
 import { clamp, toRadians } from '../core/math.js';
-import { buildSheet } from './sheet.js?v=20261222';
+import { buildSheet } from './sheet.js';
 
 const PHONE = isPhone();
 

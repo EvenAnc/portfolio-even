@@ -12,27 +12,7 @@
         transition: none !important;
     }
 
-    .hero-logo,
-    .menu-logo,
-    .header-logo-text,
-    .projects-shortcut-kicker,
-    .projects-shortcut-hint-text,
-    .page-next-arrow,
-    .sketch-rect-path {
-        animation: none !important;
-        filter: none !important;
-    }
-
-    /* Same boiling lines, on elements that keep their own filter or have none. */
-    .footer-logo,
-    .lightbox-zoom-track,
-    .diploma-cert-stamp,
-    .ref-arrow,
-    .map-pin-icon,
-    .projects-shortcut-hint-arrow path:first-child,
-    .signature-arrow path:first-child {
-        animation: none !important;
-    }
+    /* The hand-drawn lines keep their first take: js/sketch-idle.js stops its clock. */
 
     /* PATERR: the ring around the pin of the map, the arrows that invite to go down the building. */
     .pm-pin-dot::after,
@@ -49,24 +29,6 @@
     .patchwork-item--small .polaroid-img-wrap > svg path,
     .patchwork-item--small .polaroid-img-wrap .font-sketch {
         animation: none !important;
-    }
-
-    /* Flipbook arrows: the first of the three drawings stays. */
-    .sketch-frame-1,
-    .sketch-frame-2,
-    .sketch-frame-3 {
-        animation: none !important;
-    }
-
-    .sketch-frame-2,
-    .sketch-frame-3 {
-        opacity: 0;
-    }
-
-    /* Red frames: the first of the three bent lines stays (sketch-frames.js). */
-    .sketch-rect-take--2,
-    .sketch-rect-take--3 {
-        opacity: 0;
     }
 
     /* The scroll line stops half-way, dimmed. */

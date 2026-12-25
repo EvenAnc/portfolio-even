@@ -11,15 +11,13 @@
 
 import { prefersReducedMotion } from './core/env.js';
 import { trapFocus, restoreFocus } from './core/dialog.js';
+import { ImageSequence } from './core/image-sequence.js';
 import { onceVisible } from './core/loading.js';
 import { clamp, easeInOut } from './core/math.js';
 import { on, EVENTS } from './core/state.js';
 
 // The images start loading when the block comes within this many screens.
 const PRELOAD_SCREENS = 1.5;
-// Images fetched and decoded at once: all 182 together froze the page for most of a second on a
-// slow phone (22/12/2026).
-const LOADS_AT_ONCE = 6;
 // Keyboard steps on the dot, in images.
 const PAGE_STEP = 10;
 // Duration of the glide to a level name, in ms.
@@ -39,10 +37,6 @@ const KEY_STEPS = {
 // A pointer that moves less than this (px) between down and up is a click.
 const TAP_SLOP = 6;
 
-function isReady(image) {
-    return Boolean(image && image.complete && image.naturalWidth);
-}
-
 // The level reached: the last one whose first image is at or above the frame.
 function markLevel(descent, frame) {
     let level = 0;
@@ -54,18 +48,21 @@ function markLevel(descent, frame) {
     descent.dot.setAttribute('aria-valuetext', descent.stops[level].textContent.trim());
 }
 
-// Draws the wanted image or, while it is still loading, the closest one above
-// it already decoded: the frame is never left empty.
-function draw(descent, force) {
-    const frame = descent.frame;
-    if (frame === descent.shownFrame && !force) return;
+// Draws the wanted image or, while it is not ready, the closest one that is:
+// the frame is never left empty.
+function drawImage(descent) {
     const { images, canvas } = descent;
-    let source = frame;
-    while (source > 0 && !isReady(images[source])) source -= 1;
-    if (isReady(images[source])) {
-        descent.context.drawImage(images[source], 0, 0, canvas.width, canvas.height);
-        descent.drawnFrom = source;
-    }
+    const source = images.closestTo(descent.frame);
+    if (source < 0 || source === descent.drawnFrom) return;
+    descent.context.drawImage(images.imageAt(source), 0, 0, canvas.width, canvas.height);
+    descent.drawnFrom = source;
+}
+
+function draw(descent) {
+    const frame = descent.frame;
+    if (frame === descent.shownFrame) return;
+    descent.images.moveTo(frame);
+    drawImage(descent);
     descent.shownFrame = frame;
     descent.slider.style.setProperty('--at', String(frame / (descent.count - 1)));
     descent.dot.setAttribute('aria-valuenow', String(frame + 1));
@@ -74,44 +71,18 @@ function draw(descent, force) {
 
 function setFrame(descent, frame) {
     descent.frame = clamp(Math.round(frame), 0, descent.count - 1);
-    draw(descent, false);
+    draw(descent);
 }
 
-// Loaded or failed: the bar reaches its end either way.
-function onImageSettled(descent, frame) {
-    descent.settledCount += 1;
-    descent.loadingBar.style.transform = `scaleX(${1 - descent.settledCount / descent.count})`;
-    // Closer to the wanted image than the one drawn meanwhile.
-    if (frame <= descent.frame && frame > descent.drawnFrom) draw(descent, true);
-}
-
-// The image not asked for yet that is closest to the one on show, or -1.
-function nextToLoad(descent) {
-    let best = -1;
-    descent.images.forEach((image, frame) => {
-        if (!image && (best < 0 || Math.abs(frame - descent.frame) < Math.abs(best - descent.frame))) best = frame;
+function createImages(descent) {
+    const pattern = descent.root.dataset.src;
+    return new ImageSequence(descent.count, frame => pattern.replace('{n}', String(frame).padStart(3, '0')), {
+        onDecoded: () => drawImage(descent),
+        // Loaded or failed: the bar reaches its end either way.
+        onDownloaded: settled => {
+            descent.loadingBar.style.transform = `scaleX(${1 - settled / descent.count})`;
+        },
     });
-    return best;
-}
-
-function loadNext(descent) {
-    const frame = nextToLoad(descent);
-    if (frame < 0) return;
-    const image = new Image();
-    descent.images[frame] = image;
-    image.decoding = 'async';
-    image.src = descent.pattern.replace('{n}', String(frame).padStart(3, '0'));
-    image.decode().catch(() => {}).then(() => {
-        onImageSettled(descent, frame);
-        loadNext(descent);
-    });
-}
-
-// A few at a time, from the image on show outwards: the street first.
-function loadImages(descent) {
-    if (descent.images.length) return;
-    descent.images = new Array(descent.count).fill(null);
-    for (let i = 0; i < LOADS_AT_ONCE; i += 1) loadNext(descent);
 }
 
 // Moves to an image over a short time, one image drawn per animation frame.
@@ -165,7 +136,7 @@ function watchDrag(descent, element, toFrame, onTap) {
             // A pointer that is no longer active cannot be captured.
         }
         element.classList.add('is-dragging');
-        loadImages(descent);
+        descent.images.load();
         markUsed(descent);
         if (event.pointerType === 'mouse') event.preventDefault();
     });
@@ -342,27 +313,25 @@ function setupDescent(root) {
         layer: null,
         focusBeforeZoom: null,
         count: Number(root.dataset.count),
-        pattern: root.dataset.src,
         slider: root.querySelector('.floor-slider'),
         dot: root.querySelector('.floor-dot'),
         stops: [...root.querySelectorAll('.floor-stop')],
         captions: [...root.querySelectorAll('.floor-caption-item')],
         loadingBar: root.querySelector('.floor-loading'),
-        images: [],
-        settledCount: 0,
         frame: 0,
         shownFrame: -1,
         drawnFrom: -1,
         glideId: 0,
         used: false,
     };
+    descent.images = createImages(descent);
     // First image of each level.
     descent.starts = descent.stops.map(stop => Number(stop.dataset.frame));
     descent.dot.setAttribute('aria-valuemax', String(descent.count));
     markStretches(descent);
     descent.stops.forEach((stop, index) => {
         stop.addEventListener('click', () => {
-            loadImages(descent);
+            descent.images.load();
             markUsed(descent);
             glide(descent, descent.starts[index]);
         });
@@ -376,7 +345,7 @@ function setupDescent(root) {
     watchKeys(descent);
     // The name of the level, read by screen readers, changes with the language.
     on(EVENTS.LANGUAGE_CHANGE, () => markLevel(descent, descent.frame));
-    onceVisible(root, () => loadImages(descent), { rootMargin: `${PRELOAD_SCREENS * 100}% 0px` });
+    onceVisible(root, () => descent.images.load(), { rootMargin: `${PRELOAD_SCREENS * 100}% 0px` });
     watchNudge(descent);
 }
 

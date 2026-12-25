@@ -10,7 +10,7 @@
  */
 
 import { isPhone } from '../core/device.js';
-import { loadGreyLevels } from './loader.js?v=20261222';
+import { loadGreyLevels } from './loader.js';
 import { buildGrid } from './surface-grid.js';
 
 // Columns of the grid: finer than the wooden top, lighter on phones.
@@ -51,7 +51,7 @@ function surfaceFromWorker(THREE, data) {
     return { surface, positions: data.positions, rows: data.rows };
 }
 
-const WORKER_URL = new URL('./surface-worker.js?v=20261222', import.meta.url);
+const WORKER_URL = new URL('js/site-model/surface-worker.js?v=20261222', document.baseURI);
 
 function computeInWorker(model) {
     return new Promise((resolve, reject) => {

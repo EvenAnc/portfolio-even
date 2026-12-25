@@ -5,12 +5,10 @@
 
 .home-contact { background: var(--bg); }
 
-/* will-change: promoted ahead of the entrance animation. */
 .home-contact-inner {
     max-width: var(--content-max);
     margin: 0 auto;
     padding: 100px 60px;
-    will-change: opacity, transform;
 }
 
 .contact-layout {
@@ -32,7 +30,7 @@
     opacity: 0;
     visibility: hidden;
     transform: translateX(-10px);
-    transition: all var(--dur-base) ease;
+    transition: opacity var(--dur-base) ease, visibility var(--dur-base), transform var(--dur-base) ease;
     pointer-events: none;
 }
 
@@ -85,7 +83,7 @@
     overflow: hidden;
     padding-top: 0;
     margin-top: 12px;
-    transition: height 0.4s var(--ease-out), border-color var(--dur-fast);
+    transition: height 0.25s var(--ease-out), border-color var(--dur-fast);
 }
 
 .form-input--textarea:focus,
@@ -119,13 +117,15 @@
     position: absolute;
     bottom: 0;
     left: 0;
-    width: 0;
+    width: 100%;
     height: 1px;
     background: var(--red);
-    transition: width var(--dur-med) var(--ease-out);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-base) var(--ease-out);
 }
 
-.form-input:focus ~ .form-underline { width: 100%; }
+.form-input:focus ~ .form-underline { transform: none; }
 
 /* Invalid field, set by script on submit. */
 .form-input.is-invalid { border-bottom-color: var(--red); }
@@ -185,20 +185,6 @@
 
 .sketch-rect-svg--button .sketch-rect-path { stroke-width: 2.5; }
 
-@media (hover: none), (pointer: coarse) {
-    /* Touch: the fields rise when they scroll into view. */
-    .form-field {
-        opacity: 0;
-        transform: translateY(16px);
-        transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
-    }
-
-    .form-field.is-in-view {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
 
 /* Contact details */
 
@@ -254,21 +240,4 @@
     font-size: 1rem;
     font-weight: 300;
     opacity: 0.5;
-}
-
-@media (hover: none), (pointer: coarse) {
-    /* Touch: the blocks slide in one after the other when they scroll into view. */
-    .contact-block {
-        opacity: 0;
-        transform: translateX(16px);
-        transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
-    }
-
-    .contact-block.is-in-view {
-        opacity: 1;
-        transform: translateX(0);
-    }
-
-    .contact-block:nth-child(2) { transition-delay: 0.1s; }
-    .contact-block:nth-child(3) { transition-delay: 0.2s; }
 }

@@ -96,18 +96,13 @@
 }
 
 /* Boiling line: sketch-frames.js stacks three bent versions of the line, shown in turn every
-   0.1s like the three sketch-wobble filters, with no filter to compute on each frame. */
-.sketch-rect-take {
-    animation: sketch-take var(--sketch-timing);
-}
+   0.1s (js/sketch-idle.js), with no filter to compute. */
+.sketch-rect-take { visibility: hidden; }
 
-.sketch-rect-take--2 { animation-delay: -0.2s; }
-.sketch-rect-take--3 { animation-delay: -0.1s; }
-
-@keyframes sketch-take {
-    0% { opacity: 1; }
-    33.333%, 100% { opacity: 0; }
-}
+.sketch-rect-svg:not([data-take]) .sketch-rect-take--1,
+.sketch-rect-svg[data-take="1"] .sketch-rect-take--1,
+.sketch-rect-svg[data-take="2"] .sketch-rect-take--2,
+.sketch-rect-svg[data-take="3"] .sketch-rect-take--3 { visibility: visible; }
 
 .frame-wrap:hover > .sketch-rect-svg {
     opacity: 1;
@@ -178,7 +173,8 @@
 .drawing-sheet .plan-img {
     transform: none;
     object-fit: contain;
-    background: var(--white);
+    background-color: var(--white);
+    background-size: contain;
 }
 
 @media (max-width: 768px) {

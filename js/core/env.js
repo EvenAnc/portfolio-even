@@ -1,10 +1,6 @@
 /**
- * Environment detection: input type, motion preference, available
- * libraries, and storage access that cannot throw.
- *
- * The libraries are classic scripts loaded before the modules. They are
- * reached through their globals: gsap and Lenis from the
- * start, pdfjsLib once pdf-renderer.js has injected it.
+ * Environment detection: input type, motion preference, and storage access
+ * that cannot throw.
  */
 
 // A device counts as touch when it has no hover OR when its pointer is
@@ -36,9 +32,6 @@ export function onReducedMotionChange(handler) {
     const query = window.matchMedia(REDUCED_MOTION_QUERY);
     query.addEventListener('change', () => handler(query.matches));
 }
-
-// GSAP is missing when its file failed to load; see gsap-fallback.js.
-export const gsapMissing = typeof gsap === 'undefined';
 
 /**
  * Reads a stored preference. Storage access throws when site data is

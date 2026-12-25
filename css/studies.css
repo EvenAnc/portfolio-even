@@ -139,7 +139,10 @@
 
 /* Renders fill the frame; boards and plans stay whole (.plan-img, frame.css). Boards on a dark
    ground are extended to 16:10 with their own colour when the images are prepared. */
-.drawing-sheet .study-img--cover { object-fit: cover; }
+.drawing-sheet .study-img--cover {
+    object-fit: cover;
+    background-size: cover;
+}
 
 /* A board on a transparent ground (PATERR, the tracing sheets: Even, 03/12/2026): it shows the dark of
    the page through it, so no edge or second black can be seen; shown whole. */

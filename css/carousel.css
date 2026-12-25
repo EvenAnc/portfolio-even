@@ -40,6 +40,7 @@
 /* Portrait A4 sheet. The width is capped so that sheet plus controls (143px: header, gaps,
    dots) fit a short window; the cap only bites below about 737px of height. */
 .carousel-viewport {
+    touch-action: pan-y pinch-zoom; /* vertical moves scroll the page, sideways ones are for the slides */
     width: min(420px, max(120px, calc((100vh - var(--carousel-chrome)) / var(--a4))));
     width: min(420px, max(120px, calc((100dvh - var(--carousel-chrome)) / var(--a4))));
     aspect-ratio: 1 / var(--a4);
@@ -90,7 +91,7 @@
     inset: 0;
     opacity: 0;
     transform: scale(0.96) translateY(10px);
-    transition: opacity 0.6s var(--ease-soft), transform 0.6s var(--ease-soft);
+    transition: opacity 0.42s var(--ease-soft), transform 0.42s var(--ease-soft);
     pointer-events: none;
     z-index: 1;
 }
@@ -100,6 +101,12 @@
     transform: scale(1) translateY(0);
     pointer-events: auto;
     z-index: 2;
+}
+
+/* Held by a finger (js/carousel.js): released, it comes back or leaves from where it is. */
+.carousel-viewport.is-swiping .carousel-slide.is-active {
+    transform: translateX(var(--drag));
+    transition: none;
 }
 
 .carousel-slide .drawing-sheet-wrap,
@@ -144,15 +151,16 @@
     inset: -10px;
 }
 
-/* The arrow is drawn three times; the strokes show in turn, like a three-frame flipbook. */
+/* The arrow is drawn three times; the strokes show in turn, like a three-frame flipbook, moved on
+   by the clock of the boiling lines (js/sketch-idle.js). */
 .sketch-frame-1,
 .sketch-frame-2,
-.sketch-frame-3 {
-    animation: frame-toggle 0.45s infinite;
-}
+.sketch-frame-3 { visibility: hidden; }
 
-.sketch-frame-2 { animation-delay: 0.15s; }
-.sketch-frame-3 { animation-delay: 0.3s; }
+[data-take="1"] > .sketch-frame-1,
+[data-take="2"] > .sketch-frame-2,
+[data-take="3"] > .sketch-frame-3,
+svg:not([data-take]) > .sketch-frame-1 { visibility: visible; }
 
 /* Controls of the comic carousel: play or pause, dots, timer, counter. */
 .carousel-controls {
@@ -168,9 +176,8 @@
     color: var(--white);
     width: 36px;
     height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     transition: color var(--dur-base) ease, transform 0.2s ease;
 }
 
@@ -178,11 +185,6 @@
     color: var(--red);
     transform: scale(1.15);
 }
-
-/* Autoplay switched off: the play icon replaces the pause icon. */
-.icon-play { display: none; }
-.carousel-toggle.is-paused .icon-pause { display: none; }
-.carousel-toggle.is-paused .icon-play { display: block; }
 
 .carousel-dots {
     display: flex;
@@ -201,7 +203,7 @@
     border-radius: 50%;
     background: rgb(255 255 255 / 25%);
     cursor: pointer;
-    transition: all var(--dur-base) ease;
+    transition: transform var(--dur-base) ease, background-color var(--dur-base) ease;
 }
 
 .carousel-dot.is-active {
@@ -227,8 +229,8 @@
 }
 
 .carousel-controls .carousel-counter {
-    font-size: 1.3rem;
-    color: var(--muted);
+    font-size: 1.1rem;
+    color: var(--white);
     min-width: 50px;
     text-align: right;
 }
@@ -248,13 +250,9 @@
 }
 
 .carousel-footer .carousel-counter {
-    font-family: var(--font-sketch);
-    font-size: 1.5rem;
+    font-size: 1.2rem;
     color: var(--white);
-    letter-spacing: 2px;
 }
-
-.panel--alt .carousel-counter { font-weight: bold; }
 
 .carousel-progress {
     flex: 1;
@@ -340,11 +338,6 @@
         position: absolute;
         inset: -14px -13px;
     }
-}
-
-@keyframes frame-toggle {
-    0%, 33.32% { opacity: 1; }
-    33.33%, 100% { opacity: 0; }
 }
 
 

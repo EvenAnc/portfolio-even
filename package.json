@@ -2,22 +2,26 @@
   "name": "even-anc-portfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "Static portfolio of Even Anicet, interior architect. Vanilla HTML, CSS and ES modules, no build step.",
+  "description": "Static portfolio of Even Anicet, interior architect. Vanilla HTML, CSS and ES modules; \"npm run build\" bundles them.",
   "type": "module",
   "scripts": {
-    "lint": "npm run lint:js && npm run lint:css && npm run lint:html && npm run pages:check",
+    "lint": "npm run lint:js && npm run lint:css && npm run lint:html && npm run build:check",
     "lint:js": "eslint .",
     "lint:css": "stylelint \"css/**/*.css\"",
     "lint:html": "html-validate index.html 404.html mentions-legales.html",
-    "pages": "node tools/build-pages.mjs",
-    "pages:check": "node tools/build-pages.mjs --check",
+    "build": "node tools/build.mjs",
+    "build:check": "node tools/build.mjs --check",
+    "smoke": "node tools/smoke.mjs",
     "serve": "npx serve ."
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "esbuild": "0.28.2",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "html-validate": "^11.0.0",
+    "playwright-core": "1.66.1",
+    "sharp": "0.35.6",
     "stylelint": "^17.0.0",
     "stylelint-config-standard": "^40.0.0"
   }

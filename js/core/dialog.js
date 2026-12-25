@@ -5,7 +5,7 @@
  */
 
 /** Fade of a window that opens or closes. Must match --dur-modal (base.css). */
-export const MODAL_FADE_MS = 350;
+export const MODAL_FADE_MS = 250;
 
 /**
  * Keeps the Tab key inside a window.

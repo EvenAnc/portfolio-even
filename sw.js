@@ -6,12 +6,12 @@
  *   once from the cache, then refreshed in the background, so a file
  *   replaced under the same name shows up on the following visit.
  *
- *   Vendored libraries: cache first. Their path carries the version, so
- *   the content behind a given address never changes.
+ *   Vendored libraries and bundles (build/): cache first. Their address
+ *   carries the version, so the content behind it never changes. A new
+ *   version of a bundle takes the place of the one before.
  *
- *   Site code (HTML, CSS, JS): network first, bypassing the HTTP cache so
- *   that ES modules are never served in mixed versions. The cache only
- *   answers when offline.
+ *   Pages and the few files served on their own: network first, bypassing the HTTP cache. The
+ *   cache answers when offline, or for a page when the network is slow to answer.
  *
  * Caches that are not listed below are deleted on activation. Changing the
  * version makes every returning visitor download all media again.
@@ -20,12 +20,17 @@
 const VERSION = 'v2';
 const MEDIA_CACHE = `portfolio-media-${VERSION}`;
 const VENDOR_CACHE = `portfolio-vendor-${VERSION}`;
-const CODE_CACHE = `portfolio-code-${VERSION}`;
+// Its own number: the former code cache, a hundred separate files, is of no use any more.
+const CODE_CACHE = 'portfolio-code-v3';
 const CURRENT_CACHES = [MEDIA_CACHE, VENDOR_CACHE, CODE_CACHE];
+
+// Longest wait for a page before its stored copy is shown instead.
+const PAGE_PATIENCE_MS = 400;
 
 const MEDIA_EXTENSIONS = /\.(webp|png|gif|svg|woff2?|pdf|bin)$/i;
 const VIDEO_EXTENSIONS = /\.(mp4|webm|mov)$/i;
 const VENDOR_PATH = /\/vendor\//;
+const BUNDLE_ADDRESS = /\/build\/[^?]+\?v=/;
 
 // Only complete same-origin answers are stored: a partial (206) or error
 // response kept in the cache would be served again on every later visit.
@@ -37,9 +42,9 @@ function isCacheable(response) {
 // response as it streams, and a failed write (quota, offline) costs nothing
 // but the cached copy. The event is kept alive until the write is over, or
 // the browser could stop the worker half-way.
-function storeCopy(event, cache, response) {
+function storeCopy(event, cache, response, address = event.request) {
     if (!isCacheable(response)) return;
-    event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
+    event.waitUntil(cache.put(address, response.clone()).catch(() => {}));
 }
 
 // The server names each version of a file with an ETag.
@@ -69,31 +74,56 @@ async function staleWhileRevalidate(event) {
     return cached || network;
 }
 
-// Vendored libraries: the cached copy is final, the network is only asked once.
-async function cacheFirst(event) {
-    const cache = await caches.open(VENDOR_CACHE);
+// The cached copy is final, the network is only asked once per address.
+async function cacheFirst(event, cacheName) {
+    const cache = await caches.open(cacheName);
     const cached = await cache.match(event.request);
     if (cached) return cached;
 
     const response = await fetch(event.request);
+    if (isCacheable(response)) event.waitUntil(cache.delete(event.request, { ignoreSearch: true }));
     storeCopy(event, cache, response);
     return response;
 }
 
-// Code: the network is the reference, the cache only an offline fallback.
+// The file of a page is the same whatever follows its address (?lang=en): one copy each, stored
+// without it. The code of a personal link (?c=...) is therefore never kept on the device.
+function storedAddress(request) {
+    return request.mode === 'navigate' ? request.url.replace(/[?#].*$/, '') : request;
+}
+
+async function cachedCode(request) {
+    const cache = await caches.open(CODE_CACHE);
+    return cache.match(storedAddress(request));
+}
+
+// Settles after a while with the stored copy; never settles when there is none.
+function cachedCodeAfter(request, delay) {
+    return new Promise(resolve => {
+        setTimeout(async () => {
+            const cached = await cachedCode(request).catch(() => null);
+            if (cached) resolve(cached);
+        }, delay);
+    });
+}
+
+// Code: the network is the reference. The stored copy stands in when offline, or for a page when
+// the network takes too long: it is then refreshed for the next visit. A page names the version
+// of its bundles, so an older page runs with its own older bundles, never with a mix.
 // 'no-cache' revalidates with the server instead of trusting the HTTP cache.
 async function networkFirst(event) {
-    const opening = caches.open(CODE_CACHE);
-    try {
-        const [cache, response] = await Promise.all([opening, fetch(event.request, { cache: 'no-cache' })]);
-        storeCopy(event, cache, response);
+    const { request } = event;
+    const network = fetch(request, { cache: 'no-cache' }).then(async response => {
+        storeCopy(event, await caches.open(CODE_CACHE), response, storedAddress(request));
         return response;
+    });
+    // Kept alive for the refresh, even once the stored copy has been served.
+    event.waitUntil(network.catch(() => {}));
+    try {
+        if (request.mode !== 'navigate') return await network;
+        return await Promise.race([network, cachedCodeAfter(request, PAGE_PATIENCE_MS)]);
     } catch (error) {
-        // Offline, a page asked with a query string (?lang=en) falls back to
-        // the copy stored without it.
-        const isNavigation = event.request.mode === 'navigate';
-        const cache = await opening;
-        const cached = await cache.match(event.request, { ignoreSearch: isNavigation });
+        const cached = await cachedCode(request);
         if (cached) return cached;
         throw error;
     }
@@ -133,7 +163,9 @@ self.addEventListener('fetch', event => {
     if (VIDEO_EXTENSIONS.test(url.pathname)) return;
 
     if (VENDOR_PATH.test(url.pathname)) {
-        event.respondWith(cacheFirst(event));
+        event.respondWith(cacheFirst(event, VENDOR_CACHE));
+    } else if (BUNDLE_ADDRESS.test(request.url)) {
+        event.respondWith(cacheFirst(event, CODE_CACHE));
     } else if (MEDIA_EXTENSIONS.test(url.pathname)) {
         event.respondWith(staleWhileRevalidate(event));
     } else {

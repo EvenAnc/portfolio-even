@@ -105,7 +105,9 @@
 
 .site-model-poster {
     object-fit: contain;
-    transition: opacity 0.6s ease;
+    background-size: contain;
+    opacity: 0;
+    transition: opacity 0.4s ease;
 }
 
 /* The canvas is drawn over the dotted arc of the sun: the arc shows around the model, never
@@ -114,41 +116,37 @@
     z-index: 1;
     display: block;
     opacity: 0;
-    transition: opacity 0.6s ease;
+    transition: opacity 0.4s ease;
 }
 
 .site-model.is-ready .site-model-canvas { opacity: 1; }
 
-/* While the 3D loads, nothing of the model: a small bar in the middle (Even, 08/12/2026: the photo
-   that turned into the 3D froze the page at the switch). The photo only stays as the fallback when
-   the 3D cannot run, or when the script never ran. */
-.site-model.has-script .site-model-poster { opacity: 0; }
-
-.site-model-progress {
+/* Until the 3D is ready, a turning ring and nothing of the model (Even, 08/12/2026: the photo that
+   turned into the 3D froze the page at the switch; 25/12/2026: a ring says better than a bar that
+   something is coming). The photo is the fallback, for browsers where the 3D cannot run. */
+.site-model-loader {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    inset: 0;
     z-index: 2;
-    width: min(160px, 40%);
-    height: 3px;
-    margin: -1.5px 0 0 calc(min(160px, 40%) / -2);
-    border-radius: 2px;
-    background: rgb(255 255 255 / 16%);
-    overflow: hidden;
-    opacity: 0;
-    transition: opacity 0.4s ease;
+    width: 64px;
+    height: 64px;
+    margin: auto;
+    fill: none;
+    stroke: var(--red);
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: opacity var(--dur-base) ease;
     pointer-events: none;
 }
 
-.site-model.is-loading .site-model-progress { opacity: 1; }
+.site-model.is-loading .site-model-loader { animation: spin 1.1s linear infinite; }
 
-.site-model-progress-fill {
-    position: absolute;
-    inset: 0;
-    background: var(--red);
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 0.35s ease;
+.site-model.is-ready .site-model-loader,
+.site-model.is-unavailable .site-model-loader { opacity: 0; }
+
+@media (scripting: none) {
+    .site-model-poster { opacity: 1; }
+    .site-model-loader { display: none; }
 }
 
 /* The pin, from the Toulouse map of the drawings page; its tip is on the point of the model. */
@@ -185,10 +183,9 @@
     top: -58px;
     width: 40px;
     height: 60px;
-    filter: drop-shadow(0 8px 10px rgb(0 0 0 / 50%));
     transform: translateY(-34px);
     transition: transform 0.5s var(--ease-back);
-    animation: sketch-wobble var(--sketch-timing);
+    filter: url("#sketch-1");
 }
 
 .site-model-pin.is-shown .site-model-pin-icon { transform: translateY(0); }
@@ -222,7 +219,7 @@
     right: 12px;
     bottom: var(--rail-bottom);
     width: 44px;
-    transition: opacity 0.6s ease; /* comes with the 3D, like the canvas */
+    transition: opacity 0.4s ease; /* comes with the 3D, like the canvas */
 }
 
 /* The track of the arrow, in the language of the site (Even, 27/10/2026: the interface looked too
@@ -368,7 +365,7 @@
     width: min(57%, 528px);
     margin-left: calc(min(57%, 528px) / -2 - 32px);
     pointer-events: none;
-    transition: opacity 0.6s ease; /* comes with the 3D, like the canvas */
+    transition: opacity 0.4s ease; /* comes with the 3D, like the canvas */
 }
 
 .site-model-turn-arrow {
@@ -414,10 +411,6 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-
-.site-model-autoturn-play { display: none; }
-.site-model-autoturn[aria-pressed="false"] .site-model-autoturn-pause { display: none; }
-.site-model-autoturn[aria-pressed="false"] .site-model-autoturn-play { display: block; }
 
 .site-model-turn path {
     fill: none;
@@ -520,7 +513,7 @@
     touch-action: none;
     will-change: transform;
     z-index: 2;
-    transition: opacity 0.6s ease; /* comes with the 3D, like the canvas */
+    transition: opacity 0.4s ease; /* comes with the 3D, like the canvas */
 }
 
 .site-model-sun svg {
@@ -673,8 +666,7 @@
     right: 12px;
     bottom: 8px;
     color: #2a2a2a;
-    font-size: 1.3rem;
-    letter-spacing: 1px;
+    font-size: 1rem;
 }
 
 .site-model-polaroid-turn {

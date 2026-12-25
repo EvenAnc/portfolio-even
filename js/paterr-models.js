@@ -21,6 +21,9 @@ function setupSwitch(root) {
     root.querySelector('[data-models-prev]')?.addEventListener('click', () => show(current - 1));
     root.querySelector('[data-models-next]')?.addEventListener('click', () => show(current + 1));
 
+    // The viewer has moved on to another model.
+    root.addEventListener('model-opened', event => show(pairs.indexOf(event.target)));
+
     const track = root.querySelector('.pq-track');
     let startX = null;
     let startY = 0;

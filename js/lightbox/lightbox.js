@@ -3,7 +3,7 @@
  * opening, closing, navigation, zoom controls, keyboard and focus.
  */
 
-import { state, on, EVENTS } from '../core/state.js';
+import { on, EVENTS } from '../core/state.js';
 import { trapFocus, restoreFocus, MODAL_FADE_MS } from '../core/dialog.js';
 import { isTouch } from '../core/env.js';
 import { clamp } from '../core/math.js';
@@ -24,13 +24,14 @@ const BUTTON_ZOOM = 2;
 // A small picture is enlarged to fill the screen, up to this many times its own size.
 const MAX_ENLARGEMENT = 2;
 // What a sheet must never pass under.
-const CONTROLS = '.lightbox-tool, .lightbox-close, .lightbox-arrow, .lightbox-dots';
+const CONTROLS = '.lightbox-tool, .lightbox-close, .lightbox-arrow, .lightbox-dots, .lightbox-next-gallery';
 
 let lightbox = null;
 let stage = null;
 let closeBtn = null;
 let prevBtn = null;
 let nextBtn = null;
+let nextGalleryBtn = null;
 let loader = null;
 let dotsWrap = null;
 let dots = null;
@@ -52,6 +53,8 @@ let frame = { left: 0, top: 0, width: 0, height: 0 };
 
 let gallery = [];
 let current = 0;
+// The gallery that follows this one, when the page has several in a row (PATERR models).
+let nextGallery = null;
 // A single image is shown without dots or arrows.
 let singleItem = null;
 let renderId = 0;
@@ -241,6 +244,7 @@ function fetchNeighbours() {
         const { url } = gallery[index % gallery.length];
         if (!url.toLowerCase().endsWith('.pdf')) new Image().src = url;
     });
+    if (nextGallery) new Image().src = nextGallery.firstUrl;
 }
 
 function showImage(url, altText, isStale) {
@@ -271,6 +275,7 @@ function showItem(index) {
     [dotsWrap, prevBtn, nextBtn].forEach(control => {
         control.style.display = isSingle ? 'none' : '';
     });
+    nextGalleryBtn.hidden = isSingle || !nextGallery;
     if (!isSingle) dots.update(index);
 
     // A reopening during the closing fade must not be emptied by it.
@@ -321,18 +326,19 @@ function openViewer() {
     openedAt = performance.now();
     lightbox.setAttribute('aria-hidden', 'false');
     takeFocus();
-    if (state.scroll) state.scroll.stop();
 }
 
 /**
  * Opens the viewer on one entry of a gallery.
  * @param {Array<{url: string, altKey: string}>} items
  * @param {number} index
+ * @param {{firstUrl: string, open: () => void}|null} [following] the gallery offered at the bottom right
  */
-export function openGallery(items, index) {
+export function openGallery(items, index, following = null) {
     // Opening on a missing entry would lock scrolling behind an empty viewer.
     if (!Number.isInteger(index) || index < 0 || index >= items.length) return;
     gallery = items;
+    nextGallery = following;
     singleItem = null;
     openViewer();
     dots.render(items.length);
@@ -350,6 +356,14 @@ export function openSingleImage(url, title) {
     showItem(0);
 }
 
+/**
+ * Names the element that takes the focus back when the viewer closes.
+ * @param {HTMLElement} element
+ */
+export function setReturnFocus(element) {
+    focusBeforeOpen = element;
+}
+
 /** Closes the viewer and gives scrolling and focus back to the page. */
 function closeLightbox() {
     lightbox.setAttribute('aria-hidden', 'true');
@@ -364,7 +378,6 @@ function closeLightbox() {
     setLoading(false);
     // Emptied only once the closing fade has played.
     clearTimer = setTimeout(clearStage, MODAL_FADE_MS);
-    if (state.scroll) state.scroll.start();
     giveFocusBack();
 }
 
@@ -471,6 +484,7 @@ export function initLightbox() {
     closeBtn = lightbox.querySelector('.lightbox-close');
     prevBtn = lightbox.querySelector('.lightbox-arrow--prev');
     nextBtn = lightbox.querySelector('.lightbox-arrow--next');
+    nextGalleryBtn = lightbox.querySelector('.lightbox-next-gallery');
     loader = document.getElementById('lightbox-loader');
     dotsWrap = lightbox.querySelector('.lightbox-dots');
     dots = createDots(dotsWrap, showItem);
@@ -487,6 +501,7 @@ export function initLightbox() {
     onButtonClick('.lightbox-close', closeLightbox);
     onButtonClick('.lightbox-arrow--prev', showPrevious);
     onButtonClick('.lightbox-arrow--next', showNext);
+    onButtonClick('.lightbox-next-gallery', () => nextGallery.open());
     bindZoomControls();
     bindFullscreenButton();
     document.addEventListener('keydown', onKeydown);

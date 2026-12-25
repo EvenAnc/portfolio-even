@@ -5,25 +5,15 @@
 
 import { opensElsewhere } from './core/addresses.js';
 import { on, EVENTS } from './core/state.js';
-import { prefersReducedMotion } from './core/env.js';
 import { trapFocus } from './core/dialog.js';
-import { tweenFromTo } from './core/gsap-fallback.js';
+import { enter } from './core/motion.js';
 import { showPage, goToContact, goHome } from './router.js';
-
-// Wait between a click on a menu item and the page change. Deliberately
-// shorter than the closing transition of the overlay (--dur-med, 0.55s):
-// the page starts fading while the menu is still clearing the screen.
-const MENU_CLOSE_MS = 420;
 
 let isMenuOpen = false;
 let burger = null;
 let menuOverlay = null;
-// Page change waiting for the menu to close.
-let navigationTimer = null;
 
-// The latest action wins: a page change still waiting is dropped.
 function setMenuOpen(isOpen) {
-    clearTimeout(navigationTimer);
     isMenuOpen = isOpen;
     // Focus must not stay on a link that is about to be hidden.
     if (!isOpen && menuOverlay.contains(document.activeElement)) burger.focus({ preventScroll: true });
@@ -33,19 +23,9 @@ function setMenuOpen(isOpen) {
 }
 
 function playOpeningAnimation() {
-    tweenFromTo(document.querySelectorAll('.menu-nav-item'),
-        { y: 40, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.55, stagger: 0.065, ease: 'power3.out', delay: 0.12 },
-    );
-
-    tweenFromTo(document.querySelector('.menu-logo'),
-        { opacity: 0, x: -20 },
-        { opacity: 1, x: 0, duration: 0.6, ease: 'power3.out', delay: 0.05 },
-    );
-    tweenFromTo(document.querySelector('.menu-scribble'),
-        { opacity: 0, rotate: -15 },
-        { opacity: 0.35, rotate: -8, duration: 0.5, delay: 0.5 },
-    );
+    enter(document.querySelectorAll('.menu-nav-item'), { translate: '0 24px', opacity: 0 }, { stagger: 30 });
+    enter(document.querySelector('.menu-logo'), { translate: '-16px 0', opacity: 0 });
+    enter(document.querySelector('.menu-scribble'), { rotate: '-8deg', opacity: 0 }, { delay: 120 });
 }
 
 function toggleMenu() {
@@ -53,22 +33,15 @@ function toggleMenu() {
     if (isMenuOpen) playOpeningAnimation();
 }
 
-// Each item waits for the menu to close before the page changes.
+// The page changes at once, while the menu clears the screen.
 function onMenuItemClick(event) {
     if (opensElsewhere(event)) return;
     event.preventDefault();
     const page = event.currentTarget.dataset.target;
     setMenuOpen(false);
-
-    // Under reduced motion the menu closes at once: nothing to wait for.
-    const delay = prefersReducedMotion() ? 0 : MENU_CLOSE_MS;
-    if (page === 'contact') {
-        goToContact(delay);
-    } else if (page === 'home') {
-        navigationTimer = setTimeout(goHome, delay);
-    } else {
-        navigationTimer = setTimeout(() => showPage(page), delay);
-    }
+    if (page === 'contact') goToContact();
+    else if (page === 'home') goHome();
+    else showPage(page);
 }
 
 function bindHeaderControls() {
@@ -102,8 +75,7 @@ export function initMenu() {
     });
 
     // History navigation swaps the page underneath: a menu left open would
-    // cover the new page, and a page change still waiting for the menu to
-    // close would override the history.
+    // cover the new page.
     on(EVENTS.HISTORY_NAVIGATION, () => setMenuOpen(false));
 
     document.addEventListener('keydown', event => {

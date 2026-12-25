@@ -8,35 +8,18 @@
  */
 
 import { state, emit, EVENTS } from './core/state.js';
-import { prefersReducedMotion } from './core/env.js';
 import { PAGE_SLUGS, pageOfSlug, opensElsewhere } from './core/addresses.js';
-import { whenIdle, isConnectionConstrained } from './core/loading.js';
+import { transition } from './core/motion.js';
 import { updatePageMeta } from './i18n/i18n.js';
-import { destroyPageScroll, createPageScroll, updateScrollbarWidth } from './page-scroll.js';
+import { scrollPageTo, updateScrollbarWidth } from './page-scroll.js';
+import { watchPageImages, preparePage } from './page-images.js';
 import { updateHeaderLogo, updateBackButton } from './header.js';
-import { resetHero, bindHeroScroll } from './hero.js';
-
-const FADE_OUT_S = 0.35;
-const FADE_IN_S = 0.55;
-const FADE_IN_RISE_PX = 22;
+import { resetHero } from './hero.js';
 
 // The contact block stops a little below the top edge of the page.
 const CONTACT_SCROLL_MARGIN_PX = 40;
-const CONTACT_SCROLL_DURATION_S = 1.2;
-// Wait before scrolling to the contact block: when already on the home
-// page, after a page transition, and on a direct opening.
-const CONTACT_SCROLL_DELAY_MS = 100;
-const CONTACT_SCROLL_DELAY_AFTER_TRANSITION_MS = 750;
-const CONTACT_SCROLL_DELAY_ON_LOAD_MS = 600;
-// Wait between a click on a "next page" arrow and the move to contact.
-const CONTACT_LINK_DELAY_MS = 300;
-
-// A reveal still pending belongs to a navigation that has been superseded:
-// left alone, it would switch page or scroll after the visitor moved on.
-let contactTimers = [];
-
-// Fade of the page that is leaving, while it runs.
-let fadeOut = null;
+// Wait before gliding to the contact block on a direct opening: the page must be laid out.
+const CONTACT_SCROLL_DELAY_ON_LOAD_MS = 300;
 
 // Entry the display was last synchronised with by a history event (address
 // plus contact mark). Reset whenever this module writes an entry itself.
@@ -80,71 +63,42 @@ function urlForPage(pageId) {
     return `${folder}${PAGE_SLUGS[pageId]}${location.search}`;
 }
 
-// For the pages that scroll natively: no glide under reduced motion.
-function nativeScrollBehavior() {
-    return prefersReducedMotion() ? 'auto' : 'smooth';
-}
-
 // Contact is not a page: it is the last block of the home page.
 function scrollToContact() {
     const contactEl = document.getElementById('home-contact');
-    // On another page the scroller would be asked to reach an element it
-    // does not contain.
+    // On another page, or if the visitor has gone back meanwhile, there is nothing to reach.
     if (!contactEl || state.page !== 'home') return;
-    if (state.scroll) {
-        state.scroll.scrollTo(contactEl, {
-            offset: -CONTACT_SCROLL_MARGIN_PX,
-            duration: CONTACT_SCROLL_DURATION_S,
-        });
-    } else {
-        const homeEl = document.getElementById('page-home');
-        if (homeEl) homeEl.scrollTo({ top: contactEl.offsetTop - CONTACT_SCROLL_MARGIN_PX, behavior: nativeScrollBehavior() });
+    scrollPageTo(document.getElementById('page-home'), contactEl.offsetTop - CONTACT_SCROLL_MARGIN_PX);
+}
+
+// Brings home in if needed, then glides once it is there. Never touches the
+// history, so the caller decides whether this navigation adds an entry.
+function revealContact() {
+    if (state.page === 'home') {
+        scrollToContact();
+        return;
     }
-}
-
-function cancelContactReveal() {
-    contactTimers.forEach(clearTimeout);
-    contactTimers = [];
-}
-
-// Brings home in if needed, then scrolls once its transition has settled.
-// Never touches the history, so the caller decides whether this navigation
-// adds an entry.
-function revealContact(outerDelay = 0) {
-    cancelContactReveal();
-    const wasOnHome = state.page === 'home';
-    contactTimers.push(setTimeout(() => {
-        // The visitor may have gone back while the menu was closing.
-        if (!isContactEntry()) return;
-        if (state.page !== 'home') showPage('home', { updateHistory: false });
-        const scrollDelay = wasOnHome ? CONTACT_SCROLL_DELAY_MS : CONTACT_SCROLL_DELAY_AFTER_TRANSITION_MS;
-        contactTimers.push(setTimeout(scrollToContact, scrollDelay));
-    }, outerDelay));
+    showPage('home', { updateHistory: false }).then(() => {
+        if (isContactEntry()) scrollToContact();
+    });
 }
 
 // Leaving the #contact entry for the plain home address stays on the same
 // page, so the only thing left to undo is the scroll.
 function scrollHomeToTop() {
-    cancelContactReveal();
-    if (state.scroll) {
-        state.scroll.scrollTo(0);
-    } else {
-        const homeEl = document.getElementById('page-home');
-        if (homeEl) homeEl.scrollTo({ top: 0, behavior: nativeScrollBehavior() });
-    }
+    scrollPageTo(document.getElementById('page-home'), 0);
 }
 
 /**
  * Navigates to the contact block. One navigation, one history entry: the
  * contact entry, at the home address, stands for the whole move, including
  * the switch to the home page.
- * @param {number} [outerDelay] milliseconds to wait before moving
  */
-export function goToContact(outerDelay) {
+export function goToContact() {
     if (!isContactEntry()) {
         recordHistoryEntry(CONTACT_STATE);
     }
-    revealContact(outerDelay);
+    revealContact();
 }
 
 /**
@@ -158,15 +112,6 @@ export function goHome() {
     }
     scrollHomeToTop();
     if (isContactEntry()) recordHistoryEntry({ page: 'home' });
-}
-
-// A navigation asked during the fade supersedes it: the fade stops and its
-// completion never runs, so only the latest navigation activates a page.
-function cancelFadeOut() {
-    if (!fadeOut) return false;
-    fadeOut.kill();
-    fadeOut = null;
-    return true;
 }
 
 function recordHistoryEntry(entry) {
@@ -185,91 +130,7 @@ function swapActivePage(outEl, inEl, pageId) {
     if (pageId === 'home') resetHero();
 }
 
-// The hero follows the scroll position of the home page only.
-function startPageScroll(pageEl, pageId) {
-    createPageScroll(pageEl);
-    if (pageId === 'home') bindHeroScroll(pageEl, state.scroll);
-}
-
-/**
- * Rebuilds the scroll of the page on display, after the motion preference
- * changed: smooth scrolling is only there for visitors who accept motion.
- */
-export function refreshPageScroll() {
-    const pageEl = document.querySelector('.page.is-active');
-    if (!pageEl) return;
-    destroyPageScroll();
-    startPageScroll(pageEl, state.page);
-}
-
-// Native lazy loading waits until an image is about to show, and inside the
-// page box, which scrolls on its own, Firefox and Safari only start it when the
-// image reaches the screen: online, it then appeared late (Firefox on a Mac,
-// 14/12/2026). Each page now fetches its lazy images two screens ahead, and once
-// the page is calm the rest one at a time, at low priority, so that they are
-// ready before the visitor gets there without flooding the opening of the page.
-// data-stay-lazy marks the hidden slides of the carousels, which sit beside the
-// screen, clipped by their carousel: when a carousel nears, its next two slides
-// come at once (it may start playing), the others last, with the slow fetching.
-const IMAGE_LEAD = '200% 0px';
-const SLIDES_AHEAD = 2;
-const CALM_TIMEOUT_MS = 3000;
-let imageWatcher = null;
-let trickleRun = 0;
-
-/** Fetches an image now, restarting a download the browser had deferred. */
-function fetchNow(img) {
-    // Once only: setting src again on an image already downloading would start it over.
-    if (img.loading === 'eager') return;
-    img.loading = 'eager';
-    if (!img.complete || img.naturalWidth === 0) {
-        const src = img.getAttribute('src');
-        if (src) img.setAttribute('src', src);
-    }
-}
-
-/** Fetches the images still lazy, one after the other, until the page changes. */
-function trickle(images, run) {
-    if (run !== trickleRun) return;
-    const next = images.find(img => img.loading === 'lazy');
-    if (!next) return;
-    next.fetchPriority = 'low';
-    fetchNow(next);
-    const go = () => trickle(images, run);
-    if (next.complete) {
-        setTimeout(go, 0);
-        return;
-    }
-    next.addEventListener('load', go, { once: true });
-    next.addEventListener('error', go, { once: true });
-}
-
-function watchPageImages(pageEl) {
-    if (imageWatcher) imageWatcher.disconnect();
-    const run = ++trickleRun;
-    const images = [...pageEl.querySelectorAll('img[loading="lazy"]:not([data-stay-lazy])')];
-    const slides = [...pageEl.querySelectorAll('img[loading="lazy"][data-stay-lazy]')];
-    imageWatcher = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-            imageWatcher.unobserve(entry.target);
-            if (entry.target.tagName === 'IMG') fetchNow(entry.target);
-            else [...entry.target.querySelectorAll('img[loading="lazy"][data-stay-lazy]')].slice(0, SLIDES_AHEAD).forEach(fetchNow);
-        });
-    }, { root: pageEl, rootMargin: IMAGE_LEAD });
-    images.forEach(img => imageWatcher.observe(img));
-    new Set(slides.map(img => img.closest('.carousel')).filter(Boolean)).forEach(carousel => imageWatcher.observe(carousel));
-    // The rest is a comfort: not spent on a visitor who saves data or is on a slow connection.
-    if (isConnectionConstrained()) return;
-    // After the load event: an image switched to eager before it would hold that event back.
-    const start = () => trickle([...images, ...slides], run);
-    const whenCalm = () => whenIdle(start, CALM_TIMEOUT_MS, CALM_TIMEOUT_MS);
-    if (document.readyState === 'complete') whenCalm();
-    else window.addEventListener('load', whenCalm, { once: true });
-}
-
 function settlePage(inEl, pageId) {
-    startPageScroll(inEl, pageId);
     updateHeaderLogo(pageId);
     watchPageImages(inEl);
     updateScrollbarWidth();
@@ -283,26 +144,21 @@ function focusPage(pageEl) {
     pageEl.focus({ preventScroll: true });
 }
 
-function fadeToPage(outEl, inEl, pageId) {
-    fadeOut = gsap.to(outEl, {
-        opacity: 0,
-        duration: FADE_OUT_S,
-        ease: 'power2.in',
-        onComplete: () => {
-            fadeOut = null;
-            outEl.style.opacity = '';
-            swapActivePage(outEl, inEl, pageId);
-
-            gsap.fromTo(inEl,
-                { opacity: 0, y: FADE_IN_RISE_PX },
-                { opacity: 1, y: 0, duration: FADE_IN_S, ease: 'power3.out' },
-            );
-
-            settlePage(inEl, pageId);
-            focusPage(inEl);
-            emit(EVENTS.PAGE_SHOWN, { page: pageId });
-        },
-    });
+// Puts a page on display. Runs inside the transition, one frame after the
+// navigation was asked: a later one may have taken over, and it alone counts.
+function display(pageId) {
+    if (pageId !== state.page) return;
+    const outEl = document.querySelector('.page.is-active');
+    const inEl = document.getElementById(`page-${pageId}`);
+    updateBackButton(pageId);
+    if (outEl !== inEl) {
+        // Entrances are for the first page only (motion.css).
+        document.documentElement.classList.add('has-moved');
+        swapActivePage(outEl, inEl, pageId);
+    }
+    settlePage(inEl, pageId);
+    if (outEl && outEl !== inEl) focusPage(inEl);
+    emit(EVENTS.PAGE_SHOWN, { page: pageId });
 }
 
 /**
@@ -310,52 +166,29 @@ function fadeToPage(outEl, inEl, pageId) {
  * @param {string} pageId
  * @param {object} [options]
  * @param {boolean} [options.updateHistory] false when following the history rather than adding to it
+ * @returns {Promise<void>} settled once the page is in place
  */
 export function showPage(pageId, { updateHistory = true } = {}) {
-    // The page on display: during a fade it is still the one that was
-    // leaving, not the one state.page already names. None before the first
-    // display.
-    const outEl = document.querySelector('.page.is-active');
-    if (outEl && pageId === state.page) return;
-    cancelContactReveal();
-
-    const inEl = document.getElementById(`page-${pageId}`);
-    if (!inEl) return;
-    const wasFading = cancelFadeOut();
+    if (pageId === state.page || !document.getElementById(`page-${pageId}`)) return Promise.resolve();
 
     state.page = pageId;
     updatePageMeta(pageId);
     emit(EVENTS.PAGE_CHANGE, { to: pageId });
-
     if (updateHistory) recordHistoryEntry({ page: pageId });
-
-    updateBackButton(pageId);
-
-    // The scroll instance belongs to the page that is leaving.
-    destroyPageScroll();
-
-    if (outEl && !prefersReducedMotion()) {
-        fadeToPage(outEl, inEl, pageId);
-        return;
-    }
-
-    // First display, or a navigation under reduced motion: no fade.
-    if (wasFading) outEl.style.opacity = '';
-    swapActivePage(outEl, inEl, pageId);
-    settlePage(inEl, pageId);
-    if (outEl) focusPage(inEl);
-    emit(EVENTS.PAGE_SHOWN, { page: pageId });
+    return transition('is-changing-page', () => display(pageId));
 }
 
-/** Hides every page; the router then reveals the one the address asks for. */
-export function resetActivePages() {
-    document.querySelectorAll('.page').forEach(page => {
-        // Hidden state is set here rather than in the markup: declared
-        // statically it would hide focusable content from assistive
-        // technology even if this script never ran.
-        page.setAttribute('aria-hidden', 'true');
-        page.classList.remove('is-active');
-    });
+// The pointer resting on a link, a finger landing on it or the keyboard reaching it all come
+// well before the click: the page behind it uses that time to get ready.
+function preparePagesAhead() {
+    let last = null;
+    const prepare = event => {
+        const link = event.target.closest?.('[data-target]') || null;
+        if (link === last) return;
+        last = link;
+        if (link && link.dataset.target !== state.page) preparePage(link.dataset.target);
+    };
+    ['pointerover', 'pointerdown', 'focusin'].forEach(name => document.addEventListener(name, prepare, { passive: true }));
 }
 
 /** Wires the skip link and the links between pages: every element of a page with a data-target. */
@@ -366,12 +199,13 @@ export function initPageLinks() {
         const pageEl = document.querySelector('.page.is-active');
         if (pageEl) focusPage(pageEl);
     });
+    preparePagesAhead();
     document.querySelectorAll('.page [data-target]').forEach(link => {
         link.addEventListener('click', event => {
             if (opensElsewhere(event)) return;
             event.preventDefault();
             const targetPage = link.dataset.target;
-            if (targetPage === 'contact') goToContact(CONTACT_LINK_DELAY_MS);
+            if (targetPage === 'contact') goToContact();
             else showPage(targetPage);
         });
     });
@@ -389,7 +223,15 @@ export function showInitialPage() {
     // The entry of the page shown replaces the landing one: an unknown
     // fragment also leaves the address bar.
     history.replaceState(isContact ? CONTACT_STATE : { page: pageId }, '', urlForPage(pageId));
-    showPage(pageId, { updateHistory: false });
+    // Set here rather than in the markup: declared statically, it would hide the pages from
+    // assistive technology even if this script never ran.
+    document.querySelectorAll('.page').forEach(page => page.setAttribute('aria-hidden', String(page.id !== `page-${pageId}`)));
+    // The file served already shows its page (tools/build-pages.mjs): nothing moves, except for
+    // a former address (/#dessins).
+    state.page = pageId;
+    updatePageMeta(pageId);
+    emit(EVENTS.PAGE_CHANGE, { to: pageId });
+    display(pageId);
     if (isContact) setTimeout(scrollToContact, CONTACT_SCROLL_DELAY_ON_LOAD_MS);
 }
 

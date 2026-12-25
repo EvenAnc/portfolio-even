@@ -1,12 +1,9 @@
 /**
- * Contact section: entrance animation, form validation and submission,
+ * Contact section: form validation and submission,
  * and copying the e-mail address.
  */
 
-import { on, EVENTS, state } from './core/state.js';
-import { gsapMissing, prefersReducedMotion } from './core/env.js';
-import { onceVisible } from './core/loading.js';
-import { tweenFromTo, finishCssTransitions } from './core/gsap-fallback.js';
+import { enter, pulse } from './core/motion.js';
 import { t } from './i18n/i18n.js';
 
 // Past this delay the request is treated as lost: the visitor gets an
@@ -80,6 +77,7 @@ function bindCopyEmail(link) {
             // Nothing could be copied: select the address so that the
             // visitor can copy it by hand, and say so.
             if (!copied) selectContents(link);
+            else pulse(link);
             if (hasFeedback) showCopyFeedback(copied);
         }).catch(error => console.error('[portfolio] e-mail address could not be copied:', error));
     });
@@ -88,69 +86,6 @@ function bindCopyEmail(link) {
 /** Makes a click on the e-mail address copy it, with a short confirmation. */
 export function initCopyEmail() {
     document.querySelectorAll('.js-copy-email').forEach(bindCopyEmail);
-}
-
-function animateContactReveal(homeContact) {
-    const heading = homeContact.querySelector('.page-heading');
-    const intro = homeContact.querySelector('.page-intro');
-    const formElements = [...homeContact.querySelectorAll('.form-field'), homeContact.querySelector('.form-submit-wrap')];
-    const infoBlocks = homeContact.querySelectorAll('.contact-block');
-
-    // The tweens below must start from the resting style of their elements.
-    finishCssTransitions([heading, intro, ...formElements, ...infoBlocks]);
-
-    const timeline = gsap.timeline({ paused: true });
-
-    timeline.fromTo(heading,
-        { opacity: 0, y: 30 },
-        { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' },
-    );
-    timeline.fromTo(intro,
-        { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' },
-        '-=0.6',
-    );
-    timeline.fromTo(formElements,
-        { opacity: 0, y: 25 },
-        { opacity: 1, y: 0, duration: 0.7, stagger: 0.12, ease: 'power3.out' },
-        '-=0.5',
-    );
-    timeline.fromTo(infoBlocks,
-        { opacity: 0, x: 20 },
-        { opacity: 1, x: 0, duration: 0.7, stagger: 0.12, ease: 'power3.out' },
-        '-=0.6',
-    );
-
-    // Played once, when the top of the block reaches 85 % of the screen.
-    onceVisible(homeContact, () => timeline.play(), { rootMargin: '0px 0px -15% 0px' });
-}
-
-/**
- * Animates the contact block in when it scrolls into view. Under reduced
- * motion the block is left as the stylesheet shows it: fully visible.
- */
-export function initContactReveal() {
-    if (gsapMissing || prefersReducedMotion()) return;
-
-    const homeContact = document.getElementById('home-contact');
-    if (!homeContact) return;
-
-    // Prepared the first time home is on display: on a hidden page, GSAP lays the document out
-    // again for every element it reads (150 ms on a slow phone, 22/12/2026).
-    let isPrepared = false;
-    on(EVENTS.PAGE_SHOWN, ({ page }) => {
-        if (isPrepared || page !== 'home') return;
-        isPrepared = true;
-        animateContactReveal(homeContact);
-    });
-}
-
-// The form changes height (growing textarea, feedback message): the scroll
-// length must follow.
-function watchFormHeight(form) {
-    new ResizeObserver(() => {
-        if (state.scroll) state.scroll.resize();
-    }).observe(form);
 }
 
 // Marks the fields in error and tells whether the form can be sent.
@@ -210,7 +145,7 @@ function createFeedback(feedback) {
     function show(kind, key) {
         setText(feedback, key);
         feedback.classList.add(`form-feedback--${kind}`);
-        tweenFromTo(feedback, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: kind === 'success' ? 0.4 : 0.35 });
+        enter(feedback, { opacity: 0, translate: '0 -8px' });
     }
 
     // A new attempt clears the message at once, which also cancels this
@@ -234,6 +169,7 @@ function submitForm(form, submitBtn, feedback) {
 
     return sendForm(form, formData, controller.signal).then(() => {
         feedback.show('success', 'form_sent');
+        pulse(submitBtn);
         form.reset();
     }).catch(error => {
         console.error('[portfolio] message could not be sent:',
@@ -248,10 +184,8 @@ function submitForm(form, submitBtn, feedback) {
 }
 
 /**
- * Validates and sends the contact form. Kept apart from the entrance
- * animation: the form must be intercepted even when the animation library
- * failed to load, otherwise the browser posts it natively and lands on the
- * raw JSON answer.
+ * Validates and sends the contact form. Left alone, the browser would post it
+ * natively and land on the raw JSON answer.
  */
 export function initContactForm() {
     const form = document.getElementById('contact-form');
@@ -264,7 +198,6 @@ export function initContactForm() {
     };
     if (!form || !feedbackEl || !submitBtn || !Object.values(fields).every(Boolean)) return;
 
-    watchFormHeight(form);
     const feedback = createFeedback(feedbackEl);
 
     form.addEventListener('submit', event => {

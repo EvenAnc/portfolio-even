@@ -7,8 +7,8 @@ import { isTouch } from '../core/env.js';
 
 // Resolved from this module, so the paths hold wherever the page is served
 // from.
-const PDFJS_URL = new URL('../../vendor/pdfjs-3.11.174/pdf.min.js', import.meta.url).href;
-const PDFJS_WORKER_URL = new URL('../../vendor/pdfjs-3.11.174/pdf.worker.min.js', import.meta.url).href;
+const PDFJS_URL = new URL('vendor/pdfjs-3.11.174/pdf.min.js', document.baseURI).href;
+const PDFJS_WORKER_URL = new URL('vendor/pdfjs-3.11.174/pdf.worker.min.js', document.baseURI).href;
 const PDFJS_INTEGRITY = 'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e';
 
 // Share of the page height that is drawn: the bottom strip only holds

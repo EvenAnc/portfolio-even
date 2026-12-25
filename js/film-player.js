@@ -14,7 +14,7 @@
 
 import { trapFocus, restoreFocus, MODAL_FADE_MS } from './core/dialog.js';
 import { clamp } from './core/math.js';
-import { state, on, EVENTS } from './core/state.js';
+import { on, EVENTS } from './core/state.js';
 
 // Seconds of film loaded ahead before playback starts.
 const BUFFER_AHEAD_S = 12;
@@ -155,7 +155,9 @@ function updateBar() {
         if (video.buffered.start(i) <= video.currentTime + 0.5) loadedEnd = Math.max(loadedEnd, video.buffered.end(i));
     }
     buffered.style.width = duration ? `${Math.min(1, loadedEnd / duration) * 100}%` : '0';
-    timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(duration)}`;
+    const total = formatTime(duration);
+    timeLabel.style.setProperty('--time-length', String(`${total} / ${total}`.length));
+    timeLabel.textContent = `${formatTime(video.currentTime)} / ${total}`;
     timeline.setAttribute('aria-valuemax', String(Math.round(duration)));
     timeline.setAttribute('aria-valuenow', String(Math.round(video.currentTime)));
     timeline.setAttribute('aria-valuetext', formatTime(video.currentTime));
@@ -237,7 +239,6 @@ export function openFilm({ sources, poster, onClose }) {
     player.inert = false;
     player.setAttribute('aria-hidden', 'false');
     player.classList.add('is-open');
-    if (state.scroll) state.scroll.stop();
     // Not the close button: the space bar, pressed to pause, would close the film.
     player.querySelector('.film-player-toggle').focus({ preventScroll: true });
 
@@ -260,7 +261,6 @@ function closeFilm() {
     player.setAttribute('aria-hidden', 'true');
     player.inert = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    if (state.scroll) state.scroll.start();
 
     // Emptied once the fade has played: removing the source stops the download.
     clearTimer = setTimeout(() => {

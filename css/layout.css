@@ -22,35 +22,18 @@
     padding-top: env(safe-area-inset-top);
 }
 
-/* The blur takes whatever lies behind the header. The 0.30 black veil keeps the white logo
-   readable over light content; the mask fades blur and veil out together so no hard edge shows. */
+/* Dark veil that keeps the white logo readable over light content and fades out below the header.
+   No live blur of what lies behind: it was computed again at every scrolled frame, and Firefox
+   already did without. */
 .site-header::before {
     content: '';
     position: absolute;
     inset: 0 0 -40px;
     z-index: -1;
     pointer-events: none;
-    background: rgb(0 0 0 / 30%);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
 
-    /* stylelint-disable color-function-notation, color-function-alias-notation, alpha-value-notation -- comma syntax on purpose, see .site-header */
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 58%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
-    /* stylelint-enable color-function-notation, color-function-alias-notation, alpha-value-notation */
-}
-
-/* In Firefox this blur changes no pixel (measured with and without the veils, 12/12/2026)
-   but is recomputed at every scrolled frame: projects page 29 instead of 79 images/s. */
-@supports (-moz-appearance: none) {
-    .site-header::before { backdrop-filter: none; }
-}
-
-/* Drawn by the processor alone (js/low-power.js): no blur, a darker veil keeps the logo readable. */
-.is-software-render .site-header::before {
-    background: rgb(0 0 0 / 55%);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    /* stylelint-disable-next-line color-function-notation, color-function-alias-notation, alpha-value-notation -- comma syntax on purpose, see .site-header */
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.36) 50%, rgba(0, 0, 0, 0.16) 78%, transparent 100%);
 }
 
 .header-inner {
@@ -131,7 +114,7 @@ body.has-back-button .header-back-btn { display: flex; }
     opacity: 0;
     visibility: hidden; /* out of the keyboard's way too */
     pointer-events: none;
-    transition: opacity 0.4s var(--ease-out), visibility 0.4s;
+    transition: opacity var(--dur-base) var(--ease-out), visibility var(--dur-base);
 }
 
 .header-logo.is-visible {
@@ -144,7 +127,7 @@ body.has-back-button .header-back-btn { display: flex; }
     font-size: 2.3rem;
     line-height: 1;
     letter-spacing: 0.03em;
-    animation: sketch-wobble var(--sketch-timing);
+    filter: url("#sketch-1");
 }
 
 .header-right {
@@ -210,10 +193,12 @@ body.has-back-button .header-back-btn { display: flex; }
     position: absolute;
     bottom: -6px;
     left: 0;
-    width: 0;
+    width: 100%;
     height: 1px;
     background: var(--red);
-    transition: width var(--dur-fast);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-fast);
 }
 
 .social-link:hover {
@@ -222,7 +207,7 @@ body.has-back-button .header-back-btn { display: flex; }
     transform: translateY(-2px);
 }
 
-.social-link:hover::after { width: 100%; }
+.social-link:hover::after { transform: none; }
 
 @media (max-width: 768px) {
     .header-inner { padding: 0 18px; }
@@ -418,7 +403,7 @@ body.has-back-button .header-back-btn { display: flex; }
 .footer-logo {
     font-size: 1.6rem;
     color: var(--white);
-    animation: sketch-wobble var(--sketch-timing);
+    filter: url("#sketch-1");
 }
 
 .footer-year {
@@ -452,6 +437,33 @@ body.has-back-button .header-back-btn { display: flex; }
     color: inherit;
     text-decoration: none;
     border-bottom: 1px solid transparent;
+}
+
+/* Fingers need 44px: the area grows, the drawing stays the same. */
+@media (pointer: coarse) {
+    .footer-link,
+    .footer-bottom a,
+    .contact-link,
+    .contact-social { position: relative; }
+
+    .footer-link::after,
+    .footer-bottom a::after,
+    .contact-link::after,
+    .contact-social::after,
+    .pm-step::after,
+    .pzs-tab::after,
+    .ba-full-btn::after,
+    .site-model-polaroid-zoom::after {
+        content: '';
+        position: absolute;
+        inset: -6px -4px;
+    }
+
+    .contact-link::after { inset: -8px 0; }
+
+    .footer-link::after,
+    .footer-bottom a::after,
+    .contact-social::after { inset: -14px -4px; }
 }
 
 .footer-link:hover,
@@ -525,7 +537,7 @@ body.has-back-button .header-back-btn { display: flex; }
 .page-next-arrow {
     width: 60px;
     height: 30px;
-    animation: sketch-wobble var(--sketch-timing);
+    filter: url("#sketch-1");
 }
 
 .page-next-arrow path { stroke: var(--red); }

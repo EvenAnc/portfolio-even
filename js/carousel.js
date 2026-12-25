@@ -11,6 +11,9 @@ const SLIDE_DURATION_MS = 5000;
 // Share of the carousel that must be on screen for autoplay to run.
 const ON_SCREEN_THRESHOLD = 0.3;
 const OBSERVER_FALLBACK_MS = 4000;
+// Sideways travel after which a slide starts following the finger, and how closely it does.
+const SWIPE_SLOP_PX = 6;
+const DRAG_SHARE = 0.6;
 // The thin band across the middle of the screen that the frame of a video
 // must cover for it to start: the video is then in the middle of the screen,
 // and two carousels can never qualify at once.
@@ -296,10 +299,20 @@ function bindSwipe(container, carousel) {
         carousel.stopAutoplay();
     }, { passive: true });
 
+    // The slide follows the finger from its first move: the answer does not wait for the release.
+    viewport.addEventListener('touchmove', event => {
+        const deltaX = event.changedTouches[0].clientX - touchStartX;
+        const deltaY = event.changedTouches[0].clientY - touchStartY;
+        const isSideways = event.touches.length === 1 && swipeStep(deltaX, deltaY, SWIPE_SLOP_PX) !== 0;
+        viewport.classList.toggle('is-swiping', isSideways);
+        if (isSideways) viewport.style.setProperty('--drag', `${Math.round(deltaX * DRAG_SHARE)}px`);
+    }, { passive: true });
+
     // A touch pauses autoplay; one that was not a swipe resumes it. Fingers
     // land on the image whenever the page is scrolled, and the carousel
     // must not stay paused after that.
     viewport.addEventListener('touchend', event => {
+        viewport.classList.remove('is-swiping');
         const deltaX = event.changedTouches[0].clientX - touchStartX;
         const deltaY = event.changedTouches[0].clientY - touchStartY;
         const step = swipeStep(deltaX, deltaY);
@@ -308,7 +321,10 @@ function bindSwipe(container, carousel) {
         else carousel.syncAutoplay();
     }, { passive: true });
 
-    viewport.addEventListener('touchcancel', carousel.syncAutoplay, { passive: true });
+    viewport.addEventListener('touchcancel', () => {
+        viewport.classList.remove('is-swiping');
+        carousel.syncAutoplay();
+    }, { passive: true });
 }
 
 // Videos of a carousel (study overview): autoplay waits while one plays.

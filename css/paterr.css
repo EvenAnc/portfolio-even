@@ -692,7 +692,7 @@
     opacity: calc(1 - var(--abs) * 0.75);
     transform: translateX(calc(var(--off) * 108%)) rotateY(calc(var(--off) * -28deg)) scale(calc(1 - var(--abs) * 0.12));
     transform-origin: 50% 50%;
-    transition: transform 0.75s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.75s ease;
+    transition: transform 0.5s var(--ease-soft), opacity 0.5s ease;
 }
 
 .pzs-page:not(.is-active) { pointer-events: none; }
@@ -1473,8 +1473,8 @@
 .page--paterr .pq-counter {
     justify-self: end;
     margin-top: 14px;
-    padding: 2px 10px;
-    font-size: 1.35rem;
+    padding: 4px 12px;
+    font-size: 1.2rem;
     color: var(--white);
     background: var(--red);
     box-shadow: var(--shadow-label);

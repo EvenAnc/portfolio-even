@@ -13,49 +13,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  moteur:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        m: [firefox, webkit]
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: |
-          set +e
-          R=resultats-mac; mkdir -p $R
-          python -m pip install --quiet playwright; python -m playwright install --with-deps ${{ matrix.m }} > /dev/null 2>&1
-          python outils-test-mac/serveur_adresses.py 8002 . & sleep 2
-          timeout 300 python outils-test-mac/adresses.py http://127.0.0.1:8002 ${{ matrix.m }} > $R/adresses.txt 2>&1 & A=$!
-          timeout 300 python outils-test-mac/visionneuse.py http://127.0.0.1:8002 $R/vis ${{ matrix.m }} > $R/visionneuse.txt 2>&1 & B=$!
-          wait $A $B; exit 0
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "${{ matrix.m }}", path: resultats-mac }
   safari:
     runs-on: macos-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, ref: 2d203cca0a8c90599ad132ea1bee9b63854d308b, path: avant }
+        continue-on-error: true
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
           set +e
           R=resultats-mac; mkdir -p $R
+          echo "127.0.0.1 static.cloudflareinsights.com cloudflareinsights.com liens.even-anc.com formsubmit.co" | sudo tee -a /etc/hosts > /dev/null
           sudo safaridriver --enable; python -m pip install --quiet selenium
-          python outils-test-mac/serveur_adresses.py 8002 . & sleep 2
-          python outils-test-mac/safari_vis.py http://127.0.0.1:8002 > $R/safari.txt 2>&1; exit 0
+          python outils-test-mac/serveur_adresses.py 8001 avant & python outils-test-mac/serveur_adresses.py 8002 . & sleep 2
+          python outils-test-mac/safari_2027.py $R > $R/safari.txt 2>&1; exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: safari, path: resultats-mac }
 
   publier:
-    needs: [moteur, safari]
+    needs: [safari]
     if: always()
     runs-on: ubuntu-latest
     permissions:

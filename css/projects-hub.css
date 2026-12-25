@@ -136,7 +136,6 @@
     letter-spacing: 2px;
 }
 
-/* backdrop-filter is unprefixed only: Safari before 18 ignores it and shows the tape without blur. */
 .polaroid-tape {
     position: absolute;
     top: -15px;
@@ -146,16 +145,8 @@
     height: 40px;
     background: rgb(255 255 255 / 15%);
     box-shadow: 0 2px 5px rgb(0 0 0 / 10%);
-    backdrop-filter: blur(4px);
     z-index: 5;
     border: 1px solid rgb(255 255 255 / 5%);
-}
-
-/* Firefox draws this blur inside the rotated card only, where it changes no pixel,
-   yet recomputes it at every scrolled frame (projects page 28 instead of 77 images/s
-   with the header blur off). */
-@supports (-moz-appearance: none) {
-    .polaroid-tape { backdrop-filter: none; }
 }
 
 .patchwork-item:nth-child(even) .polaroid-tape {

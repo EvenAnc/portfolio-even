@@ -1,0 +1,76 @@
+/* Movement: page change and entrances. Opacity and transforms only, so
+   that the browser runs everything here outside the page's own thread, at the rate of the screen. */
+
+
+/* Before the first display */
+
+/* Set by the small script at the top of the page (index.html) when the page served is not yet the
+   one to show: a visitor in English, or a former address (/#dessins). Lifted by main.js. */
+.is-settling .page-wrapper,
+.is-settling .site-header { visibility: hidden; }
+
+
+/* Page change */
+
+/* The page that leaves clears first, the next one rises into place. 260 ms in all. */
+@media (prefers-reduced-motion: no-preference) {
+    .is-changing-page::view-transition-old(root) {
+        animation: page-leave 0.12s ease-in both;
+    }
+
+    .is-changing-page::view-transition-new(root) {
+        animation: page-arrive 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+
+@keyframes page-leave {
+    to { opacity: 0; }
+}
+
+@keyframes page-arrive {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+
+/* Entrance of the home page, once per visit */
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not(.has-moved) .hero-profession,
+    :root:not(.has-moved) .hero-seeking,
+    :root:not(.has-moved) .home-showcase {
+        animation: settle 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    :root:not(.has-moved) .hero-seeking { animation-delay: 0.05s; }
+}
+
+/* No fade: what is there is there from the first image, it only settles. */
+@keyframes settle {
+    from { transform: translateY(18px); }
+}
+
+
+/* Play and pause */
+
+/* The two icons share one place: one melts into the other instead of being swapped at once.
+   Opacity alone hides them: a hidden drawing with visible strokes (carousel.css) would show. */
+.carousel-toggle > svg,
+.film-player-toggle > svg,
+.site-model-autoturn > svg {
+    grid-area: 1 / 1;
+    transition: opacity 0.18s ease, scale 0.18s ease, filter 0.18s ease;
+}
+
+.carousel-toggle:not(.is-paused) > .icon-play,
+.carousel-toggle.is-paused > .icon-pause,
+.film-player:not(.is-playing) .film-player-icon-pause,
+.film-player.is-playing .film-player-icon-play,
+.site-model-autoturn[aria-pressed="true"] > .site-model-autoturn-play,
+.site-model-autoturn[aria-pressed="false"] > .site-model-autoturn-pause {
+    opacity: 0;
+    scale: 0.6;
+    filter: blur(3px);
+}
