@@ -14,8 +14,13 @@ concurrency:
 
 jobs:
   safari:
-    runs-on: macos-latest
+    # Deux sortes de machines : la premiere libre suffit.
+    runs-on: ${{ matrix.m }}
     timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -33,7 +38,7 @@ jobs:
           python outils-test-mac/safari_2027.py $R > $R/safari.txt 2>&1; exit 0
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: safari, path: resultats-mac }
+        with: { name: "safari-${{ matrix.m }}", path: resultats-mac }
 
   publier:
     needs: [safari]
