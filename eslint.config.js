@@ -92,7 +92,7 @@ export default [
         rules: { 'no-implicit-globals': 'off' },
     },
     {
-        files: ['eslint.config.js'],
-        languageOptions: { ecmaVersion: 2021, sourceType: 'module' },
+        files: ['eslint.config.js', 'tools/**/*.mjs'],
+        languageOptions: { ecmaVersion: 2021, sourceType: 'module', globals: globals.node },
     },
 ];

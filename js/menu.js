@@ -3,6 +3,7 @@
  * header.
  */
 
+import { opensElsewhere } from './core/addresses.js';
 import { on, EVENTS } from './core/state.js';
 import { prefersReducedMotion } from './core/env.js';
 import { trapFocus } from './core/dialog.js';
@@ -54,6 +55,7 @@ function toggleMenu() {
 
 // Each item waits for the menu to close before the page changes.
 function onMenuItemClick(event) {
+    if (opensElsewhere(event)) return;
     event.preventDefault();
     const page = event.currentTarget.dataset.target;
     setMenuOpen(false);

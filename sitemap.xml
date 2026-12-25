@@ -1,7 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://even-anc.com/</loc>
-    <lastmod>2026-08-24</lastmod>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://even-anc.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://even-anc.com/?lang=en"/>
+  </url>
+  <url>
+    <loc>https://even-anc.com/projets</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://even-anc.com/projets"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://even-anc.com/projets?lang=en"/>
+  </url>
+  <url>
+    <loc>https://even-anc.com/projet-diplome</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://even-anc.com/projet-diplome"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://even-anc.com/projet-diplome?lang=en"/>
+  </url>
+  <url>
+    <loc>https://even-anc.com/projet-paterr-suisse</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://even-anc.com/projet-paterr-suisse"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://even-anc.com/projet-paterr-suisse?lang=en"/>
+  </url>
+  <url>
+    <loc>https://even-anc.com/synthese-etudes</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://even-anc.com/synthese-etudes"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://even-anc.com/synthese-etudes?lang=en"/>
+  </url>
+  <url>
+    <loc>https://even-anc.com/dessins</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://even-anc.com/dessins"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://even-anc.com/dessins?lang=en"/>
+  </url>
+  <url>
+    <loc>https://even-anc.com/diplome</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://even-anc.com/diplome"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://even-anc.com/diplome?lang=en"/>
   </url>
 </urlset>

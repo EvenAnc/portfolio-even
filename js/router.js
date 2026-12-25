@@ -1,45 +1,20 @@
 /**
- * Router: maps URL fragments to pages, runs the page transition and keeps
+ * Router: maps addresses to pages, runs the page transition and keeps
  * browser history in sync.
  *
- * Routing uses fragments (#dessins) rather than paths (/dessins): on a
- * static host a path would need a redirect through 404.html, with a flash
- * on every direct opening.
+ * Each page has its own address (/dessins), served by its own file, which
+ * tools/build-pages.mjs writes from index.html. The former addresses, with a
+ * fragment (/#dessins), still open their page.
  */
 
 import { state, emit, EVENTS } from './core/state.js';
 import { prefersReducedMotion } from './core/env.js';
+import { PAGE_SLUGS, pageOfSlug, opensElsewhere } from './core/addresses.js';
 import { whenIdle, isConnectionConstrained } from './core/loading.js';
 import { updatePageMeta } from './i18n/i18n.js';
 import { destroyPageScroll, createPageScroll, updateScrollbarWidth } from './page-scroll.js';
 import { updateHeaderLogo, updateBackButton } from './header.js';
 import { resetHero, bindHeroScroll } from './hero.js';
-
-// Page id -> URL fragment. The fragments are public addresses.
-const PAGE_SLUGS = {
-    'home': '',
-    'projects': 'projets',
-    'project-diploma': 'projet-diplome',
-    'project-2': 'projet-paterr-suisse',
-    'project-3': 'synthese-etudes',
-    'project-4': 'projet-a-suivre',
-    'drawings': 'dessins',
-    'diploma': 'diplome',
-    'hobbies': 'hobbies',
-};
-
-// Former addresses that may still be shared: they open their page, and the
-// address bar then shows the current one.
-const LEGACY_SLUGS = {
-    'projet-03': 'project-3',
-};
-
-// A Map, not a plain object: fragments such as #constructor would otherwise
-// resolve to members inherited from Object.prototype.
-const SLUG_TO_PAGE = new Map([
-    ...Object.entries(LEGACY_SLUGS),
-    ...Object.entries(PAGE_SLUGS).filter(([, slug]) => slug).map(([id, slug]) => [slug, id]),
-]);
 
 const FADE_OUT_S = 0.35;
 const FADE_IN_S = 0.55;
@@ -81,31 +56,28 @@ function entryKey() {
 }
 
 /**
- * Reads the current fragment.
+ * Reads the current address.
  * @returns {string|null} a page id, 'contact', or null for an unknown address
  */
-function pageFromHash() {
-    let raw;
+function pageFromAddress() {
+    let name;
     try {
-        raw = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim();
+        name = decodeURIComponent(location.hash.replace(/^#/, '')).trim();
     } catch {
         // A malformed escape sequence (#%) is just another unknown address.
         return null;
     }
-    if (!raw) return 'home';
-    if (raw === 'contact') return 'contact';
-    return SLUG_TO_PAGE.get(raw) || null;
+    if (name === 'contact') return 'contact';
+    if (!name) name = location.pathname.split('/').pop().replace(/\.html$/, '');
+    if (!name || name === 'index') return 'home';
+    return pageOfSlug(name);
 }
 
 // The query string carries the language (?lang=en) and must survive
 // navigation.
-function baseUrl() {
-    return location.pathname + location.search;
-}
-
 function urlForPage(pageId) {
-    const slug = PAGE_SLUGS[pageId];
-    return slug ? `${baseUrl()}#${slug}` : baseUrl();
+    const folder = location.pathname.replace(/[^/]*$/, '');
+    return `${folder}${PAGE_SLUGS[pageId]}${location.search}`;
 }
 
 // For the pages that scroll natively: no glide under reduced motion.
@@ -396,6 +368,7 @@ export function initPageLinks() {
     });
     document.querySelectorAll('.page [data-target]').forEach(link => {
         link.addEventListener('click', event => {
+            if (opensElsewhere(event)) return;
             event.preventDefault();
             const targetPage = link.dataset.target;
             if (targetPage === 'contact') goToContact(CONTACT_LINK_DELAY_MS);
@@ -410,7 +383,7 @@ export function initPageLinks() {
  * leads to the contact block, and the address bar then shows the home one.
  */
 export function showInitialPage() {
-    const requestedPage = pageFromHash();
+    const requestedPage = pageFromAddress();
     const isContact = requestedPage === 'contact';
     const pageId = isContact || !requestedPage ? 'home' : requestedPage;
     // The entry of the page shown replaces the landing one: an unknown
@@ -424,7 +397,7 @@ export function showInitialPage() {
 function showAddress(targetPage) {
     // A #contact typed by hand becomes the contact entry at the home address.
     if (targetPage === 'contact') {
-        history.replaceState(CONTACT_STATE, '', baseUrl());
+        history.replaceState(CONTACT_STATE, '', urlForPage('home'));
     }
     // An unknown fragment shows home and leaves the address bar.
     const pageId = targetPage === 'contact' ? 'home' : (targetPage || 'home');
@@ -435,7 +408,7 @@ function showAddress(targetPage) {
     } else {
         showPage(pageId, { updateHistory: false });
     }
-    if (targetPage === null) history.replaceState({ page: 'home' }, '', baseUrl());
+    if (targetPage === null) history.replaceState({ page: 'home' }, '', urlForPage('home'));
 }
 
 // Back, Forward and a fragment typed by hand all end here. A fragment
@@ -443,7 +416,7 @@ function showAddress(targetPage) {
 // second event finds the address already synchronised and does nothing.
 function syncWithAddress() {
     if (entryKey() === syncedEntry) return;
-    const targetPage = pageFromHash();
+    const targetPage = pageFromAddress();
     emit(EVENTS.HISTORY_NAVIGATION);
     showAddress(targetPage);
     syncedEntry = entryKey();

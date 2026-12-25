@@ -7,7 +7,10 @@ import { state, on, EVENTS } from '../core/state.js';
 import { trapFocus, restoreFocus, MODAL_FADE_MS } from '../core/dialog.js';
 import { isTouch } from '../core/env.js';
 import { clamp } from '../core/math.js';
+import { isConnectionConstrained } from '../core/loading.js';
 import { t } from '../i18n/i18n.js';
+import { createDots } from './dots.js';
+import { largestFrame } from './fit.js';
 import { initGestures, isItem } from './gestures.js';
 import { loadPdfJs, renderPdfPage } from './pdf-renderer.js';
 
@@ -18,15 +21,19 @@ const CONTROLS_HIDE_DELAY_MS = 2500;
 const IMAGE_MAX_ZOOM = 4;
 const PDF_MAX_ZOOM = 10;
 const BUTTON_ZOOM = 2;
+// A small picture is enlarged to fill the screen, up to this many times its own size.
+const MAX_ENLARGEMENT = 2;
+// What a sheet must never pass under.
+const CONTROLS = '.lightbox-tool, .lightbox-close, .lightbox-arrow, .lightbox-dots';
 
 let lightbox = null;
 let stage = null;
-let counterEl = null;
 let closeBtn = null;
 let prevBtn = null;
 let nextBtn = null;
 let loader = null;
 let dotsWrap = null;
+let dots = null;
 let zoomBtn = null;
 let zoomRange = null;
 let zoomFill = null;
@@ -40,9 +47,12 @@ const view = {
     maxZoom: IMAGE_MAX_ZOOM,
 };
 
+// Place of the item on the screen before any zoom.
+let frame = { left: 0, top: 0, width: 0, height: 0 };
+
 let gallery = [];
 let current = 0;
-// A single image is shown without counter, dots or arrows.
+// A single image is shown without dots or arrows.
 let singleItem = null;
 let renderId = 0;
 let activeRender = null;
@@ -84,19 +94,54 @@ function setLoading(isLoading) {
     loader.classList.toggle('is-active', isLoading);
 }
 
-// A zoomed image may travel only as far as it overflows the frame on
-// each side, so it can never be dragged out of view.
-function clampTranslation(item) {
-    const maxX = Math.max(0, (item.offsetWidth * view.scale - stage.clientWidth) / 2);
-    const maxY = Math.max(0, (item.offsetHeight * view.scale - stage.clientHeight) / 2);
-    view.translateX = clamp(view.translateX, -maxX, maxX);
-    view.translateY = clamp(view.translateY, -maxY, maxY);
+function currentItem() {
+    return stage.querySelector('img, canvas');
+}
+
+// Gives the item the largest place this screen allows, for its own shape.
+function fitItem() {
+    const item = currentItem();
+    if (!item) return;
+    const width = item.naturalWidth || Number(item.getAttribute('width'));
+    const height = item.naturalHeight || Number(item.getAttribute('height'));
+    if (!width || !height) return;
+
+    // The padding holds the notch and the rounded corners of phones.
+    const padding = getComputedStyle(lightbox);
+    const area = {
+        left: parseFloat(padding.paddingLeft),
+        top: parseFloat(padding.paddingTop),
+        right: lightbox.clientWidth - parseFloat(padding.paddingRight),
+        bottom: lightbox.clientHeight - parseFloat(padding.paddingBottom),
+    };
+    const controls = [...lightbox.querySelectorAll(CONTROLS)]
+        .map(control => control.getBoundingClientRect())
+        .filter(box => box.width > 0);
+    // A PDF sheet is drawn for the screen: only a picture can be too small for it.
+    const maxWidth = item.tagName === 'IMG' ? width * MAX_ENLARGEMENT : Infinity;
+
+    frame = largestFrame(area, width / height, maxWidth, controls);
+    ['left', 'top', 'width', 'height'].forEach(side => { stage.style[side] = `${frame[side]}px`; });
+}
+
+// How far a zoomed item may travel along one axis: its edges come to those of the
+// screen, never further inside, so it can never be dragged out of view.
+function clampTravel(travel, start, size, screenSize) {
+    const centre = start + size / 2;
+    const half = size * view.scale / 2;
+    if (half * 2 <= screenSize) return 0;
+    return clamp(travel, Math.min(0, screenSize - centre - half), Math.max(0, half - centre));
+}
+
+function clampTranslation() {
+    view.translateX = clampTravel(view.translateX, frame.left, frame.width, lightbox.clientWidth);
+    view.translateY = clampTravel(view.translateY, frame.top, frame.height, lightbox.clientHeight);
 }
 
 function updateTransform() {
-    const item = stage.querySelector('img, canvas');
+    const item = currentItem();
     if (item) {
-        clampTranslation(item);
+        clampTranslation();
         item.style.transform = `translate(${view.translateX}px, ${view.translateY}px) scale(${view.scale})`;
     }
 
@@ -130,25 +175,6 @@ function toggleZoom() {
     updateTransform();
 }
 
-function renderDots() {
-    dotsWrap.innerHTML = '';
-    gallery.forEach((item, index) => {
-        const dot = document.createElement('span');
-        dot.className = 'lightbox-dot';
-        dot.addEventListener('click', event => {
-            event.stopPropagation();
-            showItem(index);
-        });
-        dotsWrap.appendChild(dot);
-    });
-}
-
-function updateDots() {
-    dotsWrap.querySelectorAll('.lightbox-dot').forEach((dot, index) => {
-        dot.classList.toggle('is-active', index === current);
-    });
-}
-
 function showControls() {
     lightbox.classList.remove('is-controls-hidden');
     clearTimeout(hideTimer);
@@ -171,6 +197,7 @@ function onPointerActivity() {
 function placeItem(element) {
     stage.innerHTML = '';
     stage.appendChild(element);
+    fitItem();
 }
 
 function showFailure(error) {
@@ -207,20 +234,33 @@ function showPdf(url, altText, isStale) {
     });
 }
 
+// The sheets on either side are fetched ahead, so that the arrows answer at once.
+function fetchNeighbours() {
+    if (singleItem !== null || gallery.length < 2 || isConnectionConstrained()) return;
+    [current + 1, current - 1 + gallery.length].forEach(index => {
+        const { url } = gallery[index % gallery.length];
+        if (!url.toLowerCase().endsWith('.pdf')) new Image().src = url;
+    });
+}
+
 function showImage(url, altText, isStale) {
     const img = document.createElement('img');
-    img.src = url;
     img.alt = altText;
     img.draggable = false;
 
-    img.onload = () => {
-        if (!isStale()) setLoading(false);
+    // Placed once its shape is known: it takes its final size straight away.
+    const place = () => {
+        if (isStale() || img.parentNode) return;
+        placeItem(img);
+        setLoading(false);
+        fetchNeighbours();
     };
+    img.onload = place;
     img.onerror = () => {
         if (!isStale()) showFailure(img.src);
     };
-
-    placeItem(img);
+    img.src = url;
+    if (img.complete && img.naturalWidth) place();
 }
 
 function showItem(index) {
@@ -228,13 +268,10 @@ function showItem(index) {
     current = index;
     resetView();
 
-    [counterEl, dotsWrap, prevBtn, nextBtn].forEach(control => {
+    [dotsWrap, prevBtn, nextBtn].forEach(control => {
         control.style.display = isSingle ? 'none' : '';
     });
-    if (!isSingle) {
-        counterEl.textContent = `${index + 1} / ${gallery.length}`;
-        updateDots();
-    }
+    if (!isSingle) dots.update(index);
 
     // A reopening during the closing fade must not be emptied by it.
     clearTimeout(clearTimer);
@@ -298,7 +335,7 @@ export function openGallery(items, index) {
     gallery = items;
     singleItem = null;
     openViewer();
-    renderDots();
+    dots.render(items.length);
     showItem(index);
 }
 
@@ -400,7 +437,7 @@ function onKeydown(event) {
 // A click outside the item closes; a click on the item zooms in.
 function onBackdropClick(event) {
     if (performance.now() - openedAt < OPEN_CLICK_GUARD_MS) return;
-    if (event.target === lightbox || event.target.classList.contains('lightbox-stage')) {
+    if (event.target === lightbox || event.target === stage) {
         closeLightbox();
     } else if (isItem(event.target)) {
         // On touch devices the natural gesture is the pinch, and a plain
@@ -416,6 +453,7 @@ function onBackdropClick(event) {
  */
 export function showPlaceholder(element) {
     stage.appendChild(element);
+    fitItem();
 }
 
 /**
@@ -430,12 +468,12 @@ export function setFadeEnabled(isEnabled) {
 export function initLightbox() {
     lightbox = document.getElementById('lightbox');
     stage = document.getElementById('lightbox-stage');
-    counterEl = lightbox.querySelector('.lightbox-counter');
     closeBtn = lightbox.querySelector('.lightbox-close');
     prevBtn = lightbox.querySelector('.lightbox-arrow--prev');
     nextBtn = lightbox.querySelector('.lightbox-arrow--next');
     loader = document.getElementById('lightbox-loader');
     dotsWrap = lightbox.querySelector('.lightbox-dots');
+    dots = createDots(dotsWrap, showItem);
     zoomBtn = lightbox.querySelector('.lightbox-zoom-toggle');
     zoomRange = lightbox.querySelector('#lightbox-zoom-range');
     zoomFill = lightbox.querySelector('#lightbox-zoom-fill');
@@ -453,6 +491,14 @@ export function initLightbox() {
     bindFullscreenButton();
     document.addEventListener('keydown', onKeydown);
     lightbox.addEventListener('click', onBackdropClick);
+
+    // A phone turned round, a window resized, full screen: the sheet is fitted again.
+    new ResizeObserver(() => {
+        if (!isLightboxOpen()) return;
+        if (singleItem === null) dots.update(current);
+        fitItem();
+        updateTransform();
+    }).observe(lightbox);
 
     initGestures({
         lightbox,

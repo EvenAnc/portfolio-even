@@ -61,7 +61,7 @@
     const count = name => { facts[name] = Math.min((facts[name] || 0) + 1, 9999); };
 
     function pageName() {
-        const slug = location.hash.slice(1);
+        const slug = location.hash.slice(1) || location.pathname.split('/').pop().replace(/\.html$/, '');
         return /^[a-z0-9-]{1,30}$/.test(slug) ? slug : 'accueil';
     }
 

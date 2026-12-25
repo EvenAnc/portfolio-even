@@ -6,14 +6,16 @@ The site is bilingual (French and English) and shows projects, drawings, a diplo
 
 ## Stack
 
-- Vanilla HTML and CSS, JavaScript as native ES modules. No framework and no build step: what is in the repository is what is served.
+- Vanilla HTML and CSS, JavaScript as native ES modules. No framework: what is in the repository is what is served. The page of each project (`dessins.html`, `projets.html`...) is written from `index.html` by `npm run pages`.
 - GSAP (3.12.5), Lenis (1.0.42), PDF.js (3.11.174) and three.js (0.186.1), vendored in `vendor/` with their licences. GSAP, Lenis and PDF.js are loaded with Subresource Integrity hashes; three.js is an ES module, imported only when the 3D site model comes near the screen.
 - A service worker (`sw.js`) for long-lived caching.
 
 ## Project structure
 
 ```
-index.html            the single page: every section lives in this file
+index.html            the source: every section lives in this file
+dessins.html, ...     one file per address, written from index.html (npm run pages), never edited by hand
+tools/build-pages.mjs writes those files and sitemap.xml
 404.html              error page
 mentions-legales.html legal notice
 sw.js                 service worker
@@ -41,7 +43,7 @@ css/                  one stylesheet per component, loaded in this order from in
   reduced-motion.css  prefers-reduced-motion overrides, loaded last
 js/
   main.js             entry point, starts every feature in a fixed order
-  router.js           page display and history from URL fragments
+  router.js           page display and history, one address per page
   page-scroll.js      one Lenis smooth-scroll instance per page, scrollbar width
   i18n/               language resolution (i18n.js) and texts (dictionary.js)
   lightbox/           viewer, gestures, PDF rendering, and triggers.js, which reads each gallery from the page
