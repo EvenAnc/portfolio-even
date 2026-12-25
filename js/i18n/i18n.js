@@ -3,9 +3,10 @@
  * keeps the page title and description in step.
  */
 
+import { canonicalUrl } from '../core/addresses.js';
 import { state, emit, EVENTS } from '../core/state.js';
 import { readStored, writeStored, prefersReducedMotion } from '../core/env.js';
-import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261222';
+import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261225';
 
 const LANGUAGES = ['fr', 'en'];
 
@@ -40,7 +41,7 @@ export function resolveInitialLanguage() {
 }
 
 /**
- * Sets the tab title and the meta description of a page.
+ * Sets the tab title, the meta description and the canonical address of a page.
  * @param {string} pageId
  */
 export function updatePageMeta(pageId) {
@@ -48,6 +49,9 @@ export function updatePageMeta(pageId) {
     document.title = title;
     const descriptionTag = document.querySelector('meta[name="description"]');
     if (descriptionTag) descriptionTag.content = description;
+    // The address search engines should keep: the page and the language on display.
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.href = canonicalUrl(pageId, state.lang);
 }
 
 // The language lives in the address, which makes a link open in the
@@ -59,14 +63,6 @@ function syncLanguageInUrl(lang) {
     if (lang === 'en') url.searchParams.set('lang', 'en');
     else url.searchParams.delete('lang');
     if (url.href !== location.href) history.replaceState(history.state, '', url.href);
-
-    // The canonical address names the language version on display, in line
-    // with the hreflang alternates declared in the head.
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) {
-        const base = canonical.href.split('?')[0];
-        canonical.href = lang === 'en' ? `${base}?lang=en` : base;
-    }
 }
 
 function translateDocument(lang) {

@@ -5,10 +5,12 @@
   "description": "Static portfolio of Even Anicet, interior architect. Vanilla HTML, CSS and ES modules, no build step.",
   "type": "module",
   "scripts": {
-    "lint": "npm run lint:js && npm run lint:css && npm run lint:html",
+    "lint": "npm run lint:js && npm run lint:css && npm run lint:html && npm run pages:check",
     "lint:js": "eslint .",
     "lint:css": "stylelint \"css/**/*.css\"",
     "lint:html": "html-validate index.html 404.html mentions-legales.html",
+    "pages": "node tools/build-pages.mjs",
+    "pages:check": "node tools/build-pages.mjs --check",
     "serve": "npx serve ."
   },
   "devDependencies": {

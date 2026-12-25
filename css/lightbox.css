@@ -4,10 +4,24 @@
     position: fixed;
     inset: 0;
     z-index: 9999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 90px 60px 60px;
+    overflow: hidden;
+
+    /* The sheet takes the whole screen but the notch: fit.js reads this padding. */
+    padding: calc(var(--margin) + env(safe-area-inset-top, 0px)) calc(var(--margin) + env(safe-area-inset-right, 0px)) calc(var(--margin) + env(safe-area-inset-bottom, 0px)) calc(var(--margin) + env(safe-area-inset-left, 0px));
+
+    /* A thin border around the sheet; none where every pixel counts. */
+    --margin: 12px;
+
+    /* Distance from the controls to the edges of the screen. */
+    --edge: 12px;
+    --edge-top: calc(var(--edge) + env(safe-area-inset-top, 0px));
+    --edge-right: calc(var(--edge) + env(safe-area-inset-right, 0px));
+    --edge-bottom: calc(var(--edge) + env(safe-area-inset-bottom, 0px));
+    --edge-left: calc(var(--edge) + env(safe-area-inset-left, 0px));
+
+    /* Dark enough to read the controls over a white sheet that is zoomed in. */
+    --control-bg: rgb(18 18 18 / 78%);
+
     background: var(--viewer-bg);
     opacity: 0;
     visibility: hidden;
@@ -23,50 +37,32 @@
     transition: opacity var(--dur-modal) ease, visibility 0s linear 0s;
 }
 
-.lightbox-logo {
-    position: absolute;
-    top: 26px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 2.2rem;
-    color: var(--white);
-    z-index: 10010;
-    letter-spacing: 0.04em;
-    opacity: 0.85;
-    transition: opacity 0.4s ease;
-    animation: sketch-wobble var(--sketch-timing);
-}
-
-.lightbox-counter {
-    position: absolute;
-    top: 78px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 1.25rem;
-    color: rgb(255 255 255 / 35%);
-    z-index: 10010;
-    letter-spacing: 0.04em;
-    transition: opacity 0.4s ease;
-}
-
+/* The controls sit at the edges, and the sheet goes round them (fit.js): moving one here is
+   enough, the size of the sheets follows. */
 .lightbox-tools {
     position: absolute;
-    top: 20px;
-    right: 28px;
+    top: var(--edge-top);
+    right: var(--edge-right);
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 26px;
+    background: var(--control-bg);
     z-index: 10010;
+    transition: opacity 0.4s ease;
 }
 
 .lightbox-tool,
-.lightbox-close {
-    color: var(--muted);
-    transition: color var(--dur-base) ease, transform var(--dur-base) ease;
+.lightbox-close,
+.lightbox-arrow {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 6px;
+    width: 44px;
+    height: 44px;
+    color: var(--muted);
+    transition: color var(--dur-base) ease, opacity 0.4s ease;
 }
 
 .lightbox-close {
@@ -74,51 +70,34 @@
     line-height: 1;
 }
 
-.lightbox-tool:hover,
-.lightbox-close:hover {
-    color: var(--white);
-    transform: scale(1.15);
-}
-
 .lightbox-arrow {
     position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    color: rgb(255 255 255 / 35%);
+    top: calc(50% - 22px);
+    border-radius: 50%;
+    background: var(--control-bg);
     z-index: 10005;
-    padding: 14px;
-    transition: color 0.25s ease, transform 0.25s ease;
 }
 
-.lightbox-arrow--prev { left: 18px; }
-.lightbox-arrow--next { right: 18px; }
+.lightbox-arrow--prev { left: var(--edge-left); }
+.lightbox-arrow--next { right: var(--edge-right); }
 
+.lightbox-tool:hover,
+.lightbox-close:hover,
 .lightbox-arrow:hover {
     color: var(--white);
-    transform: translateY(-50%) scale(1.2);
 }
 
-/* Stage: holds the image or the canvas on display. */
+/* Stage: exactly the place of the image or the canvas on display, set by fit.js. */
 .lightbox-stage {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-    max-height: 100%;
+    position: absolute;
     z-index: 10001;
-    overflow: hidden;
-    padding: 110px 70px 50px;
 }
 
 .lightbox-stage img,
 .lightbox-stage canvas {
     display: block;
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
     cursor: zoom-in;
     transition: transform var(--dur-base) ease;
@@ -132,7 +111,7 @@
     height: 30px;
     display: none;
     align-items: center;
-    margin-right: 5px;
+    margin: 0 4px 0 8px;
 }
 
 .lightbox.is-zoomed .lightbox-zoom { display: flex; }
@@ -214,40 +193,65 @@
 .lightbox-loader:not(.is-active) .lightbox-spinner { animation-play-state: paused; }
 
 .lightbox-error {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: max-content;
+    max-width: 90vw;
+    transform: translate(-50%, -50%);
     font-size: clamp(1.8rem, 3vw, 2.6rem);
+    text-align: center;
     color: var(--white);
 }
 
+/* A window over the row of dots, which slides under it when it is too long (dots.js). */
 .lightbox-dots {
     position: absolute;
-    bottom: 28px;
+    bottom: var(--edge-bottom);
     left: 50%;
     transform: translateX(-50%);
-    display: flex;
-    gap: 10px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--control-bg);
     z-index: 10010;
+    transition: opacity 0.4s ease;
 }
 
+.lightbox-dots-track {
+    display: flex;
+    width: max-content;
+    transition: transform var(--dur-base) ease;
+}
+
+/* The button is wider than the dot it shows: easier to aim at. */
 .lightbox-dot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 24px;
+}
+
+.lightbox-dot::before {
+    content: "";
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: rgb(255 255 255 / 25%);
-    cursor: pointer;
+    background: rgb(255 255 255 / 35%);
     transition: background var(--dur-base) ease, transform 0.25s ease;
 }
 
-.lightbox-dot.is-active {
+.lightbox-dot:hover::before { background: rgb(255 255 255 / 60%); }
+.lightbox-dot.is-end::before { transform: scale(0.55); }
+
+.lightbox-dot.is-active::before {
     background: var(--white);
     transform: scale(1.35);
 }
 
-.lightbox-dot:hover:not(.is-active) { background: rgb(255 255 255 / 50%); }
-
 /* The controls fade out while the visitor is idle. */
-.lightbox.is-controls-hidden .lightbox-logo,
-.lightbox.is-controls-hidden .lightbox-counter,
-.lightbox.is-controls-hidden .lightbox-close,
+.lightbox.is-controls-hidden .lightbox-tools,
 .lightbox.is-controls-hidden .lightbox-arrow,
 .lightbox.is-controls-hidden .lightbox-dots {
     opacity: 0;
@@ -265,165 +269,94 @@
     transition: none;
 }
 
-@media (orientation: landscape) and (max-height: 500px) and (min-width: 769px) {
-    /* Phone held sideways: the viewer and its stage each reserve room for the controls, and the
-       two stacked paddings would leave about a fifth of a 393px-high screen to the image. The
-       stage padding alone clears the logo, the counter (top) and the dots (bottom). Narrower
-       screens use the bottom toolbar layout below. */
-    .lightbox { padding: 0; }
-    .lightbox-stage { padding: 104px 70px 44px; }
-}
-
-@media (max-width: 768px) {
-    /* Safe-area padding for notches. */
+@media (max-width: 768px), (orientation: portrait) and (max-width: 1100px) {
     .lightbox {
-        padding: 0;
-        padding-top: env(safe-area-inset-top, 0);
-        padding-bottom: env(safe-area-inset-bottom, 0);
+        --edge: 8px;
+        --margin: 0px;
     }
 
-    /* Logo: raised, resized, still centred. */
-    .lightbox-logo {
-        font-size: 1.6rem;
-        top: calc(12px + env(safe-area-inset-top, 0px));
-        white-space: nowrap;
-    }
-
-    /* Smaller counter under the logo. */
-    .lightbox-counter {
-        top: calc(50px + env(safe-area-inset-top, 0px));
-        font-size: 0.9rem;
-    }
-
-    /* On phones the toolbar moves to the bottom so it never overlaps the top logo. */
+    /* On phones, and tablets held upright, the controls make one row at the bottom, under the
+       thumb: previous | full screen, zoom, close | next. The dots sit just above. */
     .lightbox-tools {
         top: auto;
-        bottom: calc(44px + env(safe-area-inset-bottom, 0px));
         right: 50%;
+        bottom: var(--edge-bottom);
         transform: translateX(50%);
-        gap: 24px;
-        background: rgb(18 18 18 / 75%);
-        -webkit-backdrop-filter: blur(8px);
-        backdrop-filter: blur(8px);
-        border-radius: 30px;
-        padding: 10px 22px;
-        border: 1px solid rgb(255 255 255 / 8%);
+        gap: 12px;
+        padding: 2px 12px;
     }
 
-    /* Bigger tool buttons for fingers. */
-    .lightbox-tool {
-        padding: 8px;
-        min-width: 44px;
-        min-height: 44px;
-    }
-
-    .lightbox-tool svg {
-        width: 22px;
-        height: 22px;
-    }
-
-    /* The close button joins the bottom bar. */
-    .lightbox-close {
-        font-size: 2rem;
-        padding: 8px;
-        min-width: 44px;
-        min-height: 44px;
-    }
-
-    /* Zoom slider: visible, in the bottom bar. */
     .lightbox-zoom {
         width: 90px;
-        height: 36px;
-        margin-right: 0;
+        margin: 0;
     }
 
-    /* Stage: the whole screen, leaving room for the logo and the bottom bar. No side room for
-       the arrows: they are short and centred, so they float over the image, which gets the
-       width back. Swiping stays the main gesture. */
-    .lightbox-stage { padding: 70px 10px 120px; }
-
-    .lightbox-arrow svg {
-        width: 18px;
-        height: 18px;
-    }
-
-    /* Dots raised so they clear the bar. */
-    .lightbox-dots {
-        bottom: calc(125px + env(safe-area-inset-bottom, 0px));
-        gap: 12px;
-    }
-
-    .lightbox-dot {
-        width: 10px;
-        height: 10px;
-    }
-
-    /* The arrows join the toolbar: all controls form one bottom row, previous | fullscreen zoom
-       close | next. A slight shadow keeps them legible over a light sheet. */
     .lightbox-arrow {
-        padding: 12px 8px;
-        min-width: 44px;
         top: auto;
-        bottom: calc(44px + env(safe-area-inset-bottom, 0px));
-        height: 70px;
-        min-height: 70px;
-        transform: none;
-        filter: drop-shadow(0 0 6px rgb(0 0 0 / 85%));
+        bottom: calc(var(--edge-bottom) + 2px);
     }
 
-    .lightbox-arrow--prev { left: 14px; }
-    .lightbox-arrow--next { right: 14px; }
-
-    /* On touch, :hover sticks after a tap: without this rule the desktop translateY(-50%) would
-       come back and the tapped arrow would jump 35px up. Only the colour change is kept. */
-    .lightbox-arrow:hover,
-    .lightbox-arrow:focus,
-    .lightbox-arrow:active {
-        transform: none;
-    }
+    .lightbox-dots { bottom: calc(var(--edge-bottom) + 54px); }
 }
 
 @media (max-width: 341px) {
-    /* Very narrow phones: the toolbar (226px) is wider than the gap between the two arrows and
-       would slide under them. Its spacing tightens; the buttons keep their 44px touch size. */
+    /* Very narrow phones: the row tightens, the buttons keep their 44px touch size. */
     .lightbox-tools {
-        gap: 4px;
-        padding: 10px 6px;
+        gap: 0;
+        padding: 2px 4px;
     }
+
+    .lightbox-zoom { width: 60px; }
 }
 
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 768px) {
-    /* Small phone held sideways: logo, counter, dots and bottom toolbar would leave under 45% of
-       the screen height to the image. The dots and the counter move to the logo row and the
-       toolbar shrinks. Close button and arrows stay on the bottom row. */
-    .lightbox-logo {
-        top: 4px;
-        font-size: 1.3rem;
-    }
-
-    .lightbox-counter {
-        top: 12px;
-        left: calc(50% + 56px);
-        transform: none;
-    }
-
-    .lightbox-dots {
-        inset: 16px 14px auto auto;
-        transform: none;
+@media (orientation: landscape) and (max-height: 500px) {
+    /* Phone held sideways: height is what is missing. Every control stands on the sides, and the
+       sheet takes the full height. */
+    .lightbox {
+        --edge: 6px;
+        --margin: 0px;
     }
 
     .lightbox-tools {
-        bottom: calc(4px + env(safe-area-inset-bottom, 0px));
-        padding: 4px 22px;
+        top: var(--edge-top);
+        right: var(--edge-right);
+        bottom: auto;
+        transform: none;
+        flex-direction: column-reverse;
+        gap: 2px;
+        padding: 4px 0;
+    }
+
+    /* Beside the column rather than in it, where it would push the buttons down. */
+    .lightbox-zoom {
+        position: absolute;
+        top: 7px;
+        right: calc(100% + 8px);
+        width: 110px;
+        margin: 0;
+        padding: 0 8px;
+        border-radius: 18px;
+        background: var(--control-bg);
     }
 
     .lightbox-arrow {
-        bottom: calc(4px + env(safe-area-inset-bottom, 0px));
-        height: 54px;
-        min-height: 54px;
+        top: auto;
+        bottom: var(--edge-bottom);
     }
 
-    .lightbox-stage { padding: 40px 10px calc(62px + env(safe-area-inset-bottom, 0px)); }
+    .lightbox-dots {
+        top: 50%;
+        bottom: auto;
+        left: calc(var(--edge-left) + 10px);
+        transform: translateY(-50%);
+    }
+
+    .lightbox-dots-track { flex-direction: column; }
+
+    .lightbox-dot {
+        width: 24px;
+        height: 20px;
+    }
 }
 
 @media (prefers-reduced-motion: no-preference) {

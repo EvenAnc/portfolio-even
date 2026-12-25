@@ -22,7 +22,7 @@ import { initPaperCache, initNotebookLines } from './notebook.js?v=20261222';
 import { initCarousels } from './carousel.js';
 import { initSiteModel } from './site-model/index.js?v=20261222';
 import { initSketchFrames } from './sketch-frames.js?v=20261211';
-import { initSketchIdle } from './sketch-idle.js?v=20261222';
+import { initSketchIdle } from './sketch-idle.js?v=20261225';
 import { initSketchbook } from './sketchbook.js';
 import { initTouchReveal } from './touch-reveal.js';
 import { initProjectsPreview } from './projects-preview.js';

@@ -22,7 +22,6 @@ const BOILING = [
     '.hero-logo',
     '.header-logo-text',
     '.menu-logo',
-    '.lightbox-logo',
     '.lightbox-zoom-track',
     '.footer-logo',
     '.page-next-arrow',
