@@ -93,7 +93,6 @@
     opacity: 0;
     transform: rotate(15deg) translateY(20px);
     transition: opacity 0.5s var(--ease-overshoot), transform 0.5s var(--ease-overshoot);
-    filter: drop-shadow(0 15px 25px rgb(0 0 0 / 60%));
 }
 
 .drawing-item:hover .ref-photo {
