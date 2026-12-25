@@ -13,36 +13,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  mac:
+  moteur:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [firefox, webkit]
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Tester
-        run: |
+        with: { python-version: '3.12' }
+      - run: |
           set +e
           R=resultats-mac; mkdir -p $R
-          echo "127.0.0.1 liens.even-anc.com cloudflareinsights.com static.cloudflareinsights.com" | sudo tee -a /etc/hosts > /dev/null
-          python -m pip install --quiet playwright > $R/preparation.txt 2>&1
-          python -m playwright install --with-deps chromium firefox webkit >> $R/preparation.txt 2>&1
-          python -m http.server 8002 --bind 127.0.0.1 > /dev/null 2>&1 &
-          sleep 2
-          for m in chromium firefox webkit; do timeout 400 python outils-test-mac/visite_test.py $R $m > $R/journal_$m.txt 2>&1 & P="$P $!"; done
-          wait $P
-          exit 0
+          python -m pip install --quiet playwright; python -m playwright install --with-deps ${{ matrix.m }} > /dev/null 2>&1
+          python outils-test-mac/serveur_adresses.py 8002 . & sleep 2
+          timeout 300 python outils-test-mac/adresses.py http://127.0.0.1:8002 ${{ matrix.m }} > $R/adresses.txt 2>&1 & A=$!
+          timeout 300 python outils-test-mac/visionneuse.py http://127.0.0.1:8002 $R/vis ${{ matrix.m }} > $R/visionneuse.txt 2>&1 & B=$!
+          wait $A $B; exit 0
       - uses: actions/upload-artifact@v4
         if: always()
-        with:
-          name: visite
-          path: resultats-mac
+        with: { name: "${{ matrix.m }}", path: resultats-mac }
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          set +e
+          R=resultats-mac; mkdir -p $R
+          sudo safaridriver --enable; python -m pip install --quiet selenium
+          python outils-test-mac/serveur_adresses.py 8002 . & sleep 2
+          python outils-test-mac/safari_vis.py http://127.0.0.1:8002 > $R/safari.txt 2>&1; exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: safari, path: resultats-mac }
 
   publier:
-    needs: mac
+    needs: [moteur, safari]
     if: always()
     runs-on: ubuntu-latest
     permissions:
