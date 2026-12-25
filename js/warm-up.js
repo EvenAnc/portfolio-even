@@ -32,7 +32,11 @@ function drawOnce(block, addresses) {
     box.inert = true;
     const copy = block.cloneNode(true);
     copy.removeAttribute('data-warm-up');
-    copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+    // Nothing may take the copy for the block itself: neither a link nor the translation nor visite.js.
+    copy.querySelectorAll('[id], [data-i18n]').forEach(element => {
+        element.removeAttribute('id');
+        element.removeAttribute('data-i18n');
+    });
     copy.style.width = `${block.offsetWidth}px`;
     copy.querySelectorAll('img').forEach((img, index) => {
         img.removeAttribute('srcset');
@@ -41,8 +45,15 @@ function drawOnce(block, addresses) {
         else img.removeAttribute('src');
     });
     box.append(copy);
-    block.closest('.page').append(box);
-    setTimeout(() => box.remove(), DRAWING_MS);
+    const pageEl = block.closest('.page');
+    pageEl.append(box);
+    // The visitor sets off: the copy must not weigh on their scroll.
+    const drop = () => {
+        box.remove();
+        pageEl.removeEventListener('scroll', drop);
+    };
+    setTimeout(drop, DRAWING_MS);
+    pageEl.addEventListener('scroll', drop, { passive: true });
 }
 
 // On the move, the copy would only add to the work.

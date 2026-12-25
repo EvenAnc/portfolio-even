@@ -268,12 +268,23 @@ body.has-back-button .header-back-btn { display: flex; }
     overflow: hidden auto;
     opacity: 0;
     pointer-events: none;
-    scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 10%) transparent;
 }
 
-.page::-webkit-scrollbar { width: 4px; }
-.page::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 10%); }
+/* The two notations exclude each other: Safari knows the width without the colour, and drew a
+   white bar down the dark page of a Mac with a mouse (25/12/2026). It gets the older one. */
+@supports (scrollbar-color: auto) {
+    .page,
+    .menu-overlay {
+        scrollbar-width: thin;
+        scrollbar-color: rgb(255 255 255 / 10%) transparent;
+    }
+}
+
+.page::-webkit-scrollbar,
+.menu-overlay::-webkit-scrollbar { width: 4px; }
+
+.page::-webkit-scrollbar-thumb,
+.menu-overlay::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 10%); }
 
 /* Inactive pages are out of the rendering altogether: display:none stops their animations and
    their repaint, which content-visibility:hidden did not do in every browser (audit 11/12/2026:
