@@ -90,7 +90,7 @@
     inset: 0;
     opacity: 0;
     transform: scale(0.96) translateY(10px);
-    transition: opacity 0.6s var(--ease-soft), transform 0.6s var(--ease-soft);
+    transition: opacity 0.42s var(--ease-soft), transform 0.42s var(--ease-soft);
     pointer-events: none;
     z-index: 1;
 }
@@ -169,9 +169,8 @@ svg:not([data-take]) > .sketch-frame-1 { visibility: visible; }
     color: var(--white);
     width: 36px;
     height: 36px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
     transition: color var(--dur-base) ease, transform 0.2s ease;
 }
 
@@ -179,11 +178,6 @@ svg:not([data-take]) > .sketch-frame-1 { visibility: visible; }
     color: var(--red);
     transform: scale(1.15);
 }
-
-/* Autoplay switched off: the play icon replaces the pause icon. */
-.icon-play { display: none; }
-.carousel-toggle.is-paused .icon-pause { display: none; }
-.carousel-toggle.is-paused .icon-play { display: block; }
 
 .carousel-dots {
     display: flex;
@@ -202,7 +196,7 @@ svg:not([data-take]) > .sketch-frame-1 { visibility: visible; }
     border-radius: 50%;
     background: rgb(255 255 255 / 25%);
     cursor: pointer;
-    transition: all var(--dur-base) ease;
+    transition: transform var(--dur-base) ease, background-color var(--dur-base) ease;
 }
 
 .carousel-dot.is-active {

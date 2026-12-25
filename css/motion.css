@@ -51,3 +51,26 @@
 @keyframes settle {
     from { transform: translateY(18px); }
 }
+
+
+/* Play and pause */
+
+/* The two icons share one place: one melts into the other instead of being swapped at once.
+   Opacity alone hides them: a hidden drawing with visible strokes (carousel.css) would show. */
+.carousel-toggle > svg,
+.film-player-toggle > svg,
+.site-model-autoturn > svg {
+    grid-area: 1 / 1;
+    transition: opacity 0.18s ease, scale 0.18s ease, filter 0.18s ease;
+}
+
+.carousel-toggle:not(.is-paused) > .icon-play,
+.carousel-toggle.is-paused > .icon-pause,
+.film-player:not(.is-playing) .film-player-icon-pause,
+.film-player.is-playing .film-player-icon-play,
+.site-model-autoturn[aria-pressed="true"] > .site-model-autoturn-play,
+.site-model-autoturn[aria-pressed="false"] > .site-model-autoturn-pause {
+    opacity: 0;
+    scale: 0.6;
+    filter: blur(3px);
+}

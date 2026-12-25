@@ -45,6 +45,7 @@ const MOVING = [
     '.floor-hint svg',
     '.pm-pin-dot',
     '.site-model-rail-chevron',
+    '.site-model-loader',
     '.scroll-line',
     '.patchwork-item--small .polaroid-img-wrap > svg',
     '.patchwork-item--small .polaroid-img-wrap > svg path',

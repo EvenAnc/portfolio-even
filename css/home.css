@@ -264,11 +264,7 @@
     .projects-shortcut-title { font-size: clamp(3rem, 12vw, 7rem); }
     .projects-shortcut-underline { width: 80%; }
 
-    /* Hidden until the shortcut scrolls into view (touch rule below). */
     .projects-shortcut-hint {
-        opacity: 0;
-        transition: all 0.6s var(--ease-back) 0.8s;
-        transform: translateY(-40px) scale(1.2) rotate(5deg);
         left: auto;
         right: -10px;
         top: -15px;
@@ -283,28 +279,21 @@
 }
 
 @media (hover: none), (pointer: coarse) {
-    /* Touch: the shortcut rises when it scrolls into view, and the hover effects are cancelled
-       (a hover left by a tap would stay). */
-    .projects-shortcut {
-        opacity: 0;
-        transform: translateY(20px) scale(0.97);
-        transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
-    }
-
-    .projects-shortcut.is-in-view {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-
+    /* Touch: the pencilled hint drops in when the shortcut scrolls into view, and the hover
+       effects are cancelled (a hover left by a tap would stay). */
     .projects-shortcut:hover { transform: none; }
     .projects-shortcut:hover .projects-shortcut-kicker { transform: translateY(18px) rotate(-4deg); }
     .projects-shortcut:hover .projects-shortcut-title { transform: none; }
     .projects-shortcut:hover .projects-shortcut-underline-path { stroke-dashoffset: 400; }
 
-    .projects-shortcut.is-in-view .projects-shortcut-hint {
-        opacity: 1;
-        transform: translateY(0) scale(1) rotate(5deg);
+    .projects-shortcut .projects-shortcut-hint { transition: opacity 0.35s var(--ease-back), transform 0.35s var(--ease-back); }
+
+    .projects-shortcut:not(.is-in-view) .projects-shortcut-hint {
+        opacity: 0;
+        transform: translateY(-40px) scale(1.2) rotate(5deg);
     }
+
+    .projects-shortcut.is-in-view .projects-shortcut-hint { transform: rotate(5deg); }
 }
 
 /* After the touch rules, so that a press still shrinks the shortcut there. */
@@ -587,7 +576,7 @@
        rules weigh as much as the hover rule and come after it, so a hover left by a tap changes
        nothing. */
     .notebook-signature {
-        transition: all 0.6s var(--ease-back) 0.8s;
+        transition: opacity 0.35s var(--ease-back) 0.1s, transform 0.35s var(--ease-back) 0.1s;
     }
 
     .notebook-section:not(.is-in-view) .notebook-signature {
@@ -596,7 +585,6 @@
 
     .notebook-section.is-in-view .notebook-sheet {
         transform: scale(1.02) rotate(-1deg);
-        transition-delay: 0.3s;
     }
 
     .notebook-section.is-in-view .notebook-signature {

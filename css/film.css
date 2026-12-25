@@ -275,10 +275,6 @@
 .film-player-toggle:hover,
 .film-player-fullscreen:hover { color: var(--red); }
 
-.film-player-toggle .film-player-icon-pause,
-.film-player.is-playing .film-player-toggle .film-player-icon-play { display: none; }
-.film-player.is-playing .film-player-toggle .film-player-icon-pause { display: block; }
-
 /* The hit zone is the whole bar height; the drawn line is 4px. touch-action: none keeps the
    finger on the timeline instead of scrolling the page. */
 .film-player-timeline {
@@ -335,8 +331,14 @@
 
 .film-player-time {
     flex: none;
+
+    /* The drawn figures are not all as wide as each other: without a fixed width, the timeline
+       beside them moved at every second. The script gives the number of characters. */
+    min-width: calc(var(--time-length, 11) * 0.56em);
     font-size: 1.05rem;
     opacity: 0.85;
+    text-align: right;
+    white-space: nowrap;
 }
 
 /* Full screen: the player fills the screen, with less padding. */

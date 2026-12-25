@@ -94,7 +94,7 @@ export function loadGreyLevels(url) {
  * Loads the description, the geometry and the textures of a model.
  * @returns {Promise<{desc: object, width: number, geometry: object, textures: object, vegetationUrl: string|null}>}
  */
-export async function loadModel(THREE, url, onStep) {
+export async function loadModel(THREE, url) {
     const base = new URL(url, window.location.href);
     const desc = await fetch(base).then(response => {
         if (!response.ok) throw new Error(`model ${response.status}`);
@@ -106,20 +106,16 @@ export async function loadModel(THREE, url, onStep) {
     // Phones get the site photo at half size: 4096 pixels take about 64 MB of graphics memory.
     const small = isPhone() || (navigator.deviceMemory || 8) <= 4;
     const siteName = small && names.siteSmall ? names.siteSmall : names.site;
-    const step = promise => promise.then(value => {
-        onStep();
-        return value;
-    });
     const [buffer, wood, woodNormal, woodRoughness, woodSide, site] = await Promise.all([
-        step(fetch(new URL(desc.bin, base)).then(response => {
+        fetch(new URL(desc.bin, base)).then(response => {
             if (!response.ok) throw new Error(`model data ${response.status}`);
             return response.arrayBuffer();
-        })),
-        step(loadTexture(THREE, loader, urlOf(names.wood), true)),
-        step(loadTexture(THREE, loader, urlOf(names.woodNormal), false)),
-        step(loadTexture(THREE, loader, urlOf(names.woodRoughness), false)),
-        step(loadTexture(THREE, loader, urlOf(names.woodSide), true)),
-        step(loadTexture(THREE, loader, urlOf(siteName), true)),
+        }),
+        loadTexture(THREE, loader, urlOf(names.wood), true),
+        loadTexture(THREE, loader, urlOf(names.woodNormal), false),
+        loadTexture(THREE, loader, urlOf(names.woodRoughness), false),
+        loadTexture(THREE, loader, urlOf(names.woodSide), true),
+        loadTexture(THREE, loader, urlOf(siteName), true),
     ]);
     const geometry = buildGeometry(THREE, desc, buffer);
     if (site) site.channel = 1;

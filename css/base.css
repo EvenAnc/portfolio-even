@@ -48,8 +48,8 @@
     --ease-gallery: cubic-bezier(0.2, 0.8, 0.2, 1);
     --dur-fast: 0.22s;
     --dur-base: 0.3s;
-    --dur-modal: 0.35s; /* image viewer and film player; MODAL_FADE_MS in js/core/dialog.js must match */
-    --dur-med: 0.55s;
+    --dur-modal: 0.25s; /* image viewer and film player; MODAL_FADE_MS in js/core/dialog.js must match */
+    --dur-med: 0.3s;
 
     /* Paused: js/sketch-idle.js moves it from one take to the next. Left to run, these animations
        made the browser rebuild the page at every frame, three takes or not. */

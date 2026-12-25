@@ -155,7 +155,9 @@ function updateBar() {
         if (video.buffered.start(i) <= video.currentTime + 0.5) loadedEnd = Math.max(loadedEnd, video.buffered.end(i));
     }
     buffered.style.width = duration ? `${Math.min(1, loadedEnd / duration) * 100}%` : '0';
-    timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(duration)}`;
+    const total = formatTime(duration);
+    timeLabel.style.setProperty('--time-length', String(`${total} / ${total}`.length));
+    timeLabel.textContent = `${formatTime(video.currentTime)} / ${total}`;
     timeline.setAttribute('aria-valuemax', String(Math.round(duration)));
     timeline.setAttribute('aria-valuenow', String(Math.round(video.currentTime)));
     timeline.setAttribute('aria-valuetext', formatTime(video.currentTime));

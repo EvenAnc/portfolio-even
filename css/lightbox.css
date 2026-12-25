@@ -50,7 +50,7 @@
     border-radius: 26px;
     background: var(--control-bg);
     z-index: 10010;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.25s ease;
 }
 
 .lightbox-tool,
@@ -62,7 +62,7 @@
     width: 44px;
     height: 44px;
     color: var(--muted);
-    transition: color var(--dur-base) ease, opacity 0.4s ease;
+    transition: color var(--dur-base) ease, opacity 0.25s ease;
 }
 
 .lightbox-close {
@@ -214,7 +214,7 @@
     border-radius: 12px;
     background: var(--control-bg);
     z-index: 10010;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.25s ease;
 }
 
 .lightbox-dots-track {
