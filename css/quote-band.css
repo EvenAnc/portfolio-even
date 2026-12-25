@@ -151,13 +151,11 @@
 @keyframes quote-arrive {
     0% {
         opacity: 0.22;
-        filter: blur(5px);
         transform: translateY(calc(-1 * var(--quote-drift)));
     }
 
     100% {
         opacity: 1;
-        filter: blur(0);
         transform: translateY(0);
     }
 }
