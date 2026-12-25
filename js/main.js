@@ -32,7 +32,7 @@ import { initFloorDescent } from './floor-descent.js?v=20261222';
 import { initBeforeAfter } from './before-after.js?v=20261222';
 import { initPaterrMap } from './paterr-map.js?v=20261222';
 import { initPaterrZoning } from './paterr-zoning.js?v=20261222';
-import { initPaterrModels } from './paterr-models.js?v=20261222';
+import { initPaterrModels } from './paterr-models.js?v=20261225b';
 import { initCopyEmail, initContactReveal, initContactForm } from './contact.js';
 
 // Delayed so that the preload does not compete with the first display.

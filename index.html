@@ -96,7 +96,7 @@
     <link rel="stylesheet" href="css/diploma.css">
     <link rel="stylesheet" href="css/site-model.css?v=20261222">
     <link rel="stylesheet" href="css/studies.css?v=20261222">
-    <link rel="stylesheet" href="css/lightbox.css?v=20261225">
+    <link rel="stylesheet" href="css/lightbox.css?v=20261225b">
     <link rel="stylesheet" href="css/film.css?v=20261222">
     <link rel="stylesheet" href="css/floor-descent.css?v=20261222">
     <link rel="stylesheet" href="css/before-after.css?v=20261222">
@@ -106,7 +106,7 @@
     <!-- Deferred: the libraries run in document order, then the application module. -->
     <script defer src="vendor/gsap-3.12.5/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt"></script>
     <script defer src="vendor/lenis-1.0.42/lenis.min.js" integrity="sha384-li4UtcFCH6QeUqR4JyV58/VgTprMuz9aauj+oWtew7V4Y7ZVjnvz5px9Y3UCG0Ea"></script>
-    <script type="module" src="js/main.js?v=20261225"></script>
+    <script type="module" src="js/main.js?v=20261225b"></script>
     <!-- Fetched in parallel rather than discovered one import level at a time. -->
     <link rel="modulepreload" href="js/core/env.js">
     <link rel="modulepreload" href="js/core/gsap-fallback.js">
@@ -134,10 +134,10 @@
     <link rel="modulepreload" href="js/before-after.js?v=20261222">
     <link rel="modulepreload" href="js/paterr-map.js?v=20261222">
     <link rel="modulepreload" href="js/paterr-zoning.js?v=20261222">
-    <link rel="modulepreload" href="js/paterr-models.js?v=20261222">
+    <link rel="modulepreload" href="js/paterr-models.js?v=20261225b">
     <link rel="modulepreload" href="js/contact.js">
     <link rel="modulepreload" href="js/core/state.js">
-    <link rel="modulepreload" href="js/i18n/dictionary.js?v=20261225">
+    <link rel="modulepreload" href="js/i18n/dictionary.js?v=20261225b">
     <link rel="modulepreload" href="js/core/dialog.js">
     <link rel="modulepreload" href="js/core/math.js">
     <link rel="modulepreload" href="js/core/addresses.js">
@@ -2832,6 +2832,15 @@
         <!-- Next arrow -->
         <button type="button" class="lightbox-arrow lightbox-arrow--next" aria-label="Suivant" data-i18n-aria="aria_next">
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" fill="currentColor"/></svg>
+        </button>
+
+        <!-- Next model (PATERR): same arrow as at the end of the pages -->
+        <button type="button" class="lightbox-next-gallery" hidden>
+            <span class="font-sketch" data-i18n="viewer_next_model">passer à la prochaine maquette</span>
+            <svg class="page-next-arrow" viewBox="0 0 60 30" fill="none" aria-hidden="true">
+                <path d="M2 15 C10 14, 30 13, 45 15" stroke-width="2" stroke-linecap="round"/>
+                <path d="M40 8 L48 15 L40 22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
         </button>
 
         <!-- Dots -->

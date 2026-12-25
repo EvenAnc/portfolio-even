@@ -6,7 +6,7 @@
 import { canonicalUrl } from '../core/addresses.js';
 import { state, emit, EVENTS } from '../core/state.js';
 import { readStored, writeStored, prefersReducedMotion } from '../core/env.js';
-import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261225';
+import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261225b';
 
 const LANGUAGES = ['fr', 'en'];
 

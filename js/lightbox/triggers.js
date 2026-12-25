@@ -4,7 +4,7 @@
  */
 
 import { isTouch, prefersReducedMotion } from '../core/env.js';
-import { openGallery, openSingleImage, showPlaceholder, setFadeEnabled } from './lightbox.js';
+import { openGallery, openSingleImage, setReturnFocus, showPlaceholder, setFadeEnabled } from './lightbox.js';
 
 /** Section cuts of the diploma project, which open the viewer. */
 export const SECTION_TRIGGER_SELECTOR = '[data-section-gallery] .section-stack-item';
@@ -102,10 +102,10 @@ function isOnHiddenSlide(element) {
     return Boolean(slide) && !slide.classList.contains('is-active');
 }
 
-function openOnClick(trigger, gallery, index) {
+function openOnClick(trigger, gallery, index, following = null) {
     trigger.addEventListener('click', () => {
         if (isOnHiddenSlide(trigger) || !isOnActivePage(trigger)) return;
-        traceFrameThen(trigger, () => openGallery(gallery, index));
+        traceFrameThen(trigger, () => openGallery(gallery, index, following));
     });
 }
 
@@ -137,12 +137,38 @@ function bindCarouselSheets() {
 
 // PATERR boards (prints, tracing paper, sketch variants): every [data-full] item of a
 // [data-gallery-group] opens that group as one gallery.
+function readGroup(group) {
+    // Carousel slides inside a group keep their own gallery.
+    const items = [...group.querySelectorAll('[data-full]')].filter(item => !item.closest('.carousel'));
+    const gallery = items.map(item => ({ url: item.dataset.full, altKey: item.dataset.i18nAria }));
+    return { group, items, gallery, following: null };
+}
+
+function bindGroup({ items, gallery, following }) {
+    items.forEach((item, index) => openOnClick(item, gallery, index, following));
+}
+
 function bindGalleryGroups() {
-    document.querySelectorAll('[data-gallery-group]').forEach(group => {
-        // Carousel slides inside a group keep their own gallery.
-        const items = [...group.querySelectorAll('[data-full]')].filter(item => !item.closest('.carousel'));
-        const gallery = items.map(item => ({ url: item.dataset.full, altKey: item.dataset.i18nAria }));
-        items.forEach((item, index) => openOnClick(item, gallery, index));
+    [...document.querySelectorAll('[data-gallery-group]:not([data-models-pair])')].map(readGroup).forEach(bindGroup);
+}
+
+// PATERR models: the viewer goes from one model to the next, always from its first photo. The page
+// follows underneath (paterr-models.js), so that closing the viewer leaves on the model just seen.
+function bindModels() {
+    document.querySelectorAll('[data-models-switch]').forEach(root => {
+        const models = [...root.querySelectorAll('[data-models-pair]')].map(readGroup);
+        models.forEach((model, index) => {
+            const next = models[(index + 1) % models.length];
+            model.following = {
+                firstUrl: next.gallery[0].url,
+                open: () => {
+                    next.group.dispatchEvent(new CustomEvent('model-opened', { bubbles: true }));
+                    openGallery(next.gallery, 0, next.following);
+                    setReturnFocus(next.items[0]);
+                },
+            };
+        });
+        models.forEach(bindGroup);
     });
 }
 
@@ -174,5 +200,6 @@ export function initLightboxTriggers() {
     bindDrawings();
     bindCarouselSheets();
     bindGalleryGroups();
+    bindModels();
     bindSingleImages();
 }

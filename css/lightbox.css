@@ -250,6 +250,34 @@
     transform: scale(1.35);
 }
 
+/* PATERR models: on to the next one, with the arrow of the end of the pages. It stays when the other
+   controls fade out: it says that there is more to see. */
+.lightbox-next-gallery {
+    position: absolute;
+    right: var(--edge-right);
+    bottom: var(--edge-bottom);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+    border-radius: 18px;
+    background: var(--control-bg);
+    font-size: 1.9rem;
+    line-height: 1;
+    color: var(--white);
+    z-index: 10010;
+    transition: color var(--dur-base);
+}
+
+.lightbox-next-gallery[hidden] { display: none; }
+.lightbox-next-gallery:hover { color: var(--red); }
+
+.lightbox-next-gallery .page-next-arrow {
+    flex: none;
+    width: 48px;
+    height: 24px;
+}
+
 /* The controls fade out while the visitor is idle. */
 .lightbox.is-controls-hidden .lightbox-tools,
 .lightbox.is-controls-hidden .lightbox-arrow,
@@ -297,6 +325,18 @@
     }
 
     .lightbox-dots { bottom: calc(var(--edge-bottom) + 54px); }
+
+    /* On the line of the dots. */
+    .lightbox-next-gallery { bottom: calc(var(--edge-bottom) + 50px); }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+    /* No room beside the dots: just above them. */
+    .lightbox-next-gallery {
+        bottom: calc(var(--edge-bottom) + 84px);
+        min-height: 44px;
+        font-size: 1.7rem;
+    }
 }
 
 @media (max-width: 341px) {
@@ -349,6 +389,17 @@
         bottom: auto;
         left: calc(var(--edge-left) + 10px);
         transform: translateY(-50%);
+    }
+
+    /* Between the tools and the next arrow, as narrow as they are. */
+    .lightbox-next-gallery {
+        bottom: calc(var(--edge-bottom) + 52px);
+        flex-direction: column;
+        gap: 4px;
+        width: 66px;
+        padding: 6px 2px;
+        font-size: 1.15rem;
+        text-align: center;
     }
 
     .lightbox-dots-track { flex-direction: column; }
