@@ -60,6 +60,11 @@ function trickle(images, isWanted) {
  */
 export function watchPageImages(pageEl) {
     if (imageWatcher) imageWatcher.disconnect();
+    // The still of a video has no lazy loading of its own: named here, it waits for its page to open.
+    pageEl.querySelectorAll('video[data-poster]').forEach(video => {
+        video.poster = video.dataset.poster;
+        video.removeAttribute('data-poster');
+    });
     const run = ++trickleRun;
     const images = [...pageEl.querySelectorAll('img[loading="lazy"]:not([data-stay-lazy])')];
     const slides = [...pageEl.querySelectorAll('img[loading="lazy"][data-stay-lazy]')];

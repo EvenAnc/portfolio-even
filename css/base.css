@@ -292,3 +292,20 @@ textarea:focus-visible,
         z-index: -1;
     }
 }
+
+
+/* Effects drawn ahead (js/warm-up.js) */
+
+/* Too faint to be seen, yet really drawn: at an opacity of 0 the browser would skip it. */
+.warm-up {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    contain: strict;
+    z-index: -1; /* under the page: over it, the texts lost some sharpness meanwhile */
+    opacity: 0.004;
+    pointer-events: none;
+}

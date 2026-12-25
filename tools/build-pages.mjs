@@ -12,6 +12,8 @@ import { PAGE_SLUGS, SITE_URL, canonicalUrl } from '../js/core/addresses.js';
 
 // Nothing to read there yet: they open, but search engines are asked to skip them.
 const EMPTY_PAGES = ['project-4', 'hobbies'];
+// Pages with a picture on the first screen.
+const OPENS_ON_A_PICTURE = ['projects', 'project-2', 'project-diploma', 'drawings', 'diploma'];
 const PAGE_BLOCK = /^ {8}<section class="page[ "][^\n]*id="page-([a-z0-9-]+)">\n[\s\S]*?^ {8}<\/section>$/gm;
 
 const isCheck = process.argv.includes('--check');
@@ -49,6 +51,14 @@ function structuredData(pageId, title, description) {
     }, null, 2).replace(/^/gm, '    ');
 }
 
+// Asked for with the page, without waiting for the styles: it shows sooner.
+function firstPicturePreload(source, pageId) {
+    if (!OPENS_ON_A_PICTURE.includes(pageId)) return '';
+    const page = source.slice(source.indexOf(`id="page-${pageId}"`));
+    const [, src, srcset, sizes] = page.match(/<img [^>]*?src="([^"]+)" srcset="([^"]+)" sizes="([^"]+)"/);
+    return `    <link rel="preload" href="${src}" as="image" imagesrcset="${srcset}" imagesizes="${sizes}" fetchpriority="high">\n`;
+}
+
 function buildHead(source, pageId) {
     const [title, description] = PAGE_META.fr[pageId];
     const french = canonicalUrl(pageId, 'fr');
@@ -69,8 +79,8 @@ function buildHead(source, pageId) {
     swap(/<link rel="alternate" hreflang="en"[^>]*>/, `<link rel="alternate" hreflang="en" href="${canonicalUrl(pageId, 'en')}">`);
     swap(/<link rel="alternate" hreflang="x-default"[^>]*>/, `<link rel="alternate" hreflang="x-default" href="${french}">`);
     swap(/(?<=<script type="application\/ld\+json">\n)[\s\S]*?(?=\n {4}<\/script>)/, structuredData(pageId, title, description));
-    // The poster of the home film is of no use here.
-    swap(/ {4}<link rel="preload" href="assets\/video\/film-poster\.webp"[^\n]*\n/, '');
+    // Its own first picture instead of the poster of the home film.
+    swap(/ {4}<link rel="preload" href="assets\/video\/film-poster\.webp"[^\n]*\n/, firstPicturePreload(source, pageId));
     return html;
 }
 
@@ -79,9 +89,11 @@ function buildPage(source, pageId) {
     const html = buildHead(source, pageId).replace(PAGE_BLOCK, (block, id) => {
         seen.push(id);
         const resting = block.replace('<section class="page is-active"', '<section class="page"');
-        if (id !== pageId) return `        <template data-page>\n${resting}\n        </template>`;
+        // The pictures of the other pages wait until they are wanted.
+        if (id !== pageId) return `        <template data-page>\n${resting.replace(/<img (?![^>]* loading=)/g, '<img loading="lazy" ')}\n        </template>`;
+        const opening = OPENS_ON_A_PICTURE.includes(id) ? resting.replace(/<img [^>]*>/, tag => tag.replace(' loading="lazy"', '')) : resting;
         // On display from the start, before any script; alone in its file, it takes the main heading.
-        return resting.replace('<section class="page', '<section class="page is-active').replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/, '<h1$1>$2</h1>');
+        return opening.replace('<section class="page', '<section class="page is-active').replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/, '<h1$1>$2</h1>');
     });
     const missing = Object.keys(PAGE_SLUGS).filter(id => !seen.includes(id));
     if (missing.length || seen.length !== Object.keys(PAGE_SLUGS).length) throw new Error(`Pages not found in index.html: ${missing}`);

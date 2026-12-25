@@ -39,6 +39,9 @@ function buildGeometry(THREE, desc, buffer) {
 const BITMAPS = typeof createImageBitmap === 'function'
     && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
+// 7 MB in all: the pictures of the page the visitor is reading go first.
+const IN_BACKGROUND = { priority: 'low' };
+
 /**
  * Loads a texture. The image is decoded off the main thread (createImageBitmap): decoded by the
  * graphics upload instead, the large site photo froze the page when the 3D appeared (Even,
@@ -47,7 +50,7 @@ const BITMAPS = typeof createImageBitmap === 'function'
 function loadTexture(THREE, loader, url, isColour) {
     if (!url) return Promise.resolve(null);
     const loaded = BITMAPS
-        ? fetch(url)
+        ? fetch(url, IN_BACKGROUND)
             .then(response => {
                 if (!response.ok) throw new Error(`texture ${response.status}`);
                 return response.blob();
@@ -96,7 +99,7 @@ export function loadGreyLevels(url) {
  */
 export async function loadModel(THREE, url) {
     const base = new URL(url, window.location.href);
-    const desc = await fetch(base).then(response => {
+    const desc = await fetch(base, IN_BACKGROUND).then(response => {
         if (!response.ok) throw new Error(`model ${response.status}`);
         return response.json();
     });
@@ -107,7 +110,7 @@ export async function loadModel(THREE, url) {
     const small = isPhone() || (navigator.deviceMemory || 8) <= 4;
     const siteName = small && names.siteSmall ? names.siteSmall : names.site;
     const [buffer, wood, woodNormal, woodRoughness, woodSide, site] = await Promise.all([
-        fetch(new URL(desc.bin, base)).then(response => {
+        fetch(new URL(desc.bin, base), IN_BACKGROUND).then(response => {
             if (!response.ok) throw new Error(`model data ${response.status}`);
             return response.arrayBuffer();
         }),
