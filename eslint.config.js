@@ -57,7 +57,7 @@ const styleRules = {
 
 export default [
     // sketch-frames-takes.js: data written by a script (precomputed frame lines), not code.
-    { ignores: ['vendor/**', 'js/sketch-frames-takes.js'] },
+    { ignores: ['vendor/**', 'js/sketch-frames-takes.js', 'build/**'] },
     js.configs.recommended,
     {
         linterOptions: { reportUnusedDisableDirectives: 'error' },
@@ -70,9 +70,7 @@ export default [
             sourceType: 'module',
             globals: {
                 ...globals.browser,
-                // Classic scripts loaded before the modules.
-                gsap: 'readonly',
-                Lenis: 'readonly',
+                scheduler: 'readonly',
             },
         },
     },
@@ -93,6 +91,6 @@ export default [
     },
     {
         files: ['eslint.config.js', 'tools/**/*.mjs'],
-        languageOptions: { ecmaVersion: 2021, sourceType: 'module', globals: globals.node },
+        languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: globals.node },
     },
 ];

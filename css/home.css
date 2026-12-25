@@ -20,11 +20,16 @@
     user-select: none;
 }
 
-/* will-change: promoted ahead of the entrance animation. */
+/* Hands over to the header logo once the page has scrolled (hero.js). */
 .hero-logo-wrap {
     text-align: center;
     z-index: 2;
-    will-change: opacity, transform;
+    transition: opacity 0.28s var(--ease-out), transform 0.28s var(--ease-out);
+}
+
+.page.is-scrolled .hero-logo-wrap {
+    opacity: 0;
+    transform: translateY(-50px);
 }
 
 .hero-logo {
@@ -32,11 +37,10 @@
     line-height: 0.85;
     color: var(--white);
     text-transform: uppercase;
-    will-change: transform, filter;
-    animation: sketch-wobble-hero var(--sketch-timing);
+    filter: url("#sketch-1");
 }
 
-/* Starts invisible: the script animates the entrance. */
+/* Its entrance: motion.css. */
 .hero-profession {
     font-family: var(--font-display);
     font-size: clamp(1rem, 2.2vw, 1.6rem);
@@ -45,11 +49,9 @@
     text-transform: uppercase;
     color: var(--red);
     margin-top: 14px;
-    opacity: 0;
 }
 
-/* Small body, spaced capitals, muted white: the line must not compete with the logo. It enters
-   after the profession line so the first second stays light. */
+/* Small body, spaced capitals, muted white: the line must not compete with the logo. */
 .hero-seeking {
     font-family: var(--font-body);
     font-size: clamp(0.68rem, 1.5vw, 0.82rem);
@@ -58,7 +60,6 @@
     text-transform: uppercase;
     color: rgb(255 255 255 / 62%);
     margin-top: 22px;
-    opacity: 0;
 }
 
 .scroll-invite {
@@ -71,7 +72,10 @@
     align-items: center;
     gap: 8px;
     z-index: 3;
+    transition: opacity 0.28s var(--ease-out);
 }
+
+.page.is-scrolled .scroll-invite { opacity: 0; }
 
 /* The line carries the dimming, so the label beside it stays at full contrast. It uses colour
    rather than opacity, which the pulse animation already drives. */
@@ -102,13 +106,6 @@
     }
 }
 
-/* The hero logo has its own variant of sketch-wobble. */
-@keyframes sketch-wobble-hero {
-    0%, 33% { filter: url("#sketch-1") drop-shadow(0 0 0 transparent); }
-    34%, 66% { filter: url("#sketch-2") drop-shadow(0 0 0 transparent); }
-    67%, 100% { filter: url("#sketch-3") drop-shadow(0 0 0 transparent); }
-}
-
 @keyframes scroll-pulse {
     0% {
         transform: scaleY(1);
@@ -124,12 +121,10 @@
 
 /* Showcase */
 
-/* Starts invisible: the script animates the entrance. */
+/* Its entrance: motion.css. */
 .home-showcase {
     padding: 0 60px;
     margin-bottom: 110px;
-    opacity: 0;
-    will-change: opacity, transform;
 }
 
 .home-showcase .frame-wrap {
@@ -177,7 +172,6 @@
     -webkit-user-select: none;
     user-select: none;
     transition: transform var(--dur-med) var(--ease-out);
-    will-change: opacity, transform;
 }
 
 .projects-shortcut-kicker {
@@ -188,7 +182,7 @@
     z-index: 2;
     pointer-events: none;
     transition: transform var(--dur-med) var(--ease-out), color var(--dur-fast);
-    animation: sketch-wobble var(--sketch-timing);
+    filter: url("#sketch-1");
 }
 
 .projects-shortcut-title {
@@ -234,7 +228,7 @@
     font-size: 3rem;
     color: var(--red);
     white-space: nowrap;
-    animation: sketch-wobble var(--sketch-timing);
+    filter: url("#sketch-1");
     transform: translateY(-8px) rotate(4deg);
 }
 
@@ -245,7 +239,7 @@
     transform: scaleX(-1);
 }
 
-.projects-shortcut-hint-arrow path:first-child { animation: sketch-wobble var(--sketch-timing); }
+.projects-shortcut-hint-arrow path:first-child { filter: url("#sketch-1"); }
 .projects-shortcut:hover { transform: scale(1.03); }
 
 .projects-shortcut:hover .projects-shortcut-kicker {
@@ -321,7 +315,9 @@
 
 /* Projects preview */
 
-/* The top of the projects page seen through a window that fades into the page background: a
+/* There from the start, like everything else: it used to fade in once reached, and seemed to be
+   missing at first (Even, 25/12/2026).
+   The top of the projects page seen through a window that fades into the page background: a
    gradient laid over it, cheaper than a mask on every engine. The whole window is one link. */
 .projects-preview {
     display: block;
@@ -334,21 +330,6 @@
     cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
-    opacity: 0;
-    transform: translateY(40px);
-    transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
-}
-
-.projects-preview.is-revealed {
-    opacity: 1;
-    transform: none;
-}
-
-/* Firefox redrew the rotated polaroids of this block at every frame of its fade-in
-   (home page 49 instead of 55 images/s while scrolling): a layer of its own lets it
-   move the block as a whole. */
-@supports (-moz-appearance: none) {
-    .projects-preview { will-change: transform, opacity; }
 }
 
 .projects-preview-window {
@@ -425,20 +406,6 @@
     .projects-preview:active .projects-preview-cta { color: var(--red); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .projects-preview,
-    .projects-patchwork--preview {
-        opacity: 1;
-        transform: none;
-    }
-}
-
-/* Once the page is on display the entrance is over: the layer promotion is dropped. */
-.page.is-active .home-showcase,
-.page.is-active .projects-shortcut {
-    will-change: auto;
-}
-
 
 /* Notebook */
 
@@ -487,6 +454,10 @@
 /* Hovering the section unrolls the paper and the torn edges morph. */
 .notebook-section:hover .notebook-sheet {
     transform: scale(1.015, 1.07);
+}
+
+/* Only while the sheet is not an image yet: a moving outline is drawn again at every frame. */
+.notebook-section:hover .notebook-sheet:not(.is-prerendered) {
     clip-path: polygon(0% 3.5%, 10% 2.2%, 25% 3.8%, 40% 2%, 55% 4.2%, 70% 2.2%, 85% 3.8%, 100% 2.2%, 100% 96.2%, 85% 97.5%, 70% 96.2%, 55% 97.8%, 40% 96.2%, 25% 97.5%, 10% 96.2%, 0% 97.5%);
 }
 
@@ -498,6 +469,7 @@
     background-color: transparent;
     background-repeat: no-repeat;
     background-size: 100% 100%;
+    transition: transform 0.8s var(--ease-sheet);
 }
 
 .notebook-sheet.is-prerendered::before,
@@ -599,7 +571,7 @@
     height: 60px;
 }
 
-.signature-arrow path:first-child { animation: sketch-wobble var(--sketch-timing); }
+.signature-arrow path:first-child { filter: url("#sketch-1"); }
 
 .signature-name {
     font-size: 3rem;

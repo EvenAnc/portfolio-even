@@ -144,15 +144,16 @@
     inset: -10px;
 }
 
-/* The arrow is drawn three times; the strokes show in turn, like a three-frame flipbook. */
+/* The arrow is drawn three times; the strokes show in turn, like a three-frame flipbook, moved on
+   by the clock of the boiling lines (js/sketch-idle.js). */
 .sketch-frame-1,
 .sketch-frame-2,
-.sketch-frame-3 {
-    animation: frame-toggle 0.45s infinite;
-}
+.sketch-frame-3 { visibility: hidden; }
 
-.sketch-frame-2 { animation-delay: 0.15s; }
-.sketch-frame-3 { animation-delay: 0.3s; }
+[data-take="1"] > .sketch-frame-1,
+[data-take="2"] > .sketch-frame-2,
+[data-take="3"] > .sketch-frame-3,
+svg:not([data-take]) > .sketch-frame-1 { visibility: visible; }
 
 /* Controls of the comic carousel: play or pause, dots, timer, counter. */
 .carousel-controls {
@@ -336,11 +337,6 @@
         position: absolute;
         inset: -14px -13px;
     }
-}
-
-@keyframes frame-toggle {
-    0%, 33.32% { opacity: 1; }
-    33.33%, 100% { opacity: 0; }
 }
 
 

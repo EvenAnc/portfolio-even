@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- Written by tools/build-pages.mjs from index.html: do not edit, run "npm run pages". -->
+<!-- Written by tools/build-pages.mjs from index.html: do not edit, run "npm run build". -->
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- Content Security Policy: own files, plus the three services the page talks to (fonts,
          audience measurement, form delivery). No inline script or style is allowed. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://formsubmit.co https://cloudflareinsights.com https://liens.even-anc.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action https://formsubmit.co">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NJiMEWzA3JEOobRyWgfaZywfGBWcLONe7L6siigpkew=' https://static.cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://formsubmit.co https://cloudflareinsights.com https://liens.even-anc.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action https://formsubmit.co">
     <title>Hobbies | Even ANICET</title>
     <meta name="description" content="Moto, projets personnels et travaux hors école d'Even ANICET.">
     <meta name="robots" content="noindex, follow">
@@ -93,109 +93,20 @@
     }
     </script>
 
-    <link rel="stylesheet" href="css/fonts-google.css?v=20261211">
+    <!-- Which page and language to show is known before the first image: see motion.css. The hash
+         of this script is in the policy above (tools/build.mjs). -->
+    <script>(function(r,l){try{l=new URLSearchParams(location.search).get('lang')||localStorage.getItem('lang')}catch(e){}if(location.hash.length>1||(l||navigator.language||'').slice(0,2)!=='fr'){r.classList.add('is-settling');setTimeout(function(){r.classList.remove('is-settling')},3000)}})(document.documentElement)</script>
 
     <!-- Preload the site font: without it the text first shows in a fallback font, then jumps. -->
     <link rel="preload" href="fonts/SkribblughRegular-XGW02.woff2" as="font" type="font/woff2" crossorigin>
-
-    <!-- Order matters: base, then shared pieces (layout, menu, frame), then one file per
-         component, then the reduced-motion overrides last. -->
-    <link rel="stylesheet" href="css/base.css?v=20261225c">
-    <link rel="stylesheet" href="css/layout.css?v=20261222">
-    <link rel="stylesheet" href="css/menu.css">
-    <link rel="stylesheet" href="css/frame.css?v=20261222">
-    <link rel="stylesheet" href="css/home.css?v=20261222">
-    <link rel="stylesheet" href="css/contact.css?v=20261222">
-    <link rel="stylesheet" href="css/projects-hub.css?v=20261222">
-    <link rel="stylesheet" href="css/project-detail.css?v=20261225c">
-    <link rel="stylesheet" href="css/carousel.css?v=20261225c">
-    <link rel="stylesheet" href="css/drawings.css?v=20261222">
-    <link rel="stylesheet" href="css/quote-band.css?v=20261222">
-    <link rel="stylesheet" href="css/diploma.css">
-    <link rel="stylesheet" href="css/site-model.css?v=20261225c">
-    <link rel="stylesheet" href="css/studies.css?v=20261222">
-    <link rel="stylesheet" href="css/lightbox.css?v=20261225b">
-    <link rel="stylesheet" href="css/film.css?v=20261225c">
-    <link rel="stylesheet" href="css/floor-descent.css?v=20261222">
-    <link rel="stylesheet" href="css/before-after.css?v=20261222">
-    <link rel="stylesheet" href="css/paterr.css?v=20261225c">
-    <link rel="stylesheet" href="css/reduced-motion.css?v=20261225">
-
-    <!-- Deferred: the libraries run in document order, then the application module. -->
-    <script defer src="js/unwrap-pages.js"></script>
-    <script defer src="vendor/gsap-3.12.5/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt"></script>
-    <script defer src="vendor/lenis-1.0.42/lenis.min.js" integrity="sha384-li4UtcFCH6QeUqR4JyV58/VgTprMuz9aauj+oWtew7V4Y7ZVjnvz5px9Y3UCG0Ea"></script>
-    <script type="module" src="js/main.js?v=20261225b"></script>
-    <!-- Fetched in parallel rather than discovered one import level at a time. -->
-    <link rel="modulepreload" href="js/core/env.js">
-    <link rel="modulepreload" href="js/core/gsap-fallback.js">
-    <link rel="modulepreload" href="js/i18n/i18n.js">
-    <link rel="modulepreload" href="js/lightbox/lightbox.js">
-    <link rel="modulepreload" href="js/lightbox/triggers.js">
-    <link rel="modulepreload" href="js/favicon.js">
-    <link rel="modulepreload" href="js/low-power.js">
-    <link rel="modulepreload" href="js/preload.js">
-    <link rel="modulepreload" href="js/page-scroll.js">
-    <link rel="modulepreload" href="js/hero.js">
-    <link rel="modulepreload" href="js/router.js">
-    <link rel="modulepreload" href="js/menu.js">
-    <link rel="modulepreload" href="js/notebook.js?v=20261222">
-    <link rel="modulepreload" href="js/carousel.js">
-    <link rel="modulepreload" href="js/site-model/index.js?v=20261222">
-    <link rel="modulepreload" href="js/sketch-frames.js?v=20261211">
-    <link rel="modulepreload" href="js/sketch-idle.js?v=20261225">
-    <link rel="modulepreload" href="js/sketchbook.js">
-    <link rel="modulepreload" href="js/touch-reveal.js">
-    <link rel="modulepreload" href="js/projects-preview.js">
-    <link rel="modulepreload" href="js/film-preview.js?v=20261222">
-    <link rel="modulepreload" href="js/keyboard-activation.js">
-    <link rel="modulepreload" href="js/floor-descent.js?v=20261222">
-    <link rel="modulepreload" href="js/before-after.js?v=20261222">
-    <link rel="modulepreload" href="js/paterr-map.js?v=20261222">
-    <link rel="modulepreload" href="js/paterr-zoning.js?v=20261222">
-    <link rel="modulepreload" href="js/paterr-models.js?v=20261225b">
-    <link rel="modulepreload" href="js/contact.js">
-    <link rel="modulepreload" href="js/core/state.js">
-    <link rel="modulepreload" href="js/i18n/dictionary.js?v=20261225b">
-    <link rel="modulepreload" href="js/core/dialog.js">
-    <link rel="modulepreload" href="js/core/math.js">
-    <link rel="modulepreload" href="js/core/addresses.js">
-    <link rel="modulepreload" href="js/lightbox/fit.js">
-    <link rel="modulepreload" href="js/lightbox/dots.js">
-    <link rel="modulepreload" href="js/lightbox/gestures.js">
-    <link rel="modulepreload" href="js/lightbox/pdf-renderer.js">
-    <link rel="modulepreload" href="js/core/device.js">
-    <link rel="modulepreload" href="js/core/loading.js">
-    <link rel="modulepreload" href="js/header.js">
-    <link rel="modulepreload" href="js/core/swipe.js">
-    <link rel="modulepreload" href="js/site-model/loader.js?v=20261222">
-    <link rel="modulepreload" href="js/site-model/scene.js?v=20261222">
-    <link rel="modulepreload" href="js/site-model/sheet.js?v=20261222">
-    <link rel="modulepreload" href="js/site-model/motion.js">
-    <link rel="modulepreload" href="js/site-model/overlay.js">
-    <link rel="modulepreload" href="js/site-model/sun.js">
-    <link rel="modulepreload" href="js/site-model/polaroid.js">
-    <link rel="modulepreload" href="js/sketch-noise.js?v=20261211">
-    <link rel="modulepreload" href="js/sketch-frames-takes.js?v=20261211">
-    <link rel="modulepreload" href="js/film-player.js?v=20261222">
-    <link rel="modulepreload" href="js/site-model/surface-grid.js">
-    <link rel="modulepreload" href="js/site-model/render-loop.js">
+    <!-- Written by "npm run build" from css/ and js/. -->
+    <link rel="stylesheet" href="build/site.css?v=725ea693b2">
+    <script defer src="build/site.js?v=9a86d49a6f"></script>
 </head>
 <body>
 
     <!-- Skip link: first element reached by Tab, jumps past the header and menu to the content. -->
     <a class="skip-link" href="#page-wrapper" data-i18n="skip_link">Aller au contenu</a>
-
-    <!-- Every page is revealed by script: without it, leave at least a
-         name and a way to get in touch. -->
-    <noscript>
-        <div class="noscript-notice">
-            <p class="noscript-notice-title">Even ANICET</p>
-            <p>Architecte d'intérieur · Interior architect</p>
-            <p>Ce portfolio a besoin de JavaScript pour s'afficher.<br>This portfolio needs JavaScript to be displayed.</p>
-            <p><a href="mailto:even.anicet@gmail.com">even.anicet@gmail.com</a></p>
-        </div>
-    </noscript>
 
     <!-- SVG filters -->
     <svg class="svg-filters" width="0" height="0" aria-hidden="true">
@@ -357,8 +268,8 @@
                             aria-label="Voir le film en entier, avec le son" data-i18n-aria="aria_film_open"
                             data-film-hd="assets/video/film-v12-1440.mp4" data-film-sd="assets/video/film-v12-720.mp4"
                             data-film-poster="assets/video/film-poster.webp">
-                        <video class="film-preview-video" muted playsinline loop preload="none" disablepictureinpicture
-                               poster="assets/video/film-poster.webp" data-src="assets/video/film-v12-cadre-720.mp4"
+                        <img class="film-preview-poster" src="assets/video/film-poster.webp" alt="" width="1280" height="720">
+                        <video class="film-preview-video" muted playsinline preload="none" disablepictureinpicture data-src="assets/video/film-v12-cadre-720.mp4" data-start="24" data-loop-from="2.75"
                                width="1280" height="720" aria-hidden="true" tabindex="-1"></video>
                         <span class="film-preview-badge" aria-hidden="true">
                             <svg class="film-preview-badge-icon" viewBox="0 0 40 40">
@@ -396,9 +307,57 @@
             </a>
 
             <!-- Projects preview: the top of the projects page, fading into the dark.
-                 The cards are copied in by js/projects-preview.js. -->
+                 The cards are copied from the projects page by tools/build.mjs. -->
             <a href="projets" class="projects-preview" data-target="projects" aria-label="Voir tous les projets" data-i18n-aria="aria_projects_preview">
-                <div class="projects-preview-window" aria-hidden="true"></div>
+                <div class="projects-preview-window" aria-hidden="true"><!-- copy of the cards --><div class="projects-patchwork projects-patchwork--preview">
+                    <div class="patchwork-item patchwork-item--large patchwork-item--left">
+                        <div class="polaroid-card polaroid-card--dated">
+                            <div class="polaroid-img-wrap">
+                                <img src="assets/opt/mirage.webp" alt="" draggable="false" loading="lazy" class="polaroid-img" width="1000" height="707">
+                            </div>
+                            <div class="polaroid-tape"></div>
+                            <div class="polaroid-label">
+                                <span class="polaroid-label-head">
+                                    <span class="polaroid-label-mark font-sketch">#</span>
+                                    <span class="polaroid-label-text font-sketch" data-i18n="proj_01_title">PROJET DE DIPLÔME</span>
+                                </span>
+                                <span class="polaroid-label-date font-sketch">2025</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="patchwork-item patchwork-item--medium patchwork-item--right">
+                        <div class="polaroid-card polaroid-card--dated">
+                            <div class="polaroid-img-wrap">
+                                <img src="assets/opt/paterr-icone.webp" alt="" draggable="false" loading="lazy" class="polaroid-img" width="1000" height="707">
+                            </div>
+                            <div class="polaroid-tape"></div>
+                            <div class="polaroid-label">
+                                <span class="polaroid-label-head">
+                                    <span class="polaroid-label-mark font-sketch">#</span>
+                                    <span class="polaroid-label-text font-sketch" data-i18n="proj_02_title">PATERR SUISSE</span>
+                                </span>
+                                <span class="polaroid-label-date font-sketch">2026</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="patchwork-item patchwork-item--medium patchwork-item--right">
+                        <div class="polaroid-card polaroid-card--dated">
+                            <div class="polaroid-img-wrap">
+                                <img src="assets/opt/synthese-etudes-carre.webp" alt="" draggable="false" loading="lazy" class="polaroid-img" width="900" height="930">
+                            </div>
+                            <div class="polaroid-tape"></div>
+                            <div class="polaroid-label">
+                                <span class="polaroid-label-head">
+                                    <span class="polaroid-label-mark font-sketch">#</span>
+                                    <span class="polaroid-label-text font-sketch" data-i18n="proj_03_title">SYNTHÈSE D'ÉTUDES</span>
+                                </span>
+                                <span class="polaroid-label-date font-sketch">2022<svg class="polaroid-label-arrow" viewBox="0 0 40 14" aria-hidden="true"><path d="M3 8 C 12 6, 22 9, 34 7 M28 2.5 L35.5 7 L28.5 11.5"/></svg><span class="visually-hidden" data-i18n="proj_dates_to">à</span>2025</span>
+                            </div>
+                        </div>
+                    </div>
+                </div><!-- end of the copy --></div>
                 <span class="projects-preview-cta font-sketch" aria-hidden="true">
                     <span data-i18n="preview_cta">voir tous les projets</span>
                     <svg class="projects-preview-cta-arrow" viewBox="0 0 60 30" fill="none">
@@ -678,8 +637,8 @@
                                     aria-label="Voir le film PATERR en entier, avec le son" data-i18n-aria="aria_pater_film_open"
                                     data-film-hd="assets/video/pater-v12-1440.mp4" data-film-sd="assets/video/pater-v12-720.mp4"
                                     data-film-poster="assets/video/pater-poster.webp">
-                                <video class="film-preview-video" muted playsinline loop preload="none" disablepictureinpicture
-                                       poster="assets/video/pater-poster.webp" data-src="assets/video/pater-v12-cadre-720.mp4"
+                                <img class="film-preview-poster" src="assets/video/pater-poster.webp" alt="" width="1280" height="720" loading="lazy">
+                                <video class="film-preview-video" muted playsinline preload="none" disablepictureinpicture data-src="assets/video/pater-v12-cadre-720.mp4" data-start="10.25" data-loop-from="2.75"
                                        width="1280" height="720" aria-hidden="true" tabindex="-1"></video>
                                 <span class="film-preview-badge" aria-hidden="true">
                                     <svg class="film-preview-badge-icon" viewBox="0 0 40 40">
@@ -1496,8 +1455,8 @@
                                     aria-label="Voir le film MIRAGE en entier, avec le son" data-i18n-aria="aria_mirage_film_open"
                                     data-film-hd="assets/video/mirage-1440.mp4" data-film-sd="assets/video/mirage-720.mp4"
                                     data-film-poster="assets/video/mirage-poster.webp">
-                                <video class="film-preview-video" muted playsinline loop preload="none" disablepictureinpicture
-                                       poster="assets/video/mirage-poster.webp" data-src="assets/video/mirage-cadre-720.mp4"
+                                <img class="film-preview-poster" src="assets/video/mirage-poster.webp" alt="" width="1280" height="720" loading="lazy">
+                                <video class="film-preview-video" muted playsinline preload="none" disablepictureinpicture data-src="assets/video/mirage-cadre-720.mp4" data-start="26.5" data-loop-from="2.75"
                                        width="1280" height="720" aria-hidden="true" tabindex="-1"></video>
                                 <span class="film-preview-badge" aria-hidden="true">
                                     <svg class="film-preview-badge-icon" viewBox="0 0 40 40">
@@ -2704,7 +2663,7 @@
         </template>
 
         <!-- Page: hobbies -->
-        <section class="page" id="page-hobbies">
+        <section class="page is-active" id="page-hobbies">
             <div class="page-inner">
                 <div class="page-heading">
                     <span class="page-num">05</span>
@@ -2884,6 +2843,8 @@
 
     <!-- Cookieless audience measurement. Low priority, so that it never competes with the page;
          no integrity hash, because the provider updates the file. -->
+    <!-- A light, blurred preview behind every picture, shown until the picture itself is drawn. -->
+    <link rel="stylesheet" href="build/previews.css?v=1b85dc86ec">
     <script defer fetchpriority="low" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b3319e6ffcba481591e31f55c9d81cdc"}'></script>
     <script defer src="js/visite.js?v=20261225"></script>
 </body>

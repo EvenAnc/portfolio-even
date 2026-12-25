@@ -3,12 +3,10 @@
  * other without importing each other.
  */
 
-/** What every module may read: the language, the page on display and its scroll instance. */
+/** What every module may read: the language, and the page on display. */
 export const state = {
     lang: 'fr',
     page: 'home',
-    // Smooth-scroll instance of the page on display, or null.
-    scroll: null,
 };
 
 /** Every event of the bus, with the detail its handlers receive, if any. */

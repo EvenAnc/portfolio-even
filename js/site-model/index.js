@@ -17,9 +17,9 @@ import { on, EVENTS, state } from '../core/state.js';
 import { PHONE_MEDIA_QUERY } from '../core/device.js';
 import { prefersReducedMotion } from '../core/env.js';
 import { onceVisible, whenIdle } from '../core/loading.js';
-import { loadModel } from './loader.js?v=20261222';
-import { buildScene } from './scene.js?v=20261222';
-import { prepareSurface } from './sheet.js?v=20261222';
+import { loadModel } from './loader.js';
+import { buildScene } from './scene.js';
+import { prepareSurface } from './sheet.js';
 import { createTurn, createDescent } from './motion.js';
 import { createCompass, createPin } from './overlay.js';
 import { createSun } from './sun.js';
@@ -27,8 +27,8 @@ import { createPolaroid } from './polaroid.js';
 import { runLoop, showPhoto } from './render-loop.js';
 import { openGallery } from '../lightbox/lightbox.js';
 
-const THREE_URL = new URL('../../vendor/three-0.186.1/three.site.min.js', import.meta.url).href;
-const LOAD_MARGIN = '700px 0px';
+const THREE_URL = new URL('vendor/three-0.186.1/three.site.min.js', document.baseURI).href;
+const LOAD_MARGIN = '250% 0px';
 /** Turns the model with the mouse, the finger (the first one down) and the arrow keys. */
 function wireTurn(stage, turn, root) {
     stage.addEventListener('pointerdown', event => {

@@ -1,0 +1,24 @@
+/* Every stylesheet of the site, in order: base, then shared pieces (layout, menu, frame), then one
+   file per component, then the reduced-motion overrides last. Bundled into build/site.css. */
+@import url('./fonts-google.css');
+@import url('./base.css');
+@import url('./layout.css');
+@import url('./menu.css');
+@import url('./frame.css');
+@import url('./home.css');
+@import url('./contact.css');
+@import url('./projects-hub.css');
+@import url('./project-detail.css');
+@import url('./carousel.css');
+@import url('./drawings.css');
+@import url('./quote-band.css');
+@import url('./diploma.css');
+@import url('./site-model.css');
+@import url('./studies.css');
+@import url('./lightbox.css');
+@import url('./film.css');
+@import url('./floor-descent.css');
+@import url('./before-after.css');
+@import url('./paterr.css');
+@import url('./motion.css');
+@import url('./reduced-motion.css');

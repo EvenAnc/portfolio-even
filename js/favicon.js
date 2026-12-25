@@ -4,6 +4,7 @@
  */
 
 import { prefersReducedMotion, onReducedMotionChange } from './core/env.js';
+import { whenIdle } from './core/loading.js';
 
 const ICON_SIZE_PX = 100;
 const ICON_CORNER_RADIUS_PX = 25;
@@ -14,6 +15,8 @@ const LETTER_FONT = "105px 'Skribblugh', cursive";
 // Vertical offset that centres the glyph.
 const LETTER_OFFSET_Y_PX = 15;
 const FRAME_INTERVAL_MS = 120;
+// The page comes first: the frames are drawn once the browser is idle.
+const IDLE_TIMEOUT_MS = 2500;
 
 // The letter is slightly turned, scaled and moved on each frame.
 const FRAME_TRANSFORMS = [
@@ -97,6 +100,6 @@ export function initFavicon() {
 
     // The letter is drawn with the display font, which must be loaded.
     document.fonts.ready.then(() => {
-        cycleFrames(favicon, drawFrames());
+        whenIdle(() => cycleFrames(favicon, drawFrames()), IDLE_TIMEOUT_MS, IDLE_TIMEOUT_MS);
     });
 }

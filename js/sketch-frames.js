@@ -5,7 +5,7 @@
  * the paths are dealt once at start.
  *
  * The line boils as if redrawn by hand: three bent versions of each take,
- * stacked, shown in turn by a CSS animation of their opacity (frame.css).
+ * stacked, shown in turn (sketch-idle.js).
  * They used to come from three SVG displacement filters swapped on every
  * frame, which slowed small machines down while a frame was drawn; the
  * same bending is computed from the same noise. Computed at start it took
@@ -15,8 +15,8 @@
  * below. A line missing from that file is still bent here, at start.
  */
 
-import { fractalNoise } from './sketch-noise.js?v=20261211';
-import { BOILED_TAKES } from './sketch-frames-takes.js?v=20261211';
+import { fractalNoise } from './sketch-noise.js';
+import { BOILED_TAKES } from './sketch-frames-takes.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

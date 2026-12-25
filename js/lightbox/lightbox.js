@@ -3,7 +3,7 @@
  * opening, closing, navigation, zoom controls, keyboard and focus.
  */
 
-import { state, on, EVENTS } from '../core/state.js';
+import { on, EVENTS } from '../core/state.js';
 import { trapFocus, restoreFocus, MODAL_FADE_MS } from '../core/dialog.js';
 import { isTouch } from '../core/env.js';
 import { clamp } from '../core/math.js';
@@ -326,7 +326,6 @@ function openViewer() {
     openedAt = performance.now();
     lightbox.setAttribute('aria-hidden', 'false');
     takeFocus();
-    if (state.scroll) state.scroll.stop();
 }
 
 /**
@@ -379,7 +378,6 @@ function closeLightbox() {
     setLoading(false);
     // Emptied only once the closing fade has played.
     clearTimer = setTimeout(clearStage, MODAL_FADE_MS);
-    if (state.scroll) state.scroll.start();
     giveFocusBack();
 }
 

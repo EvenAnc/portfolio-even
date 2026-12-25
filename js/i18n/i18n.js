@@ -6,7 +6,7 @@
 import { canonicalUrl } from '../core/addresses.js';
 import { state, emit, EVENTS } from '../core/state.js';
 import { readStored, writeStored, prefersReducedMotion } from '../core/env.js';
-import { TRANSLATIONS, PAGE_META } from './dictionary.js?v=20261225b';
+import { TRANSLATIONS, PAGE_META } from './dictionary.js';
 
 const LANGUAGES = ['fr', 'en'];
 
@@ -65,7 +65,12 @@ function syncLanguageInUrl(lang) {
     if (url.href !== location.href) history.replaceState(history.state, '', url.href);
 }
 
+// The file is served in French: nothing to change until another language is asked for.
+let shownLang = 'fr';
+
 function translateDocument(lang) {
+    if (lang === shownLang) return;
+    shownLang = lang;
     const dictionary = TRANSLATIONS[lang];
 
     document.querySelectorAll('[data-i18n]').forEach(element => {

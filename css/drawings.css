@@ -92,7 +92,7 @@
     width: 100%;
     opacity: 0;
     transform: rotate(15deg) translateY(20px);
-    transition: all 0.5s var(--ease-overshoot);
+    transition: opacity 0.5s var(--ease-overshoot), transform 0.5s var(--ease-overshoot);
     filter: drop-shadow(0 15px 25px rgb(0 0 0 / 60%));
 }
 
@@ -129,7 +129,7 @@
     opacity: 0;
     transition: opacity var(--dur-base) ease 0.1s;
     transform: rotate(5deg);
-    animation: sketch-wobble var(--sketch-timing);
+    filter: url("#sketch-1");
 }
 
 .drawing-item:hover .ref-arrow { opacity: 1; }
@@ -203,9 +203,8 @@
     left: 84px;
     opacity: 0;
     transform: translateY(-40px) scale(1.2);
-    transition: all 0.5s var(--ease-back);
-    filter: drop-shadow(0 8px 10px rgb(0 0 0 / 50%));
-    animation: sketch-wobble var(--sketch-timing);
+    transition: opacity 0.5s var(--ease-back), transform 0.5s var(--ease-back);
+    filter: url("#sketch-1");
 }
 
 .drawing-item:hover .map-pin-icon {

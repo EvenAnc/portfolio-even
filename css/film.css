@@ -17,15 +17,23 @@
     outline-offset: 6px;
 }
 
+.film-preview-poster,
 .film-preview-video {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    background: var(--bg-deep);
     pointer-events: none;
 }
+
+/* Over its poster, and only once the film shows the image it starts on (film-preview.js). */
+.film-preview-video {
+    opacity: 0;
+    transition: opacity 0.28s var(--ease-out);
+}
+
+.film-preview-video.is-rolling { opacity: 1; }
 
 /* "Watch the film", bottom left, like a note pinned on the frame. */
 .film-preview-badge {

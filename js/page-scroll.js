@@ -1,82 +1,20 @@
 /**
- * Page scroll: one smooth-scroll instance per page, driven by the
- * animation ticker, and the measured scrollbar width.
+ * Page scroll. Each page scrolls in its own box, natively: the browser moves
+ * it outside the page's own thread, at the full rate of the screen, even while
+ * a script is busy. Also publishes the measured width of the scrollbar.
  */
 
-import { state } from './core/state.js';
-import { gsapMissing, prefersReducedMotion } from './core/env.js';
+import { prefersReducedMotion } from './core/env.js';
 
-const SCROLL_DURATION_S = 1.0;
-const TOUCH_MULTIPLIER = 1.5;
 const RESIZE_DEBOUNCE_MS = 150;
 
-let tickerCallback = null;
-
-function stopDriving() {
-    if (!tickerCallback) return;
-    gsap.ticker.remove(tickerCallback);
-    tickerCallback = null;
-}
-
 /**
- * Destroys the scroll instance of the page on display, if any. The ticker
- * callback goes with it: left in place, the ticker would keep calling raf
- * on nothing for the whole page transition.
+ * Glides a page to a height, or jumps there under reduced motion.
+ * @param {HTMLElement} pageEl
+ * @param {number} top
  */
-export function destroyPageScroll() {
-    stopDriving();
-    if (state.scroll) {
-        state.scroll.destroy();
-        state.scroll = null;
-    }
-}
-
-/**
- * Gives a page its smooth-scroll instance, published as `state.scroll`.
- * @param {HTMLElement} scrollContainer the page box, which scrolls on its own
- */
-export function createPageScroll(scrollContainer) {
-    // Lenis takes over the wheel but only moves when the GSAP ticker drives
-    // it: without GSAP the page keeps its native scrolling. So does a
-    // visitor who asked for reduced motion.
-    if (typeof Lenis === 'undefined' || gsapMissing || prefersReducedMotion()) return;
-
-    // One instance and one ticker callback at a time.
-    destroyPageScroll();
-
-    const options = {
-        wrapper: scrollContainer,
-        // The page box, not the whole document.
-        eventsTarget: scrollContainer,
-        duration: SCROLL_DURATION_S,
-        easing: progress => Math.min(1, 1.001 - Math.pow(2, -10 * progress)),
-        touchMultiplier: TOUCH_MULTIPLIER,
-    };
-    const contentWrapper = scrollContainer.querySelector('.page-inner');
-    if (contentWrapper) options.content = contentWrapper;
-
-    const lenis = new Lenis(options);
-
-    // The ticker only drives Lenis during a glide: called at every frame on a
-    // page at rest, it kept the processor awake for nothing. This relies on
-    // internals of Lenis 1.0.42 (animate.fromTo, time): check them on upgrade.
-    const glide = lenis.animate;
-    const startGlide = glide.fromTo.bind(glide);
-    const drive = time => {
-        lenis.raf(time * 1000);
-        if (!glide.isRunning) stopDriving();
-    };
-    glide.fromTo = (...args) => {
-        startGlide(...args);
-        if (tickerCallback) return;
-        // The time spent at rest is not part of the glide.
-        lenis.time = 0;
-        tickerCallback = drive;
-        gsap.ticker.add(drive);
-    };
-    gsap.ticker.lagSmoothing(0);
-
-    state.scroll = lenis;
+export function scrollPageTo(pageEl, top) {
+    pageEl.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
 // The stylesheets count on 0 until told otherwise.

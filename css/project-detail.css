@@ -181,12 +181,18 @@
 .panel--alt::before { background: var(--bg); }
 .panel--alt .drawing-sheet-wrap { box-shadow: 8px 8px 24px rgb(0 0 0 / 15%); }
 
-/* Panel title on a red sticker that overhangs the torn edge. */
+/* Panel title on a red sticker that overhangs the torn edge.
+   The box is larger than the sticker and clips: a browser gives its own layer to everything an
+   endless movement could pass over, and without this limit that was the whole page below. */
 .sticker-title-wrap {
     position: absolute;
     left: clamp(20px, 5vw, 60px);
     top: -40px;
     z-index: 10;
+    margin: -80px;
+    padding: 80px;
+    overflow: hidden;
+    pointer-events: none;
 }
 
 .sticker-title-wrap--right {
@@ -207,6 +213,7 @@
     box-shadow: 8px 8px 0 var(--bg);
     animation: sticker-wobble 4s infinite ease-in-out;
     cursor: default;
+    pointer-events: auto;
     transition: transform var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
 
@@ -317,8 +324,7 @@
     box-shadow: var(--shadow-sheet-lift);
 }
 
-/* Name of the section, overlaid on a corner of the sheet. backdrop-filter is unprefixed only:
-   Safari before 18 ignores it and shows the label without blur. */
+/* Name of the section, overlaid on a corner of the sheet. */
 .section-stack-label {
     position: absolute;
     top: 12px;
@@ -330,7 +336,6 @@
     font-size: clamp(0.85rem, 1.6vw, 1.2rem);
     border-radius: 4px;
     letter-spacing: 0.03em;
-    backdrop-filter: blur(4px);
 }
 
 .section-stack-label--right {

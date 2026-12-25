@@ -6,10 +6,11 @@
  *   once from the cache, then refreshed in the background, so a file
  *   replaced under the same name shows up on the following visit.
  *
- *   Vendored libraries: cache first. Their path carries the version, so
- *   the content behind a given address never changes.
+ *   Vendored libraries and bundles (build/): cache first. Their address
+ *   carries the version, so the content behind it never changes. A new
+ *   version of a bundle takes the place of the one before.
  *
- *   Site code (HTML, CSS, JS): network first, bypassing the HTTP cache so
+ *   Pages and the few scripts served on their own: network first, bypassing the HTTP cache so
  *   that ES modules are never served in mixed versions. The cache only
  *   answers when offline.
  *
@@ -20,12 +21,14 @@
 const VERSION = 'v2';
 const MEDIA_CACHE = `portfolio-media-${VERSION}`;
 const VENDOR_CACHE = `portfolio-vendor-${VERSION}`;
-const CODE_CACHE = `portfolio-code-${VERSION}`;
+// Its own number: the former code cache, a hundred separate files, is of no use any more.
+const CODE_CACHE = 'portfolio-code-v3';
 const CURRENT_CACHES = [MEDIA_CACHE, VENDOR_CACHE, CODE_CACHE];
 
 const MEDIA_EXTENSIONS = /\.(webp|png|gif|svg|woff2?|pdf|bin)$/i;
 const VIDEO_EXTENSIONS = /\.(mp4|webm|mov)$/i;
 const VENDOR_PATH = /\/vendor\//;
+const BUNDLE_ADDRESS = /\/build\/[^?]+\?v=/;
 
 // Only complete same-origin answers are stored: a partial (206) or error
 // response kept in the cache would be served again on every later visit.
@@ -69,13 +72,14 @@ async function staleWhileRevalidate(event) {
     return cached || network;
 }
 
-// Vendored libraries: the cached copy is final, the network is only asked once.
-async function cacheFirst(event) {
-    const cache = await caches.open(VENDOR_CACHE);
+// The cached copy is final, the network is only asked once per address.
+async function cacheFirst(event, cacheName) {
+    const cache = await caches.open(cacheName);
     const cached = await cache.match(event.request);
     if (cached) return cached;
 
     const response = await fetch(event.request);
+    if (isCacheable(response)) event.waitUntil(cache.delete(event.request, { ignoreSearch: true }));
     storeCopy(event, cache, response);
     return response;
 }
@@ -133,7 +137,9 @@ self.addEventListener('fetch', event => {
     if (VIDEO_EXTENSIONS.test(url.pathname)) return;
 
     if (VENDOR_PATH.test(url.pathname)) {
-        event.respondWith(cacheFirst(event));
+        event.respondWith(cacheFirst(event, VENDOR_CACHE));
+    } else if (BUNDLE_ADDRESS.test(request.url)) {
+        event.respondWith(cacheFirst(event, CODE_CACHE));
     } else if (MEDIA_EXTENSIONS.test(url.pathname)) {
         event.respondWith(staleWhileRevalidate(event));
     } else {

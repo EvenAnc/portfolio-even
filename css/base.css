@@ -53,7 +53,6 @@
 
     /* Paused: js/sketch-idle.js moves it from one take to the next. Left to run, these animations
        made the browser rebuild the page at every frame, three takes or not. */
-    --sketch-timing: 0.3s steps(1) infinite paused;
 
     /* Hard shadows: large prints and boards, red stickers, small labels */
     --shadow-print: 10px 12px 0 rgb(0 0 0 / 35%);
@@ -129,6 +128,9 @@ img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+
+    /* The blurred preview of build/previews.css fills exactly the same area. */
+    background: center / cover no-repeat;
     -webkit-user-select: none;
     user-select: none;
 }
@@ -150,9 +152,8 @@ img {
 
 /* Page numbers and times: the figures of the drawn font cannot be told apart (Even, 25/12/2026). */
 .figures {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+    font-family: 'Caveat Brush', var(--font-body);
+    font-weight: 400;
     white-space: nowrap;
 }
 
@@ -171,25 +172,6 @@ img {
     position: absolute;
     overflow: hidden;
 }
-
-/* Shown only without JavaScript, above everything else. */
-.noscript-notice {
-    position: relative;
-    z-index: 10000;
-    max-width: 34rem;
-    margin: 18vh auto 0;
-    padding: 0 24px;
-    color: var(--white);
-    font-family: sans-serif;
-    line-height: 1.6;
-}
-
-.noscript-notice-title {
-    font-size: 2rem;
-    font-weight: 700;
-}
-
-.noscript-notice a { color: var(--white); }
 
 
 /* Skip link */
@@ -257,12 +239,10 @@ textarea:focus-visible,
 
 /* Sketch animation */
 
-/* Boiling line: three displacement filters in turn make a stroke look redrawn by hand. */
-@keyframes sketch-wobble {
-    0%, 33% { filter: url("#sketch-1"); }
-    34%, 66% { filter: url("#sketch-2"); }
-    67%, 100% { filter: url("#sketch-3"); }
-}
+/* Boiling line: three displacement filters in turn make a stroke look redrawn by hand. The
+   stylesheet gives each element its first take, filter: url("#sketch-1"); js/sketch-idle.js moves
+   the ones on screen to the next, ten times a second, except while the page scrolls. Never as an
+   animation: the browser would apply the filter again at every frame. */
 
 /* Loading spinners and the turning wheel of the project card. */
 @keyframes spin {
@@ -282,10 +262,10 @@ textarea:focus-visible,
     }
 }
 
-/* Animations that run for ever stop while their element is off screen (js/sketch-idle.js), or
+/* Animations that run for ever are dropped while their element is off screen (js/sketch-idle.js), or
    while the window that holds them is closed (spinners of the film and of the image viewer). */
 /* stylelint-disable-next-line declaration-no-important -- must hold against each element's own animation */
-.is-idle, .is-idle::before, .is-idle::after { animation-play-state: paused !important; }
+.is-idle, .is-idle::before, .is-idle::after { animation: none !important; }
 
 
 /* Hover reach */

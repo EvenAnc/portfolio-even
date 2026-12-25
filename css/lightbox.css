@@ -124,7 +124,7 @@
     height: 20px;
     transform: translateY(-50%);
     pointer-events: none;
-    animation: sketch-wobble var(--sketch-timing);
+    filter: url("#sketch-1");
 }
 
 .lightbox-zoom-range {

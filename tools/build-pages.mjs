@@ -3,8 +3,7 @@
  * project has its own address, title, description and text for search engines
  * and for the assistants that do not run scripts. Also writes sitemap.xml.
  *
- *   npm run pages          after any change of index.html or of the page titles
- *   npm run pages:check    fails when a file is out of date (run by the lint)
+ * Run by build.mjs ("npm run build", "npm run build:check").
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -57,7 +56,7 @@ function buildHead(source, pageId) {
     let html = source;
     const swap = (pattern, replacement) => { html = replaceOnce(html, pattern, replacement); };
 
-    swap(/<!DOCTYPE html>\n/, '<!DOCTYPE html>\n<!-- Written by tools/build-pages.mjs from index.html: do not edit, run "npm run pages". -->\n');
+    swap(/<!DOCTYPE html>\n/, '<!DOCTYPE html>\n<!-- Written by tools/build-pages.mjs from index.html: do not edit, run "npm run build". -->\n');
     swap(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`);
     swap(/<meta name="description"[^>]*>/, `<meta name="description" content="${text}">${EMPTY_PAGES.includes(pageId) ? '\n    <meta name="robots" content="noindex, follow">' : ''}`);
     swap(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escapeHtml(title)}">`);
@@ -70,7 +69,8 @@ function buildHead(source, pageId) {
     swap(/<link rel="alternate" hreflang="en"[^>]*>/, `<link rel="alternate" hreflang="en" href="${canonicalUrl(pageId, 'en')}">`);
     swap(/<link rel="alternate" hreflang="x-default"[^>]*>/, `<link rel="alternate" hreflang="x-default" href="${french}">`);
     swap(/(?<=<script type="application\/ld\+json">\n)[\s\S]*?(?=\n {4}<\/script>)/, structuredData(pageId, title, description));
-    swap(/ {4}<script defer src="vendor\/gsap/, '    <script defer src="js/unwrap-pages.js"></script>\n    <script defer src="vendor/gsap');
+    // The poster of the home film is of no use here.
+    swap(/ {4}<link rel="preload" href="assets\/video\/film-poster\.webp"[^\n]*\n/, '');
     return html;
 }
 
@@ -78,9 +78,10 @@ function buildPage(source, pageId) {
     const seen = [];
     const html = buildHead(source, pageId).replace(PAGE_BLOCK, (block, id) => {
         seen.push(id);
-        if (id !== pageId) return `        <template data-page>\n${block}\n        </template>`;
-        // Alone in its file, the page takes the main heading.
-        return block.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/, '<h1$1>$2</h1>');
+        const resting = block.replace('<section class="page is-active"', '<section class="page"');
+        if (id !== pageId) return `        <template data-page>\n${resting}\n        </template>`;
+        // On display from the start, before any script; alone in its file, it takes the main heading.
+        return resting.replace('<section class="page', '<section class="page is-active').replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/, '<h1$1>$2</h1>');
     });
     const missing = Object.keys(PAGE_SLUGS).filter(id => !seen.includes(id));
     if (missing.length || seen.length !== Object.keys(PAGE_SLUGS).length) throw new Error(`Pages not found in index.html: ${missing}`);
@@ -112,7 +113,7 @@ Object.entries(PAGE_SLUGS).filter(([, slug]) => slug).forEach(([id, slug]) => pu
 put('sitemap.xml', buildSitemap(read('sitemap.xml'), !isCheck && outdated.length > 0));
 
 if (isCheck && outdated.length) {
-    console.error(`Out of date, run "npm run pages": ${outdated.join(', ')}`);
+    console.error(`Out of date, run "npm run build": ${outdated.join(', ')}`);
     process.exit(1);
 }
 console.warn(outdated.length ? `Written: ${outdated.join(', ')}` : 'Pages up to date.');
