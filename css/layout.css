@@ -439,6 +439,33 @@ body.has-back-button .header-back-btn { display: flex; }
     border-bottom: 1px solid transparent;
 }
 
+/* Fingers need 44px: the area grows, the drawing stays the same. */
+@media (pointer: coarse) {
+    .footer-link,
+    .footer-bottom a,
+    .contact-link,
+    .contact-social { position: relative; }
+
+    .footer-link::after,
+    .footer-bottom a::after,
+    .contact-link::after,
+    .contact-social::after,
+    .pm-step::after,
+    .pzs-tab::after,
+    .ba-full-btn::after,
+    .site-model-polaroid-zoom::after {
+        content: '';
+        position: absolute;
+        inset: -6px -4px;
+    }
+
+    .contact-link::after { inset: -8px 0; }
+
+    .footer-link::after,
+    .footer-bottom a::after,
+    .contact-social::after { inset: -14px -4px; }
+}
+
 .footer-link:hover,
 .footer-link:focus-visible {
     border-bottom-color: var(--red);

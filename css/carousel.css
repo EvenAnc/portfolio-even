@@ -40,6 +40,7 @@
 /* Portrait A4 sheet. The width is capped so that sheet plus controls (143px: header, gaps,
    dots) fit a short window; the cap only bites below about 737px of height. */
 .carousel-viewport {
+    touch-action: pan-y pinch-zoom; /* vertical moves scroll the page, sideways ones are for the slides */
     width: min(420px, max(120px, calc((100vh - var(--carousel-chrome)) / var(--a4))));
     width: min(420px, max(120px, calc((100dvh - var(--carousel-chrome)) / var(--a4))));
     aspect-ratio: 1 / var(--a4);
@@ -100,6 +101,12 @@
     transform: scale(1) translateY(0);
     pointer-events: auto;
     z-index: 2;
+}
+
+/* Held by a finger (js/carousel.js): released, it comes back or leaves from where it is. */
+.carousel-viewport.is-swiping .carousel-slide.is-active {
+    transform: translateX(var(--drag));
+    transition: none;
 }
 
 .carousel-slide .drawing-sheet-wrap,
