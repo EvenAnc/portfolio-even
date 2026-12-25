@@ -327,10 +327,8 @@
 
 .film-player-time {
     flex: none;
-    font-size: 1.4rem;
+    font-size: 1.05rem;
     opacity: 0.85;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
 
 /* Full screen: the player fills the screen, with less padding. */
@@ -344,7 +342,7 @@
     .film-player-logo { font-size: 1.7rem; }
     .film-player-video { border-radius: 6px; }
     .film-player-bar { gap: 6px; }
-    .film-player-time { font-size: 1.2rem; }
+    .film-player-time { font-size: 0.95rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

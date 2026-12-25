@@ -1473,8 +1473,8 @@
 .page--paterr .pq-counter {
     justify-self: end;
     margin-top: 14px;
-    padding: 2px 10px;
-    font-size: 1.35rem;
+    padding: 4px 12px;
+    font-size: 1.2rem;
     color: var(--white);
     background: var(--red);
     box-shadow: var(--shadow-label);

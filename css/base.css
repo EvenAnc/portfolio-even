@@ -148,6 +148,14 @@ img {
 
 .font-sketch { font-family: var(--font-sketch); }
 
+/* Page numbers and times: the figures of the drawn font cannot be told apart (Even, 25/12/2026). */
+.figures {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 /* Read by screen readers, not shown: the word a drawn sign stands for. */
 .visually-hidden {
     position: absolute;
