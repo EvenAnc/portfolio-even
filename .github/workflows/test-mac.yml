@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        m: [macos-15, macos-14]
+        m: [macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -35,7 +35,7 @@ jobs:
           echo "127.0.0.1 static.cloudflareinsights.com cloudflareinsights.com liens.even-anc.com formsubmit.co" | sudo tee -a /etc/hosts > /dev/null
           sudo safaridriver --enable; python -m pip install --quiet selenium
           python outils-test-mac/serveur_adresses.py 8001 avant & python outils-test-mac/serveur_adresses.py 8002 . & sleep 2
-          python outils-test-mac/safari_ecrans.py $R > $R/safari.txt 2>&1; code=$?; tail -5 $R/safari.txt; exit $code
+          python outils-test-mac/safari_temoin.py $R > $R/safari.txt 2>&1; code=$?; tail -5 $R/safari.txt; exit $code
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "safari-${{ matrix.m }}", path: resultats-mac }
