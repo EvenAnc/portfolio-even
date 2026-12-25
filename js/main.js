@@ -13,7 +13,7 @@ import { resolveInitialLanguage, applyLanguage, initLanguageSwitcher } from './i
 import { initLightbox } from './lightbox/lightbox.js';
 import { initLightboxTriggers } from './lightbox/triggers.js';
 import { initFavicon } from './favicon.js';
-import { startBackgroundPreload } from './preload.js';
+import { startBackgroundPreload } from './page-images.js';
 import { watchScrollbarWidth } from './page-scroll.js';
 import { initHero } from './hero.js';
 import { initPageLinks, showInitialPage, initHistory } from './router.js';
