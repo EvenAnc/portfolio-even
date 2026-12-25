@@ -11,6 +11,7 @@
     "lint:html": "html-validate index.html 404.html mentions-legales.html",
     "build": "node tools/build.mjs",
     "build:check": "node tools/build.mjs --check",
+    "smoke": "node tools/smoke.mjs",
     "serve": "npx serve ."
   },
   "devDependencies": {
@@ -19,6 +20,7 @@
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "html-validate": "^11.0.0",
+    "playwright-core": "1.66.1",
     "sharp": "0.35.6",
     "stylelint": "^17.0.0",
     "stylelint-config-standard": "^40.0.0"

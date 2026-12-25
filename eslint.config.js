@@ -93,4 +93,10 @@ export default [
         files: ['eslint.config.js', 'tools/**/*.mjs'],
         languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: globals.node },
     },
+    {
+        // Reports on the terminal, and runs a few lines inside the page.
+        files: ['tools/smoke.mjs'],
+        languageOptions: { globals: globals.browser },
+        rules: { 'no-console': 'off' },
+    },
 ];

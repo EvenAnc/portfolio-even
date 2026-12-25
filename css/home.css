@@ -410,7 +410,6 @@
     background: var(--notebook-bg);
     clip-path: polygon(0% 2.5%, 10% 1.8%, 25% 2.8%, 40% 1.5%, 55% 3.2%, 70% 1.8%, 85% 2.8%, 100% 1.8%, 100% 97.2%, 85% 98.2%, 70% 97.2%, 55% 98.5%, 40% 97.2%, 25% 98.2%, 10% 97.2%, 0% 98.2%);
     z-index: 0;
-    filter: url("#paper-tear");
     will-change: transform;
     transition: transform 0.8s var(--ease-sheet), clip-path 0.8s var(--ease-sheet);
     transform-origin: center;
@@ -450,11 +449,9 @@
     clip-path: polygon(0% 3.5%, 10% 2.2%, 25% 3.8%, 40% 2%, 55% 4.2%, 70% 2.2%, 85% 3.8%, 100% 2.2%, 100% 96.2%, 85% 97.5%, 70% 96.2%, 55% 97.8%, 40% 96.2%, 25% 97.5%, 10% 96.2%, 0% 97.5%);
 }
 
-/* The torn-paper filter was recomputed on every frame (Safari, machines without graphics card), so
-   the script draws the sheet once into an image and sets this class. The red margin lines are
-   part of the image. */
+/* The script draws the sheet once into an image, sides cut by hand, and sets this class
+   (js/notebook.js). The red margin lines are part of the image. */
 .notebook-sheet.is-prerendered {
-    filter: none;
     background-color: transparent;
     background-repeat: no-repeat;
     background-size: 100% 100%;

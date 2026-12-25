@@ -21,6 +21,11 @@ const FALLBACK_DRAW_DELAY_MS = 200;
 // The paper bitmap: sharp on a Retina screen, never larger (memory).
 const MAX_PAPER_RATIO = 2;
 const CALM_TIMEOUT_MS = 2000;
+// Sides of the sheet that go through the noise filter: up to past the red margin on the left, a few
+// pixels on the right. The filter reads a little beyond them.
+const LEFT_STRIP_PX = 100;
+const RIGHT_STRIP_PX = 12;
+const STRIP_BLEED_PX = 14;
 
 // The two rules of the red margin (::before and ::after) are read back
 // from the stylesheet: they move on small screens.
@@ -31,37 +36,70 @@ function marginRect(sheet, pseudo, height) {
         + `height="${height}" fill="${style.backgroundColor}"/>`;
 }
 
-function paperSvg(width, height, background, margins, filterMarkup) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" `
-        + `viewBox="0 0 ${width} ${height}"><defs>${filterMarkup}</defs>`
-        + `<g filter="url(#paper-tear)"><rect width="${width}" height="${height}" `
-        + `fill="${background}"/>${margins}</g></svg>`;
+// The displacement of the filter only shows along the two sides of the sheet and on the red margin
+// (the outline of the stylesheet cuts the top and the bottom further in than it reaches): it is
+// computed there, the rest is plain paper. Over the whole sheet it froze a slow computer for
+// 0.4 s (25/12/2026).
+function paperSvg(width, height, background, margins, filterEl) {
+    const strip = (id, from, to) => {
+        const filter = filterEl.cloneNode(true);
+        const region = { id, filterUnits: 'userSpaceOnUse', x: from - STRIP_BLEED_PX, y: -STRIP_BLEED_PX, width: to - from + 2 * STRIP_BLEED_PX, height: height + 2 * STRIP_BLEED_PX };
+        Object.entries(region).forEach(([name, value]) => filter.setAttribute(name, value));
+        return `<defs>${new XMLSerializer().serializeToString(filter)}`
+            + `<clipPath id="${id}-clip"><rect x="${from}" width="${to - from}" height="${height}"/></clipPath></defs>`
+            + `<g clip-path="url(#${id}-clip)"><g filter="url(#${id})"><rect width="${width}" height="${height}" fill="${background}"/>${margins}</g></g>`;
+    };
+    const middle = `<rect x="${LEFT_STRIP_PX}" width="${width - LEFT_STRIP_PX - RIGHT_STRIP_PX}" height="${height}" fill="${background}"/>`;
+    const parts = [strip('left', 0, LEFT_STRIP_PX), middle, strip('right', width - RIGHT_STRIP_PX, width)];
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${parts.join('')}</svg>`;
+}
+
+/** An image ready to be drawn, or null if the browser cannot decode it. */
+async function decoded(url) {
+    const image = new Image();
+    image.src = url;
+    try {
+        await image.decode();
+        return image;
+    } catch {
+        return null;
+    }
+}
+
+/** Draws the sheet into a bitmap: resolves with its address, or null. */
+async function drawPaper(width, height, svg) {
+    const image = await decoded(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+    if (!image) return null;
+    const ratio = Math.min(window.devicePixelRatio || 1, MAX_PAPER_RATIO);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => {
+        canvas.toBlob(resolve, 'image/png');
+    });
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    if (await decoded(url)) return url;
+    URL.revokeObjectURL(url);
+    return null;
 }
 
 /**
- * The sheet carries an feTurbulence filter over the whole section. Safari
- * recomputes it on the CPU on every frame as soon as anything animates
- * elsewhere on the page, and so does any browser drawing without graphics
- * card: home scrolled at 48 images a second on a 1920 x 1080 screen, 60
- * without the live filter (audit 11/12/2026). In every browser, the same
- * sheet is painted once into an SVG image (same filter, same coordinates,
- * same seed). Firefox does not keep that image drawn: it recomputed the
- * filter on every paint, up to 600 ms each while the sheet stretched on
- * hover (Firefox profile from a Mac M1, 11/12/2026). So once the page is
- * calm, the SVG is drawn a single time into a PNG image that replaces it:
- * a plain bitmap that every browser keeps decoded and only scales (a canvas
- * laid over the sheet stretched less smoothly in Firefox on Windows).
+ * The hand-cut sides of the sheet come from a noise filter. Live, browsers
+ * recomputed it at every frame, up to 600 ms each while the sheet stretched on
+ * hover (Firefox on a Mac M1, 11/12/2026). The sheet is drawn a single time
+ * into a plain image, once the page is calm; until then its sides are straight.
  */
 export function initPaperCache() {
     const sheet = document.querySelector('#notebook-section .notebook-sheet');
     const filterEl = document.getElementById('paper-tear');
     if (!sheet || !filterEl) return;
 
-    const filterMarkup = new XMLSerializer().serializeToString(filterEl);
     let lastSignature = '';
-    let lastBitmapUrl = '';
+    let lastUrl = '';
 
-    function paint() {
+    async function paint() {
         const width = sheet.offsetWidth;
         const height = sheet.offsetHeight;
         if (!width || !height) return;
@@ -70,55 +108,21 @@ export function initPaperCache() {
         const signature = `${width}x${height}|${background}|${margins}`;
         if (signature === lastSignature) return;
         lastSignature = signature;
-        const svg = paperSvg(width, height, background, margins, filterMarkup);
-        const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        const url = await drawPaper(width, height, paperSvg(width, height, background, margins, filterEl));
+        // Another size was asked for in the meantime: that one counts.
+        if (!url || signature !== lastSignature) {
+            if (url) URL.revokeObjectURL(url);
+            return;
+        }
         sheet.style.backgroundImage = `url("${url}")`;
         sheet.classList.add('is-prerendered');
-        whenIdle(() => signature === lastSignature && rasterize(url, width, height, signature), CALM_TIMEOUT_MS, CALM_TIMEOUT_MS / 2);
-    }
-
-    // The SVG drawn once into a bitmap. Kept as the background only if the
-    // browser cannot decode it into a canvas.
-    async function rasterize(url, width, height, signature) {
-        const image = new Image();
-        image.src = url;
-        try {
-            await image.decode();
-        } catch {
-            return;
-        }
-        if (signature !== lastSignature) return;
-        const ratio = Math.min(window.devicePixelRatio || 1, MAX_PAPER_RATIO);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
-        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-        const blob = await new Promise(resolve => {
-            canvas.toBlob(resolve, 'image/png');
-        });
-        if (!blob || signature !== lastSignature) return;
-        const bitmapUrl = URL.createObjectURL(blob);
-        const bitmap = new Image();
-        bitmap.src = bitmapUrl;
-        try {
-            await bitmap.decode();
-        } catch {
-            URL.revokeObjectURL(bitmapUrl);
-            return;
-        }
-        if (signature !== lastSignature) {
-            URL.revokeObjectURL(bitmapUrl);
-            return;
-        }
-        sheet.style.backgroundImage = `url("${bitmapUrl}")`;
-        if (lastBitmapUrl) URL.revokeObjectURL(lastBitmapUrl);
-        lastBitmapUrl = bitmapUrl;
+        if (lastUrl) URL.revokeObjectURL(lastUrl);
+        lastUrl = url;
     }
 
     // Repainted when the sheet changes size (rotation, a language switch
     // that lengthens the text, fonts loading).
-    new ResizeObserver(paint).observe(sheet);
-    paint();
+    new ResizeObserver(() => whenIdle(paint, CALM_TIMEOUT_MS, CALM_TIMEOUT_MS / 2)).observe(sheet);
 }
 
 // Shape of each line, by index. A line draws its random values once: a
