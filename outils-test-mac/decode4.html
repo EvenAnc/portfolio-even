@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>decodage 4</title>
+<script>
+const out={}, u=n=>'/assets/opt/paterr-etages-v3/f'+String(n).padStart(3,'0')+'.webp', blob=async n=>(await fetch(u(n))).blob();
+const t8=document.createElement('canvas');t8.width=t8.height=4;const k8=t8.getContext('2d',{willReadFrequently:true});
+// lecture directe sur une petite toile gardee en memoire vive : 0 = image vide
+const petit=im=>{k8.clearRect(0,0,4,4);k8.drawImage(im,0,0,4,4);return [...k8.getImageData(0,0,4,4).data].filter((v,i)=>i%4==3).reduce((a,b)=>a+b,0)};
+const som=im=>{const c=document.createElement('canvas');c.width=1000;c.height=625;c.getContext('2d').drawImage(im,0,0,1000,625);return petit(c)};
+(async()=>{const T=performance.now(),m=()=>Math.round(performance.now()-T);
+ for(const [nom,prep] of [['bitmap',b=>createImageBitmap(b)],['img',async b=>{const i=new Image();i.src=URL.createObjectURL(b);await i.decode();return i}],['bitmap_encore',b=>createImageBitmap(b)]]){
+  const l=out[nom]=[];for(let i=0;i<14;i++){try{const b=await blob(150+i);const a=performance.now();const im=await prep(b);const d=Math.round(performance.now()-a);l.push([m(),d,petit(im),som(im)])}catch(e){l.push([m(),'ERR '+e.name+' '+e.message])} if(i>9)await new Promise(r=>setTimeout(r,300))}}
+ window.fini=true})();
+</script>
