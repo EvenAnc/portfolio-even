@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>decodage 3</title><canvas id="c" width="1000" height="625"></canvas>
+<script>
+const out={}, u=n=>'/assets/opt/paterr-etages-v3/f'+String(n).padStart(3,'0')+'.webp', blob=async n=>(await fetch(u(n))).blob();
+const som=im=>{const c=document.createElement('canvas');c.width=1000;c.height=625;c.getContext('2d').drawImage(im,0,0,1000,625);const t=document.createElement('canvas');t.width=t.height=4;const k=t.getContext('2d',{willReadFrequently:true});k.drawImage(c,0,0,4,4);return [...k.getImageData(0,0,4,4).data].filter((v,i)=>i%4<3).reduce((a,b)=>a+b,0)};
+const pas=async(n,f,ms=6000)=>{const a=performance.now();try{out[n]=[await Promise.race([f(),new Promise((_,r)=>setTimeout(()=>r(new Error('trop long')),ms))]),Math.round(performance.now()-a)]}catch(e){out[n]='ERR '+e.name+' '+e.message}};
+const fil=()=>{const w=new Worker('w3.js'),m=new Map();let id=0;const p=new Promise(s=>{w.onmessage=({data:d})=>d.isReady?s():(m.get(d.id)(d),m.delete(d.id));w.onerror=e=>s('erreur '+e.message)});return async(file,mode)=>{await p;return new Promise(s=>{m.set(++id,s);w.postMessage({id,file,mode})})}};
+(async()=>{
+ await pas('alpha_false',async()=>{const x=document.getElementById('c').getContext('2d',{alpha:false});x.drawImage(await createImageBitmap(await blob(100)),0,0,1000,625);return x.getImageData(0,0,2,2).data[0]});
+ const f=fil();
+ for(const m of ['interne','copie','transfert']) for(const n of [100,162]) await pas(m+n,async()=>{const d=await f(await blob(n),m);return d.erreur||d.somme||[Math.round(d.ms),d.image.width,som(d.image)]});
+ await pas('transfert_x12',async()=>{const b=await Promise.all([...Array(12).keys()].map(i=>blob(200+i)));const r=await Promise.all(b.map(z=>f(z,'transfert')));return r.map(d=>d.erreur||som(d.image))});
+ await pas('page_x12',async()=>{const b=await Promise.all([...Array(12).keys()].map(i=>blob(200+i)));const r=await Promise.all(b.map(z=>createImageBitmap(z)));return r.map(som)});
+ window.fini=true})();
+</script>
