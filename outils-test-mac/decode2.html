@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>decodage 2</title>
+<script>
+const out={ua:navigator.userAgent}, V='/assets/opt/paterr-etages-v3/', L={v2:'/assets/opt/paterr-etages-v2/f050.webp',v3:V+'f162.webp',v3_0:V+'f000.webp',tel:V+'tel/f162.webp',grand:V+'grand/f162.webp',q76m4:'essai/q76m4.webp',q76m6:'essai/q76m6.webp',g1600:'essai/g1600.webp',seize:'essai/seize.webp',jpg:'essai/a.jpg',png:'essai/a.png',photo:'/assets/opt/cartographie-700.webp'};
+const som=(im,opt)=>{const c=document.createElement('canvas');c.width=1000;c.height=625;const x=c.getContext('2d',opt);x.drawImage(im,0,0,1000,625);const t=document.createElement('canvas');t.width=t.height=4;const k=t.getContext('2d',{willReadFrequently:true});k.drawImage(c,0,0,4,4);return [...k.getImageData(0,0,4,4).data].filter((v,i)=>i%4<3).reduce((a,b)=>a+b,0)};
+const pas=async(o,n,f)=>{try{const a=performance.now();const r=await f();o[n]=[r===undefined?'ok':r,Math.round(performance.now()-a)]}catch(e){o[n]='ERR '+e.name+' '+e.message}};
+(async()=>{for(const [n,u] of Object.entries(L)){const o=out[n]={};let b,i,m;
+ await pas(o,'fetch',async()=>{const r=await fetch(u);b=await r.blob();return [r.status,b.type,b.size]});
+ await pas(o,'img_direct',async()=>{const j=new Image();j.src=u;await j.decode();return [j.naturalWidth,som(j)]});
+ await pas(o,'img_blob',async()=>{i=new Image();i.src=URL.createObjectURL(b);await i.decode();return [i.naturalWidth,i.complete]});
+ await pas(o,'img_blob_dessin',()=>som(i));
+ await pas(o,'bitmap',async()=>{m=await createImageBitmap(b);return [m.width,m.height]});
+ await pas(o,'bitmap_dessin',()=>som(m));
+ await pas(o,'bitmap_type',async()=>{const z=await createImageBitmap(new Blob([b],{type:'image/webp'}));return [z.width,som(z)]});
+ await pas(o,'bitmap_img',async()=>{const j=new Image();j.src=u;await j.decode();const z=await createImageBitmap(j);return [z.width,som(z)]});
+} window.fini=true})();
+</script>

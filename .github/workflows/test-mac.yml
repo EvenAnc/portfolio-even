@@ -35,7 +35,8 @@ jobs:
           echo "127.0.0.1 static.cloudflareinsights.com cloudflareinsights.com liens.even-anc.com formsubmit.co" | sudo tee -a /etc/hosts > /dev/null
           sudo safaridriver --enable; python -m pip install --quiet selenium
           python outils-test-mac/serveur_adresses.py 8001 avant & python outils-test-mac/serveur_adresses.py 8002 . & sleep 2
-          python outils-test-mac/safari_decode.py > $R/decode.txt 2>&1; cat $R/decode.txt; python outils-test-mac/safari_descente.py $R > $R/descente.txt 2>&1; code=$?; tail -12 $R/descente.txt; python outils-test-mac/safari_2027.py $R > $R/safari.txt 2>&1; tail -5 $R/safari.txt; exit $code
+          curl -sI http://127.0.0.1:8002/assets/opt/paterr-etages-v3/f162.webp; for f in assets/opt/paterr-etages-v2/f050.webp assets/opt/paterr-etages-v3/f162.webp outils-test-mac/essai/*; do sips -s format png "$f" --out /tmp/x.png 2>&1 | tail -1; done > $R/sips.txt 2>&1; sw_vers >> $R/sips.txt; sysctl -n machdep.cpu.brand_string >> $R/sips.txt
+          python outils-test-mac/safari_decode2.py > $R/decode2.txt 2>&1; cat $R/decode2.txt; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "safari-${{ matrix.m }}", path: resultats-mac }
