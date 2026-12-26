@@ -1,0 +1,49 @@
+normal
+   ["bitmap", "defaut", "image", 0, "toile", 0]
+   ["bitmap", "lue souvent", "image", 0, "toile", 255]
+   ["bitmap", "sans alpha", "image", 0, "toile", 0]
+   ["bitmap", "1440", "image", 0, "toile", 0]
+   ["bitmap", "300", "image", 0, "toile", 0]
+   ["bitmap", "opacite", "image", 0, "toile", 0]
+   ["bitmap", "desync", "image", 0, "toile", 0]
+   ["bitmap", "couche", "image", 0, "toile", 0]
+   ["img", "defaut", "image", 255, "toile", 0]
+   ["img", "lue souvent", "image", 255, "toile", 255]
+   ["img", "sans alpha", "image", 255, "toile", 0]
+   ["img", "1440", "image", 255, "toile", 0]
+   ["img", "300", "image", 255, "toile", 0]
+   ["img", "opacite", "image", 255, "toile", 0]
+   ["img", "desync", "image", 255, "toile", 0]
+   ["img", "couche", "image", 255, "toile", 0]
+inverse
+   ["bitmap", "couche", "image", 255, "toile", 255]
+   ["bitmap", "desync", "image", 255, "toile", 255]
+   ["bitmap", "opacite", "image", 0, "toile", 255]
+   ["bitmap", "300", "image", 0, "toile", 255]
+   ["bitmap", "1440", "image", 0, "toile", 0]
+   ["bitmap", "sans alpha", "image", 0, "toile", 255]
+   ["bitmap", "lue souvent", "image", 0, "toile", 255]
+   ["bitmap", "defaut", "image", 0, "toile", 0]
+   ["img", "couche", "image", 255, "toile", 0]
+   ["img", "desync", "image", 255, "toile", 0]
+   ["img", "opacite", "image", 255, "toile", 0]
+   ["img", "300", "image", 255, "toile", 0]
+   ["img", "1440", "image", 255, "toile", 0]
+   ["img", "sans alpha", "image", 255, "toile", 0]
+   ["img", "lue souvent", "image", 255, "toile", 255]
+   ["img", "defaut", "image", 255, "toile", 0]
+Traceback (most recent call last):
+  File "/Users/runner/work/portfolio-even/portfolio-even/outils-test-mac/safari_toile.py", line 12, in <module>
+    d = neuf(); d.get('http://127.0.0.1:%d/projet-paterr-suisse?lang=fr' % port); time.sleep(2)
+        ^^^^^^
+  File "/Users/runner/work/portfolio-even/portfolio-even/outils-test-mac/safari_toile.py", line 6, in neuf
+    d = webdriver.Safari(); d.set_window_size(1440, 900); d.set_script_timeout(30); return d
+        ^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/selenium/webdriver/safari/webdriver.py", line 48, in __init__
+    self.service.start()
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/selenium/webdriver/common/service.py", line 115, in start
+    self.assert_process_still_running()
+  File "/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/site-packages/selenium/webdriver/common/service.py", line 134, in assert_process_still_running
+    raise WebDriverException(f"Service {self._path} unexpectedly exited. Status code was: {return_code}")
+selenium.common.exceptions.WebDriverException: Message: Service /usr/bin/safaridriver unexpectedly exited. Status code was: 1
+
