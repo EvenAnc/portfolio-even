@@ -55,11 +55,12 @@ js/
   i18n/               language resolution (i18n.js) and texts (dictionary.js)
   lightbox/           viewer, gestures, PDF rendering, and triggers.js, which reads each gallery from the page
   site-model/         3D site model: loading, scene, drawing loop, motion, sun, compass, polaroid
-  core/               shared state and helpers: environment and device checks, loading on sight, focus of the modal windows, swipes, animations (motion.js), start in slices (tasks.js), long runs of images (image-sequence.js)
+  core/               shared state and helpers: environment and device checks, loading on sight, focus of the modal windows, swipes, animations (motion.js), start in slices (tasks.js), long runs of images (image-sequence.js, image-decoder.js, level-path.js)
   header.js, menu.js, hero.js, carousel.js, contact.js, notebook.js,
   favicon.js, touch-reveal.js, keyboard-activation.js, visite.js
   film-preview.js, film-player.js            silent preview, then the whole film over the page
   floor-descent.js, before-after.js,
+  decode-worker.js    decodes the images of the building away from the page; loaded on its own, not part of the bundle
   paterr-map.js, paterr-zoning.js, paterr-models.js    the blocks of the PATERR page
   sketch-idle.js      clock of the boiling lines, rest of the endless animations off screen
   sketch-frames.js    five takes of the red sketch frame, dealt out across the site (sketch-noise.js, and sketch-frames-takes.js, precomputed)
@@ -140,7 +141,7 @@ Three more disable comments: in `css/project-detail.css` and `css/paterr.css`, `
 - One address per page (`/dessins`), each served by its own file, already showing its page: nothing waits for a script to appear. From there the site is a single-page application: `router.js` shows the matching `.page` section inside a view transition and writes the history. The former addresses (`/#dessins`) still open their page.
 - Every page is its own scroll container (`overflow-y: auto` on `.page`), not the document.
 - Internationalisation by dictionary: `js/i18n/dictionary.js` holds the French and English texts, applied to elements carrying `data-i18n`. The language comes from `?lang=`, then the stored choice, then the browser language, and is kept in the URL (`hreflang` alternates are declared in the head).
-- Service worker caching, by kind of file: media (images, plans, fonts, PDF, 3D model) stale-while-revalidate; vendored libraries cache first, since their path carries the version; bundles cache first, since their address carries a hash of their content; pages network first, with the stored copy when offline or when the network takes more than 400 ms. Caches not listed in `sw.js` are deleted on activation; bump `VERSION` to force a full refresh.
+- Service worker caching, by kind of file: media (images, plans, fonts, PDF, 3D model) stale-while-revalidate; vendored libraries and long runs of images (`paterr-etages-v3/`) cache first, since their path carries the version; bundles cache first, since their address carries a hash of their content; pages network first, with the stored copy when offline or when the network takes more than 400 ms. Caches not listed in `sw.js` are deleted on activation; bump `VERSION` to force a full refresh.
 - The viewer opens drawings and plans in a lightbox. PDF.js is injected on first use, with its integrity hash, and draws the first page of the PDF to a canvas under a pixel budget (lower on touch devices).
 - `prefers-reduced-motion: reduce` is honoured in CSS and in JavaScript (`core/env.js`). The script swaps pages without a transition, shows the menu in its final state instead of animating it in, leaves the carousels paused until the visitor asks, opens the viewer without a transition and shows a still favicon. `css/reduced-motion.css` removes every CSS transition and stops the continuous animations (boiling lines, pulses, flipbook arrows); the loading spinner of the viewer keeps turning, since it reports progress. A change of the preference during the visit is followed.
 - Fluidity rules, measured on a processor slowed six times without graphics card: nothing appears late (every picture has its blurred preview, films start on their poster), no work of more than 50 ms in one go, endless animations dropped off screen, boiling lines redrawn ten times a second by one clock (`sketch-idle.js`) and at rest while scrolling, no animated filter or shadow, no layer that is not needed (each one costs at every frame).

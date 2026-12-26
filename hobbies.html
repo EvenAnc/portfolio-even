@@ -102,8 +102,8 @@
     <link rel="preload" href="fonts/google/space-grotesk-latin-ecea81.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/google/bebas-neue-latin-3c5f3a.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Written by "npm run build" from css/ and js/. -->
-    <link rel="stylesheet" href="build/site.css?v=b3afa7e4bd">
-    <script defer src="build/site.js?v=c0d50b61dc"></script>
+    <link rel="stylesheet" href="build/site.css?v=119a37bdc8">
+    <script defer src="build/site.js?v=ff7661305b"></script>
 </head>
 <body>
 
@@ -779,31 +779,31 @@
                         </div>
                         <p class="panel-lede" data-i18n="paterr_lede_floors">Le bâtiment en 3D, coupé niveau par niveau, de la rue au sous-sol. Glissez sur l'image ou faites descendre la flèche rouge, à votre rythme.</p>
                         <p class="panel-tools" data-i18n="paterr_tools_floors">Unreal Engine</p>
-                        <div class="floor-descent" data-floor-descent data-count="182" data-src="assets/opt/paterr-etages-v2/f{n}.webp">
+                        <div class="floor-descent" data-floor-descent data-count="442" data-src="assets/opt/paterr-etages-v3/f{n}.webp" data-width="1440" data-src-phone="assets/opt/paterr-etages-v3/tel/f{n}.webp" data-width-phone="800" data-src-large="assets/opt/paterr-etages-v3/grand/f{n}.webp" data-width-large="2560" data-height-large="1600">
                             <div class="floor-scene">
                                 <div class="floor-view">
                                     <div class="floor-frame-wrap">
                                         <div class="floor-frame">
-                                            <canvas class="floor-canvas" width="1600" height="1000" role="img" aria-label="Les bureaux PATERR en 3D, coupés niveau par niveau, de la rue au sous-sol" data-i18n-aria="aria_paterr_floors"></canvas>
-                                            <span class="floor-loading" aria-hidden="true"></span>
+                                            <canvas class="floor-canvas" width="1440" height="900" role="img" aria-label="Les bureaux PATERR en 3D, coupés niveau par niveau, de la rue au sous-sol" data-i18n-aria="aria_paterr_floors"></canvas>
+                                            <svg class="floor-loader" viewBox="0 0 100 100" aria-hidden="true"><path d="M 50 12 A 38 38 0 1 1 12 50"/></svg>
                                             <button type="button" class="floor-close" hidden aria-label="Fermer la vue en grand" data-i18n-aria="aria_paterr_floors_close"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sketch-frame-1" d="M5 5 L19 19 M19 5 L5 19"/><path class="sketch-frame-2" d="M5.5 4.5 L18.5 19.5 M18.5 5.5 L5.5 18.5"/><path class="sketch-frame-3" d="M5 5 Q12 12 19 19 M19 5 Q12 12 5 19"/></svg></button>
-                                            <span class="floor-hint font-sketch" aria-hidden="true"><svg viewBox="0 0 20 26"><path d="M10 2 L10 22 M3 15 L10 23 L17 15"/></svg><span data-i18n="paterr_floor_hint">Glissez pour descendre, cliquez pour agrandir</span></span>
+                                            <span class="floor-hint font-sketch" aria-hidden="true"><svg viewBox="0 0 20 26"><path d="M10 2 L10 22 M3 15 L10 23 L17 15"/></svg><span><span data-i18n="paterr_floor_hint">Glissez pour descendre</span><span class="floor-hint-enlarge" data-i18n="paterr_floor_hint_enlarge">, cliquez pour agrandir</span></span></span>
                                         </div>
                                     </div>
                                     <!-- Levels: the red sticker can be dragged along the rail. Each floor is a stretch of the rail
-                                     between two ticks, its name in the middle; data-frame = its first image (the one
-                                     where it starts to show, checked on the images). A name jumps to that image. -->
+                                     between two ticks, its name in the middle. data-frame = its first image (the one where
+                                     it starts to show), data-view = the one that shows it best: a name goes there. -->
                                     <div class="floor-nav">
                                         <div class="floor-slider">
                                             <svg class="floor-rail floor-rail--v" viewBox="0 0 20 300" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0 C 7.5 35, 12.5 60, 9 105 C 7 140, 12.5 170, 10.5 205 C 9 240, 12 265, 9.5 300"/><path class="floor-rail-done" d="M10 0 C 7.5 35, 12.5 60, 9 105 C 7 140, 12.5 170, 10.5 205 C 9 240, 12 265, 9.5 300"/></svg><svg class="floor-rail floor-rail--h" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10 C 35 7.5, 60 12.5, 105 9 C 140 7, 170 12.5, 205 10.5 C 240 9, 265 12, 300 9.5"/><path class="floor-rail-done" d="M0 10 C 35 7.5, 60 12.5, 105 9 C 140 7, 170 12.5, 205 10.5 C 240 9, 265 12, 300 9.5"/></svg><span class="floor-chevrons" aria-hidden="true"><svg viewBox="0 0 24 14"><path d="M4 3 L12.5 10.5 L20 2.5"/></svg><svg viewBox="0 0 24 14"><path d="M5 2.5 L11.5 10 L19.5 3.5"/></svg><svg viewBox="0 0 24 14"><path d="M4.5 3.5 L12 10.5 L20 3"/></svg></span>
                                             <span class="floor-dot" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="1" aria-valuenow="1" aria-label="Descendre dans le bâtiment" data-i18n-aria="aria_paterr_floors_slider"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="sketch-frame-1" d="M20 7 L20 30 M11 21 L20 31 L29 21"/><path class="sketch-frame-2" d="M21 8 L19.5 29.5 M12 20.5 L19.5 30.5 L28.5 22"/><path class="sketch-frame-3" d="M19.5 7 Q20.5 18 20 30 M10.5 22 Q15 26 20 31 Q24.5 26 29 20.5"/></svg></span>
                                         </div>
                                         <div class="floor-stops">
-                                        <button type="button" class="floor-stop font-sketch is-active" data-frame="0" data-i18n="paterr_floor_street">La rue</button>
-                                        <button type="button" class="floor-stop font-sketch" data-frame="16" data-i18n="paterr_floor_building">Le bâtiment</button>
-                                        <button type="button" class="floor-stop font-sketch" data-frame="45" data-i18n="paterr_floor_mezzanine">La mezzanine</button>
-                                        <button type="button" class="floor-stop font-sketch" data-frame="82" data-i18n="paterr_floor_ground">Le rez-de-chaussée</button>
-                                        <button type="button" class="floor-stop font-sketch" data-frame="111" data-i18n="paterr_floor_basement">Le sous-sol</button>
+                                        <button type="button" class="floor-stop font-sketch is-active" data-frame="0" data-view="0" data-i18n="paterr_floor_street">La rue</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="16" data-view="44" data-i18n="paterr_floor_building">Le bâtiment</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="122" data-view="162" data-i18n="paterr_floor_mezzanine">La mezzanine</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="208" data-view="232" data-i18n="paterr_floor_ground">Le rez-de-chaussée</button>
+                                        <button type="button" class="floor-stop font-sketch" data-frame="312" data-view="388" data-i18n="paterr_floor_basement">Le sous-sol</button>
                                         </div>
                                     </div>
                                 </div>
