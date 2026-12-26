@@ -1,23 +1,25 @@
 /**
  * Decodes image files in workers, so that the page stays free to move. A
- * worker is only given work once it has said that it is there: one that never
- * started kept the images it was given for ever, and the picture froze
- * (26/12/2026). Until then, and where workers are not available, the page
- * decodes by itself.
+ * worker has to prove itself: one that never started kept the images it was
+ * given for ever, and the picture froze; on a Mac with an M1 chip, Safari 27
+ * hands over empty images, and the picture stayed grey (26/12/2026). Until a
+ * worker has shown a first image, and where none can, the page decodes by
+ * itself.
  */
 
 const WORKER_URL = new URL('js/decode-worker.js?v=20261226', document.baseURI);
 const WORKERS = 2;
 
-// The workers that answered, each with the images it was asked for.
+// The workers at hand, each with the images it was asked for.
 const ready = [];
 let isStarted = false;
 let lastId = 0;
 
-// What a stopped worker still had to do is done on the page.
+// A worker that cannot do the work: what it still had to do is done on the page.
 function retire(worker, waiting) {
     const index = ready.findIndex(entry => entry.worker === worker);
     if (index >= 0) ready.splice(index, 1);
+    worker.terminate();
     waiting.forEach(({ file, resolve, reject }) => createImageBitmap(file).then(resolve, reject));
     waiting.clear();
 }
@@ -30,18 +32,24 @@ function startWorker() {
         return;
     }
     const waiting = new Map();
+    let isProven = false;
     worker.addEventListener('error', () => retire(worker, waiting));
     worker.addEventListener('message', ({ data }) => {
         if (data.isReady) {
             ready.push({ worker, waiting });
-            // One after the other: the second finds the file already there.
-            if (ready.length < WORKERS) startWorker();
             return;
         }
-        const request = waiting.get(data.id);
+        if (!data.image) {
+            // Damaged file or empty image: the page tries again, and knows.
+            retire(worker, waiting);
+            return;
+        }
+        waiting.get(data.id)?.resolve(data.image);
         waiting.delete(data.id);
-        if (data.image) request?.resolve(data.image);
-        else request?.reject(new Error('Image that cannot be decoded'));
+        if (isProven) return;
+        isProven = true;
+        // One after the other: the second finds the file already there.
+        if (ready.length < WORKERS) startWorker();
     });
 }
 
