@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        m: [macos-15]
+        m: [macos-15, macos-14, macos-26]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
