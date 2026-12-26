@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>decodage</title><canvas id="c" width="1000" height="625"></canvas>
+<script>
+const u=n=>'/assets/opt/paterr-etages-v3/f'+String(n).padStart(3,'0')+'.webp', c=document.getElementById('c'), x=c.getContext('2d',{alpha:false}), out={ua:navigator.userAgent};
+const px=()=>{const t=document.createElement('canvas');t.width=t.height=4;const k=t.getContext('2d');k.drawImage(c,0,0,4,4);return [...k.getImageData(0,0,4,4).data].filter((v,i)=>i%4<3).reduce((a,b)=>a+b,0)};
+const blob=async n=>(await fetch(u(n))).blob();
+let raf=0;(function t(){raf++;requestAnimationFrame(t)})();
+const mesure=async(nom,prep,n0)=>{const f=[];for(let i=0;i<20;i++)f.push(await blob(n0+i*4));const r={bloque:0,pret:[],dessin:[],pixels:[]};let der=performance.now(),vit=true;(function b(){const m=performance.now();r.bloque=Math.max(r.bloque,Math.round(m-der));der=m;if(vit)setTimeout(b,0)})();const g=raf,d0=performance.now();
+ for(const b of f){const a=performance.now();const im=await prep(b);r.pret.push(performance.now()-a);x.fillStyle='#f0f';x.fillRect(0,0,1000,625);const d=performance.now();x.drawImage(im,0,0,1000,625);r.dessin.push(performance.now()-d);r.pixels.push(px());im.close&&im.close();await new Promise(s=>requestAnimationFrame(s))}
+ vit=false;const m=a=>[...a].sort((p,q)=>p-q)[a.length>>1];out[nom]={pretMs:+m(r.pret).toFixed(1),dessinMs:+m(r.dessin).toFixed(1),pireBlocage:r.bloque,images:raf-g,duree:Math.round(performance.now()-d0),pixels:r.pixels.slice(0,6)}};
+const fil=u2=>{const w=new Worker(u2);let id=0;const m=new Map();const p=new Promise(s=>w.addEventListener('message',({data:d})=>d.isReady?s():(m.get(d.id)(d.image),m.delete(d.id))));return async b=>{await p;return new Promise(s=>{m.set(++id,s);w.postMessage({id,file:b})})}};
+const viaImg=async b=>{const i=new Image();i.src=URL.createObjectURL(b);await i.decode();return i};
+(async()=>{try{
+ out.source=await (async()=>{x.drawImage(await viaImg(await blob(100)),0,0,1000,625);return px()})();
+ await mesure('page_createImageBitmap',b=>createImageBitmap(b),100);
+ await mesure('img_decode',viaImg,100);
+ await mesure('fil',fil('/js/decode-worker.js'),100);
+ await mesure('fil_sans_transfert',fil('/outils-test-mac/w2.js'),100);
+ await mesure('fil_encore',fil('/js/decode-worker.js'),200);
+}catch(e){out.erreur=String(e)} window.fini=true})();
+</script>
