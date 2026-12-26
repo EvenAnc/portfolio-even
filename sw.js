@@ -6,9 +6,10 @@
  *   once from the cache, then refreshed in the background, so a file
  *   replaced under the same name shows up on the following visit.
  *
- *   Vendored libraries and bundles (build/): cache first. Their address
- *   carries the version, so the content behind it never changes. A new
- *   version of a bundle takes the place of the one before.
+ *   Vendored libraries, bundles (build/) and long runs of images
+ *   (paterr-etages-v3/): cache first. Their address carries the version, so
+ *   the content behind it never changes. A new version of a bundle takes the
+ *   place of the one before, a new run of images gets a new folder.
  *
  *   Pages and the few files served on their own: network first, bypassing the HTTP cache. The
  *   cache answers when offline, or for a page when the network is slow to answer.
@@ -30,6 +31,8 @@ const PAGE_PATIENCE_MS = 400;
 const MEDIA_EXTENSIONS = /\.(webp|png|gif|svg|woff2?|pdf|bin)$/i;
 const VIDEO_EXTENSIONS = /\.(mp4|webm|mov)$/i;
 const VENDOR_PATH = /\/vendor\//;
+// The hundreds of images of a run would otherwise all be asked again on every visit.
+const IMAGE_RUN = /-v\d+\/(?:\w+\/)?f\d+\.webp$/;
 const BUNDLE_ADDRESS = /\/build\/[^?]+\?v=/;
 
 // Only complete same-origin answers are stored: a partial (206) or error
@@ -166,6 +169,8 @@ self.addEventListener('fetch', event => {
         event.respondWith(cacheFirst(event, VENDOR_CACHE));
     } else if (BUNDLE_ADDRESS.test(request.url)) {
         event.respondWith(cacheFirst(event, CODE_CACHE));
+    } else if (IMAGE_RUN.test(url.pathname)) {
+        event.respondWith(cacheFirst(event, MEDIA_CACHE));
     } else if (MEDIA_EXTENSIONS.test(url.pathname)) {
         event.respondWith(staleWhileRevalidate(event));
     } else {
