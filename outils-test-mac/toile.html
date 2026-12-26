@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>toiles</title><style>body{margin:0;background:#226;color:#fff;font:12px sans-serif}div{display:inline-block;margin:4px}canvas{display:block;background:#e2e2e2;width:220px}</style><body><script>
+const out=[], V='/assets/opt/paterr-etages-v3/f162.webp', G='/assets/opt/paterr-etages-v3/grand/f162.webp';
+const t8=document.createElement('canvas');t8.width=t8.height=4;let k8=null;
+const petit=im=>{k8=k8||t8.getContext('2d',{willReadFrequently:true});k8.clearRect(0,0,4,4);k8.drawImage(im,0,0,4,4);return [...k8.getImageData(0,0,4,4).data].filter((v,i)=>i%4==3).reduce((a,b)=>a+b,0)/16};
+const url=new URLSearchParams(location.search).get('ordre');
+const essais=[['defaut',1037,648,undefined],['lue souvent',1037,648,{willReadFrequently:true}],['sans alpha',1037,648,{alpha:false}],['1440',1440,900,undefined],['300',300,188,undefined],['opacite',1037,648,undefined,'opacity:.99;transition:opacity .4s'],['desync',1037,648,{desynchronized:true}],['couche',1037,648,undefined,'transform:translateZ(0)']];
+if(url==='inverse')essais.reverse();
+(async()=>{const b=await(await fetch(V)).blob();
+ for(const src of ['bitmap','img'])for(const [n,w,h,opt,st] of essais){const d=document.createElement('div'),c=document.createElement('canvas');c.width=w;c.height=h;if(st)c.style.cssText=st;d.append(c,src+' '+n);document.body.append(d);
+  try{let im;if(src==='bitmap')im=await createImageBitmap(b);else{im=new Image();im.src=URL.createObjectURL(b);await im.decode()}
+   const x=c.getContext('2d',opt);x.drawImage(im,0,0,w,h);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));out.push([src,n,'image',petit(im),'toile',petit(c)])}catch(e){out.push([src,n,'ERR '+e.name+' '+e.message])}}
+ window.fini=true})();
+</script>
